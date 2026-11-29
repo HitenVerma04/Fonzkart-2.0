@@ -12,7 +12,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Applies a new version of catalog/launch-prices.json, then of catalog/market-prices.json ({@link MarketPriceImport}),
- * when the backend starts (see {@link LaunchPriceImport}). A failure
+ * when the backend starts (see {@link LaunchPriceImport}), then puts every model's variants in order
+ * ({@link VariantOrderGuard}). A failure
  * is logged and never stops the backend. Off with {@code fonzkart.catalog.launch-prices=false} (the tests).
  */
 @Component
@@ -25,12 +26,15 @@ class LaunchPriceImportRunner implements ApplicationRunner {
     private final MaxValueService maxValues;
     private final CatalogImageFix images;
     private final MarketPriceImport market;
+    private final VariantOrderGuard order;
 
-    LaunchPriceImportRunner(LaunchPriceImport importer, MaxValueService maxValues, CatalogImageFix images, MarketPriceImport market) {
+    LaunchPriceImportRunner(LaunchPriceImport importer, MaxValueService maxValues, CatalogImageFix images, MarketPriceImport market,
+                            VariantOrderGuard order) {
         this.importer = importer;
         this.maxValues = maxValues;
         this.images = images;
         this.market = market;
+        this.order = order;
     }
 
     @Override
@@ -58,6 +62,12 @@ class LaunchPriceImportRunner implements ApplicationRunner {
             market.apply(YearMonth.now(ZoneId.of("Asia/Kolkata")));
         } catch (RuntimeException e) {
             LOG.error("[pricing] market prices were not applied", e);
+        }
+        try {
+            // After every import: a bigger variant is never priced at or below a smaller one of the same model.
+            order.apply(YearMonth.now(ZoneId.of("Asia/Kolkata")));
+        } catch (RuntimeException e) {
+            LOG.error("[pricing] variant order was not checked", e);
         }
     }
 }

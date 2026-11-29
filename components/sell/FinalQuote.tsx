@@ -49,7 +49,7 @@ export default function FinalQuote({ basePrice, answers, deviceInfo, isRepair, u
     const [selectedDate, setSelectedDate] = useState<number>(0); // 0 to 3 index
     const [selectedSlot, setSelectedSlot] = useState<string>('');
     const [isExpress, setIsExpress] = useState(false);
-    const [paymentMethod, setPaymentMethod] = useState<'cash' | 'upi' | 'bank_transfer' | 'amazon_voucher' | 'flipkart_voucher'>('cash');
+    const [paymentMethod, setPaymentMethod] = useState<'cash' | 'upi' | 'bank_transfer' | 'amazon_voucher' | 'flipkart_voucher'>('upi');
     const [upiId, setUpiId] = useState('');
     const [bankAccount, setBankAccount] = useState('');
     const [bankIfsc, setBankIfsc] = useState('');
@@ -839,7 +839,7 @@ export default function FinalQuote({ basePrice, answers, deviceInfo, isRepair, u
                     disabled={isSubmitting || (!selectedSlot && !isExpress)}
                     className="w-full py-4 text-xl font-bold text-white bg-green-600 rounded-xl shadow-lg hover:bg-green-700 hover:scale-[1.01] transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed mt-8 animate-pulse hover:animate-none"
                 >
-                    Choose Method to Receive Cash <ArrowRight className="w-5 h-5" />
+                    Choose How You Get Paid <ArrowRight className="w-5 h-5" />
                 </button>
                 <p className="text-center text-xs text-muted-foreground pb-8">
                     By confirming, you agree to our Terms of Service
@@ -861,29 +861,12 @@ export default function FinalQuote({ basePrice, answers, deviceInfo, isRepair, u
                 <button onClick={() => setBookingStep('schedule')} className="p-2 hover:bg-slate-100 rounded-full dark:hover:bg-slate-800 transition-colors">
                     <ArrowLeft className="w-6 h-6" />
                 </button>
-                <h2 className="text-2xl font-bold">Choose a Method to Receive Cash</h2>
+                <h2 className="text-2xl font-bold">Choose How You Get Paid</h2>
             </div>
 
             <div className="space-y-4">
-                <p className="text-sm text-muted-foreground">Choose how you would like to be paid once we pick up your device.</p>
+                <p className="text-sm text-muted-foreground">We pay you online, instantly, the moment your device is checked. Choose where the payment goes.</p>
                 
-                {/* Cash Option */}
-                <button
-                    onClick={() => setPaymentMethod('cash')}
-                    className={`w-full flex items-start gap-4 p-5 rounded-2xl border-2 text-left transition-all ${
-                        paymentMethod === 'cash' ? 'border-primary bg-primary/5 shadow-md ring-2 ring-primary/10' : 'border-border bg-card hover:border-primary/50'
-                    }`}
-                >
-                    <div className={`p-3 rounded-full ${paymentMethod === 'cash' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
-                        <Wallet className="w-6 h-6" />
-                    </div>
-                    <div className="flex-1">
-                        <span className="block font-bold text-lg">Instant Doorstep Cash</span>
-                        <span className="text-sm text-muted-foreground">Get paid in cash instantly at your doorstep during device inspection.</span>
-                    </div>
-                    {paymentMethod === 'cash' && <div className="text-primary mt-1 font-bold text-xs uppercase bg-primary/10 px-2 py-1 rounded-full">Selected</div>}
-                </button>
-
                 {/* UPI Option */}
                 <div className="space-y-3">
                     <button
@@ -1023,6 +1006,23 @@ export default function FinalQuote({ basePrice, answers, deviceInfo, isRepair, u
                         <span className="text-sm text-muted-foreground">Receive an instant Flipkart e-gift card code directly to your email/phone.</span>
                     </div>
                     {paymentMethod === 'flipkart_voucher' && <div className="text-primary mt-1 font-bold text-xs uppercase bg-primary/10 px-2 py-1 rounded-full">Selected</div>}
+                </button>
+
+                {/* Paid in person (cash): offered last, as online payment is preferred */}
+                <button
+                    onClick={() => setPaymentMethod('cash')}
+                    className={`w-full flex items-start gap-4 p-5 rounded-2xl border-2 text-left transition-all ${
+                        paymentMethod === 'cash' ? 'border-primary bg-primary/5 shadow-md ring-2 ring-primary/10' : 'border-border bg-card hover:border-primary/50'
+                    }`}
+                >
+                    <div className={`p-3 rounded-full ${paymentMethod === 'cash' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
+                        <Wallet className="w-6 h-6" />
+                    </div>
+                    <div className="flex-1">
+                        <span className="block font-bold text-lg">Paid in Person</span>
+                        <span className="text-sm text-muted-foreground">Prefer not to be paid online? Our agent pays you in person at your doorstep during inspection.</span>
+                    </div>
+                    {paymentMethod === 'cash' && <div className="text-primary mt-1 font-bold text-xs uppercase bg-primary/10 px-2 py-1 rounded-full">Selected</div>}
                 </button>
             </div>
 

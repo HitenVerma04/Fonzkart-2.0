@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useServicesOpen } from '@/components/nav/useServicesOpen';
 import {
     ChevronDown,
     Briefcase,
@@ -30,10 +31,12 @@ export function NavLinks({ session, isAdminUser }: { session: { user?: NavLinksS
     const dropdownRef = useRef<HTMLDivElement>(null);
     const triggerBtnRef = useRef<HTMLButtonElement>(null);
 
-    const primaryLinks = [
+    // Buy and Repair say "Soon" until they take orders (their admin switches).
+    const open = useServicesOpen();
+    const primaryLinks: { href: string; label: string; badge?: string; badgePulse?: boolean }[] = [
         { href: '/sell', label: 'Check Price' },
-        { href: '/buy', label: 'Buy' },
-        { href: '/repair', label: 'Repair' },
+        { href: '/buy', label: 'Buy', ...(open.buy ? {} : { badge: 'Soon' }) },
+        { href: '/repair', label: 'Repair', ...(open.repair ? {} : { badge: 'Soon' }) },
         { href: '/screen-guard', label: 'Screen Guards' },
         { href: '/orders', label: 'My Orders' },
         {

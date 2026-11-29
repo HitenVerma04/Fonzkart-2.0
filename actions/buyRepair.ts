@@ -73,6 +73,24 @@ export async function fetchRepairPrices(): Promise<RepairPriceList | null> {
     }
 }
 
+/** Whether customers can book a repair: the admin's "Show Repair to customers" switch is on and a repair is listed (what /repair checks). */
+export async function repairsOpen(): Promise<boolean> {
+    const list = await fetchRepairPrices();
+    return !!list?.enabled && (list.items ?? []).some(i => i.isActive);
+}
+
+/** Whether customers can buy a refurbished device: the admin's Buy switch is on and a device is in stock (what /buy checks). */
+export async function buyOpen(): Promise<boolean> {
+    const store = await fetchBuyStore();
+    return !!store?.enabled && (store.items ?? []).some(i => i.isActive && i.stock > 0);
+}
+
+/** Both at once, for the labels that say "Coming soon" until a service opens (components/nav/useServicesOpen.ts). */
+export async function servicesOpen(): Promise<{ buy: boolean; repair: boolean }> {
+    const [buy, repair] = await Promise.all([buyOpen(), repairsOpen()]);
+    return { buy, repair };
+}
+
 export async function bookRepair(input: { repairPriceId: string; visitDate: string; slot: RepairSlot; name: string; phone: string; address: string; pincode: string }): Promise<Result<RepairBooking>> {
     try {
         const { data } = await backendRequest<RepairBooking>('POST', '/api/repair/bookings', { body: input });

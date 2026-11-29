@@ -14,7 +14,7 @@ const REVIEWS = [
     {
         name: "Priya Patel",
         role: "Student",
-        text: "Honestly simpler than I thought. I needed cash urgently for my new phone, and they paid via UPI instantly at my doorstep.",
+        text: "Honestly simpler than I thought. I needed money urgently for my new phone, and they paid via UPI instantly at my doorstep.",
         initial: "P"
     },
     {
@@ -32,13 +32,13 @@ const REVIEWS = [
     {
         name: "Vikram Singh",
         role: "Marketing Manager",
-        text: "Got a much better price here compared to other exchange offers. The cash payment option is a life saver.",
+        text: "Got a much better price here compared to other exchange offers. The instant payment is a life saver.",
         initial: "V"
     },
     {
         name: "Anjali Desai",
         role: "Content Creator",
-        text: "Seamless experience! Checked the price, scheduled pickup, and got paid in cash within 24 hours. Highly recommend.",
+        text: "Seamless experience! Checked the price, scheduled pickup, and got paid online within 24 hours. Highly recommend.",
         initial: "A"
     },
     {
@@ -86,7 +86,7 @@ const REVIEWS = [
     {
         name: "Pooja Mehta",
         role: "Banker",
-        text: "Good value for money. Instead of letting my old phone rot in a drawer, I got good cash for it instantly.",
+        text: "Good value for money. Instead of letting my old phone rot in a drawer, I got a good price for it, paid instantly.",
         initial: "P"
     }
 ];

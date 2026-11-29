@@ -79,7 +79,7 @@ export default function Repair() {
     if (prices.isError) return <ErrorState error={prices.error} onRetry={() => prices.refetch()} />;
     if (!ready) {
       return (
-        <EmptyState icon="repair" title="Repairs are starting soon" message="Book a doorstep phone repair here soon."
+        <EmptyState icon="repair" title="Doorstep repairs are coming soon" message="Phone repairs at your home or office, with the price shown before you book."
           action={{ label: 'Sell a device', onPress: () => router.navigate('/') }} />
       );
     }

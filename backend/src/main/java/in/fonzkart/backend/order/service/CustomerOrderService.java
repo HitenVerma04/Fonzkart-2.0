@@ -100,7 +100,8 @@ public class CustomerOrderService {
         if (r == null || !JsText.truthy(r.device()) || !JsText.truthy(r.variant()) || r.address() == null) {
             throw OrderAccess.invalid("Invalid: Order details");
         }
-        String deviceName = r.device() + " (" + r.variant() + ")";
+        String device = withoutRepeatedBrand(JsText.trim(r.device()));
+        String deviceName = device + " (" + r.variant() + ")";
         Priced priced = priced(r.device(), r.variant(), r.answers());
         int price = (int) priced.quote().price();
 
@@ -125,7 +126,7 @@ public class CustomerOrderService {
         broadcastNewOrder(order, routed.orElse(null), customer.map(User::getName).orElse(null));
         customer.map(User::getEmail).filter(JsText::truthy).ifPresent(email ->
                 mail.sendSystemEmailAsync(email, "Fonzkart: Order Confirmed",
-                        orderConfirmedHtml(me.name(), r.device(), r.variant(), price)));
+                        orderConfirmedHtml(me.name(), device, r.variant(), price)));
         notify.notifyCustomer(me.id(), "Order placed", "Your order #" + order.orderNumberValue() + " for "
                 + deviceName + " is placed. We will assign an executive for the pickup shortly.", order.getId());
 
@@ -135,6 +136,26 @@ public class CustomerOrderService {
         result.put("orderNumber", order.orderNumberValue());
         result.put("price", price);
         return result;
+    }
+
+    /**
+     * The device name with a brand said twice said once: "OnePlus OnePlus Nord 4" → "OnePlus Nord 4", as the website
+     * named devices whose model name already starts with the brand. Any other name is returned as it is.
+     */
+    static String withoutRepeatedBrand(String device) {
+        String[] w = device.trim().split("\\s+");
+        for (int k = 2; k >= 1; k--) {
+            if (w.length > 2 * k) {
+                boolean repeated = true;
+                for (int i = 0; i < k && repeated; i++) {
+                    repeated = w[i].equalsIgnoreCase(w[k + i]);
+                }
+                if (repeated) {
+                    return String.join(" ", java.util.Arrays.copyOfRange(w, k, w.length));
+                }
+            }
+        }
+        return device.trim();
     }
 
     /**

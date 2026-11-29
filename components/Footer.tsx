@@ -72,15 +72,6 @@ export default function Footer() {
                                 <Mail className="h-5 w-5 text-primary shrink-0" />
                                 <span>connect@fonzkart.in</span>
                             </li>
-                            <li className="flex items-start gap-3">
-                                <Mail className="h-5 w-5 text-primary shrink-0 mt-0.5" />
-                                <div>
-                                    <span className="block text-foreground font-medium">ceo@fonzkart.in</span>
-                                    <span className="text-xs text-muted-foreground block mt-0.5">Connect CEO: Syed Yaseen Ahmed R</span>
-                                </div>
-                            </li>
-
-
                             <li className="flex items-start gap-3 pt-1">
                                 <MapPin className="h-5 w-5 text-primary shrink-0 mt-0.5" />
                                 <span className="leading-relaxed">#69 8th cross Hegde Nagar, SRK Nagar Post, Bangalore - 560077</span>

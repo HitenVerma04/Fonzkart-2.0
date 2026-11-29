@@ -13,15 +13,17 @@ import { HomeSearch } from '@/components/HomeSearch';
 import { BrandRail } from '@/components/BrandRail';
 import { DynamicLogo } from '@/components/DynamicLogo';
 import { useFlyRouter } from '@/components/nav/nav-events';
-import { PriceGraphic, SpeedGraphic, SecurityGraphic } from '@/components/icons/FeatureIcons';
 import { Brand } from '@/lib/store';
 import { FestiveBanner } from '@/components/festive/FestiveBanner';
 import { FactoryBackground } from '@/components/home/FactoryBackground';
 import { SellThisDevice } from '@/components/home/SellThisDevice';
 import { IndiaJourney } from '@/components/home/IndiaJourney';
+import { BrandWall } from '@/components/home/BrandWall';
+import { WhyChooseUs } from '@/components/home/WhyChooseUs';
 import { servedCities } from '@/lib/cities';
+import type { TopPhone } from '@/lib/top-phones';
 
-export function HomeClient({ initialBrands, activeCities = [], displayPrices = [] }: { initialBrands: Brand[], activeCities?: string[], displayPrices?: any[] }) {
+export function HomeClient({ initialBrands, activeCities = [], displayPrices = [], topPhones = [] }: { initialBrands: Brand[], activeCities?: string[], displayPrices?: any[], topPhones?: TopPhone[] }) {
     const router = useFlyRouter();
 
     const handleCategorySelect = (category: string) => {
@@ -126,7 +128,7 @@ export function HomeClient({ initialBrands, activeCities = [], displayPrices = [
                             <div className="flex items-center justify-center gap-6 pt-8 text-sm font-semibold text-slate-500 dark:text-slate-400 flex-wrap mx-auto">
                                 <div className="flex items-center gap-2">
                                     <div className="p-1 rounded-full bg-green-100 dark:bg-green-900/30"><Zap className="w-3.5 h-3.5 text-green-600" /></div>
-                                    Instant Cash
+                                    Instant Payment
                                 </div>
                                 <div className="flex items-center gap-2">
                                     <div className="p-1 rounded-full bg-blue-100 dark:bg-blue-900/30"><MapPin className="w-3.5 h-3.5 text-blue-600" /></div>
@@ -158,44 +160,11 @@ export function HomeClient({ initialBrands, activeCities = [], displayPrices = [
                 </div>
             </section>
 
-            {/* Brands Marquee & Stats Section */}
-            <section className="py-12 border-y bg-slate-900 dark:bg-black border-slate-800 dark:border-slate-800/50 w-full overflow-hidden">
-                <div className="container mx-auto px-6 mb-12">
-                    <p className="text-center text-sm font-semibold text-green-400/60 uppercase tracking-wider mb-8">We Accept All Major Brands</p>
-                    <div className="flex flex-wrap justify-center gap-8 md:gap-16 items-center">
-                        <span className="text-2xl font-bold text-slate-200 hover:text-white transition-colors cursor-default">Apple</span>
-                        <span className="text-2xl font-bold text-blue-400 hover:text-blue-300 transition-colors cursor-default">Samsung</span>
-                        <span className="text-2xl font-bold text-blue-400 hover:text-blue-300 transition-colors cursor-default">Vivo</span>
-                        <span className="text-2xl font-bold text-red-400 hover:text-red-300 transition-colors cursor-default">OnePlus</span>
-                        <span className="text-2xl font-bold text-slate-200 hover:text-white transition-colors cursor-default">Nothing</span>
-                        <span className="text-2xl font-bold text-yellow-400 hover:text-yellow-300 transition-colors cursor-default">iQOO</span>
-                    </div>
-                </div>
-
-                <div className="container mx-auto px-6">
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center divide-x divide-slate-700">
-                        <div className="p-4">
-                            <h3 className="text-3xl md:text-4xl font-bold text-green-400 mb-2">5K+</h3>
-                            <p className="text-sm text-slate-400 font-medium">Devices Bought</p>
-                        </div>
-                        <div className="p-4">
-                            <h3 className="text-3xl md:text-4xl font-bold text-emerald-400 mb-2">₹10L+</h3>
-                            <p className="text-sm text-slate-400 font-medium">Cash Paid</p>
-                        </div>
-                        <div className="p-4">
-                            <h3 className="text-3xl md:text-4xl font-bold text-teal-400 mb-2">{Math.max(servedCities(activeCities).length - 1, 1)}+</h3>
-                            <p className="text-sm text-slate-400 font-medium">Cities Coming Soon</p>
-                        </div>
-                        <div className="p-4">
-                            <h3 className="text-3xl md:text-4xl font-bold text-lime-400 mb-2">4.8★</h3>
-                            <p className="text-sm text-slate-400 font-medium">User Rating</p>
-                        </div>
-                    </div>
-                </div>
-            </section>
+            {/* We accept all major brands, and the headline numbers */}
+            <BrandWall brands={initialBrands} citiesSoon={Math.max(servedCities(activeCities).filter(c => !c.live).length, 1)} />
 
             {/* How It Works Section */}
-            <HowItWorks />
+            <HowItWorks phones={topPhones} />
 
             {/* Reviews Section */}
             <section className="py-24 overflow-hidden w-full">
@@ -217,112 +186,8 @@ export function HomeClient({ initialBrands, activeCities = [], displayPrices = [
                 </div>
             </section>
 
-            {/* Why Choose Us Section */}
-            <section className="py-24 bg-slate-950 overflow-hidden w-full relative">
-                {/* Background Glow */}
-                <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-emerald-500/5 blur-[120px] rounded-full -mr-64 -mt-64" />
-                <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-emerald-500/5 blur-[120px] rounded-full -ml-64 -mb-64 opacity-50" />
-
-                <div className="container mx-auto px-6 relative z-10">
-                    <div className="flex flex-col items-center text-center max-w-3xl mx-auto mb-20">
-                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-black uppercase tracking-[0.2em] mb-6">
-                            The Fonzkart Advantage
-                        </div>
-                        <h2 className="text-4xl md:text-6xl font-black tracking-tighter text-white mb-6 leading-none">
-                            Why <span className="text-emerald-500">Choose</span> Us
-                        </h2>
-                        <div className="h-1.5 w-24 bg-gradient-to-r from-emerald-500 to-transparent rounded-full mb-8" />
-                    </div>
-
-                    <div className="grid md:grid-cols-3 gap-8">
-                        {/* Benefit 1: Prices */}
-                        <motion.div
-                            whileHover={{ y: -10 }}
-                            initial={{ opacity: 0, scale: 0.95 }}
-                            whileInView={{ opacity: 1, scale: 1 }}
-                            viewport={{ once: true }}
-                            className="group p-8 bg-white/[0.03] border border-white/5 rounded-[2.5rem] relative overflow-hidden transition-all duration-500 hover:bg-white/[0.05] hover:border-emerald-500/30"
-                        >
-                            <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/5 blur-3xl -mr-16 -mt-16 group-hover:bg-emerald-500/20 transition-all duration-500" />
-                            
-                            <div className="relative z-10 space-y-6">
-                                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[9px] font-black uppercase tracking-widest">
-                                    Premium Value
-                                </div>
-                                
-                                <div className="w-16 h-16 bg-slate-900 rounded-2xl flex items-center justify-center border border-white/10 shadow-2xl group-hover:scale-110 group-hover:bg-emerald-500 transition-all duration-500">
-                                    <PriceGraphic className="w-8 h-8 group-hover:text-slate-950 transition-colors" />
-                                </div>
-
-                                <div className="space-y-3">
-                                    <h3 className="text-2xl font-black text-white tracking-tight group-hover:text-emerald-400 transition-colors">Amazing Prices</h3>
-                                    <p className="text-slate-400 text-sm leading-relaxed font-medium">
-                                        We use real-time market indexing to guarantee you the absolute highest cash offer for your device compared to any competitor.
-                                    </p>
-                                </div>
-                            </div>
-                        </motion.div>
-
-                        {/* Benefit 2: Speed */}
-                        <motion.div
-                            whileHover={{ y: -10 }}
-                            initial={{ opacity: 0, scale: 0.95 }}
-                            whileInView={{ opacity: 1, scale: 1 }}
-                            viewport={{ once: true }}
-                            transition={{ delay: 0.1 }}
-                            className="group p-8 bg-white/[0.03] border border-white/5 rounded-[2.5rem] relative overflow-hidden transition-all duration-500 hover:bg-white/[0.05] hover:border-emerald-500/30"
-                        >
-                            <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/5 blur-3xl -mr-16 -mt-16 group-hover:bg-emerald-500/20 transition-all duration-500" />
-                            
-                            <div className="relative z-10 space-y-6">
-                                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[9px] font-black uppercase tracking-widest">
-                                    Instant Service
-                                </div>
-                                
-                                <div className="w-16 h-16 bg-slate-900 rounded-2xl flex items-center justify-center border border-white/10 shadow-2xl group-hover:scale-110 group-hover:bg-emerald-500 transition-all duration-500">
-                                    <SpeedGraphic className="w-8 h-8 group-hover:text-slate-950 transition-colors" />
-                                </div>
-
-                                <div className="space-y-3">
-                                    <h3 className="text-2xl font-black text-white tracking-tight group-hover:text-emerald-400 transition-colors">3-Hour Pickup</h3>
-                                    <p className="text-slate-400 text-sm leading-relaxed font-medium">
-                                        No waiting for days. Our field executives reach your doorstep within 3 hours of order confirmation. Instant cash on the spot.
-                                    </p>
-                                </div>
-                            </div>
-                        </motion.div>
-
-                        {/* Benefit 3: Safety */}
-                        <motion.div
-                            whileHover={{ y: -10 }}
-                            initial={{ opacity: 0, scale: 0.95 }}
-                            whileInView={{ opacity: 1, scale: 1 }}
-                            viewport={{ once: true }}
-                            transition={{ delay: 0.2 }}
-                            className="group p-8 bg-white/[0.03] border border-white/5 rounded-[2.5rem] relative overflow-hidden transition-all duration-500 hover:bg-white/[0.05] hover:border-emerald-500/30"
-                        >
-                            <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/5 blur-3xl -mr-16 -mt-16 group-hover:bg-emerald-500/20 transition-all duration-500" />
-                            
-                            <div className="relative z-10 space-y-6">
-                                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[9px] font-black uppercase tracking-widest">
-                                    Data Shield
-                                </div>
-                                
-                                <div className="w-16 h-16 bg-slate-900 rounded-2xl flex items-center justify-center border border-white/10 shadow-2xl group-hover:scale-110 group-hover:bg-emerald-500 transition-all duration-500">
-                                    <SecurityGraphic className="w-8 h-8 group-hover:text-slate-950 transition-colors" />
-                                </div>
-
-                                <div className="space-y-3">
-                                    <h3 className="text-2xl font-black text-white tracking-tight group-hover:text-emerald-400 transition-colors">Safety Guaranteed</h3>
-                                    <p className="text-slate-400 text-sm leading-relaxed font-medium">
-                                        Your privacy is our mission. We perform a certified 100% data wipe for every device we purchase. Safe and secure.
-                                    </p>
-                                </div>
-                            </div>
-                        </motion.div>
-                    </div>
-                </div>
-            </section>
+            {/* Why choose us */}
+            <WhyChooseUs />
 
             {/* Our journey across India (as at the bottom of the Customer app's home) */}
             <IndiaJourney cityNames={activeCities} />

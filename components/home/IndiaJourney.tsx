@@ -2,13 +2,15 @@
 
 // The bottom of the home page: Fonzkart's journey across India. India's outline (official boundaries, from DataMeet,
 // see lib/india-outline.ts) with the cities as lights at their real places: Bengaluru glows green and pulses, the other
-// cities twinkle as "coming soon", with routes reaching out from Bengaluru. Then the promise that we are working to get
-// there, a few numbers, and the cities as chips with a Live / Coming soon tag above each.
+// cities opening next (Chennai, Coimbatore, Madurai) shine cyan as "coming up next" and the others twinkle as "coming
+// soon", with routes reaching out from Bengaluru. Then the promise that we are working to get there, a few numbers, and
+// the cities as chips with a Live / Coming up next / Coming soon tag above each.
 import { useState } from 'react';
 import { servedCities, type ServedCity } from '@/lib/cities';
 import { INDIA_FRAME, INDIA_OUTLINE } from '@/lib/india-outline';
 
 const LIVE = '#4ade80';
+const NEXT = '#67e8f9';
 const SOON = '#fcd34d';
 const CHIPS_SHOWN = 12;
 
@@ -25,7 +27,7 @@ const PLACES: Record<string, [number, number]> = {
     Visakhapatnam: [17.69, 83.22], Kanpur: [26.45, 80.33], Agra: [27.18, 78.01], Varanasi: [25.32, 82.97],
     Amritsar: [31.63, 74.87], Srinagar: [34.08, 74.8], Jammu: [32.73, 74.86], Mangaluru: [12.91, 74.86],
 };
-const ROUTES = ['Hyderabad', 'Chennai', 'Mumbai', 'Pune', 'Delhi', 'Kolkata', 'Ahmedabad', 'Kochi'];
+const ROUTES = ['Chennai', 'Coimbatore', 'Madurai', 'Hyderabad', 'Mumbai', 'Pune', 'Delhi', 'Kolkata', 'Ahmedabad', 'Kochi'];
 const { west, east, north, south, width: W, height: H } = INDIA_FRAME;
 const at = (name: string) => {
     const p = PLACES[name];
@@ -35,7 +37,8 @@ const at = (name: string) => {
 export function IndiaJourney({ cityNames }: { cityNames: string[] }) {
     const cities = servedCities(cityNames);
     const live = cities.filter(c => c.live);
-    const soon = cities.length - live.length;
+    const next = cities.filter(c => c.next);
+    const soon = cities.length - live.length - next.length;
     const [all, setAll] = useState(false);
     const shown = all ? cities : cities.slice(0, CHIPS_SHOWN);
 
@@ -64,15 +67,16 @@ export function IndiaJourney({ cityNames }: { cityNames: string[] }) {
                         </p>
                         <div className="grid max-w-md grid-cols-3 gap-3">
                             <Stat value={String(live.length)} label={live.length === 1 ? 'City live' : 'Cities live'} color="text-green-400" />
+                            <Stat value={String(next.length)} label="Coming up next" color="text-cyan-300" />
                             <Stat value={`${soon}+`} label="Coming soon" color="text-amber-300" />
-                            <Stat value="India" label="Up next" color="text-cyan-200" />
                         </div>
                     </div>
 
                     <div>
                         <CityLights cities={cities} />
-                        <div className="mt-3 flex justify-center gap-5 text-xs font-semibold text-emerald-50/75">
+                        <div className="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-1.5 text-xs font-semibold text-emerald-50/75">
                             <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-green-400 shadow-[0_0_8px_#4ade80]" />Live now</span>
+                            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-cyan-300 shadow-[0_0_8px_#67e8f9]" />Coming up next</span>
                             <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-amber-300 shadow-[0_0_8px_#fcd34d]" />Coming soon</span>
                         </div>
                         <p className="mt-2 text-center text-[10px] text-emerald-50/40">
@@ -110,13 +114,14 @@ function CityLights({ cities }: { cities: ServedCity[] }) {
     const label = live(drawn);
     return (
         <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto h-auto w-full max-w-[460px]" role="img"
-            aria-label={`City lights: ${label} live, ${drawn.filter(c => !c.live).length} more cities coming soon`}>
+            aria-label={`City lights: ${label} live, ${drawn.filter(c => c.next).map(c => c.name).join(", ")} coming up next, ${drawn.filter(c => !c.live && !c.next).length} more cities coming soon`}>
             <defs>
                 <linearGradient id="ij-land" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0" stopColor={LIVE} stopOpacity="0.10" />
                     <stop offset="1" stopColor={LIVE} stopOpacity="0.20" />
                 </linearGradient>
                 <radialGradient id="ij-soon"><stop offset="0" stopColor={SOON} stopOpacity="0.55" /><stop offset="1" stopColor={SOON} stopOpacity="0" /></radialGradient>
+                <radialGradient id="ij-next"><stop offset="0" stopColor={NEXT} stopOpacity="0.7" /><stop offset="1" stopColor={NEXT} stopOpacity="0" /></radialGradient>
                 <radialGradient id="ij-live"><stop offset="0" stopColor={LIVE} stopOpacity="0.9" /><stop offset="1" stopColor={LIVE} stopOpacity="0" /></radialGradient>
                 <style>{`
                     @keyframes ij-twinkle { 0%,100% { opacity: .35 } 50% { opacity: 1 } }
@@ -131,10 +136,16 @@ function CityLights({ cities }: { cities: ServedCity[] }) {
             <path d={INDIA_OUTLINE} fill="url(#ij-land)" stroke={LIVE} strokeOpacity={0.5} strokeWidth={1.1} strokeLinejoin="round" />
             {routes.map((d, i) => <path key={`a${i}`} d={d} stroke={LIVE} strokeOpacity={0.22} strokeWidth={1.2} strokeDasharray="3 5" fill="none" />)}
             {routes.map((d, i) => <path key={`b${i}`} className="ij-f" d={d} stroke={LIVE} strokeOpacity={0.6} strokeWidth={1.6} strokeDasharray="1 9" strokeLinecap="round" fill="none" />)}
-            {drawn.filter(c => !c.live).map((c, i) => (
+            {drawn.filter(c => !c.live && !c.next).map((c, i) => (
                 <g key={c.name} className="ij-t" style={{ animationDelay: `${(i % 3) * 0.8}s` }}>
                     <circle cx={c.x} cy={c.y} r={9} fill="url(#ij-soon)" />
                     <circle cx={c.x} cy={c.y} r={2.8} fill={SOON}><title>{`${c.name}: coming soon`}</title></circle>
+                </g>
+            ))}
+            {drawn.filter(c => c.next).map(c => (
+                <g key={c.name}>
+                    <circle cx={c.x} cy={c.y} r={12} fill="url(#ij-next)" />
+                    <circle cx={c.x} cy={c.y} r={3.4} fill={NEXT} stroke="#ecfeff" strokeWidth={1}><title>{`${c.name}: coming up next`}</title></circle>
                 </g>
             ))}
             {home ? (
@@ -152,7 +163,7 @@ function CityLights({ cities }: { cities: ServedCity[] }) {
     );
 }
 
-const live = (cities: { name: string; live: boolean }[]) => cities.filter(c => c.live).map(c => c.name).join(', ');
+const live = (cities: ServedCity[]) => cities.filter(c => c.live).map(c => c.name).join(', ');
 
 function Stat({ value, label, color }: { value: string; label: string; color: string }) {
     return (
@@ -166,11 +177,11 @@ function Stat({ value, label, color }: { value: string; label: string; color: st
 function CityChip({ city }: { city: ServedCity }) {
     return (
         <div className="relative pt-2.5">
-            <span className={`absolute left-3 top-0 z-10 whitespace-nowrap rounded-md px-1.5 py-px text-[8.5px] font-black tracking-wider ${city.live ? 'bg-green-400 text-green-950' : 'border border-amber-300/55 bg-amber-950 text-amber-300'}`}>
-                {city.live ? 'LIVE' : 'COMING SOON'}
+            <span className={`absolute left-3 top-0 z-10 whitespace-nowrap rounded-md px-1.5 py-px text-[8.5px] font-black tracking-wider ${city.live ? 'bg-green-400 text-green-950' : city.next ? 'border border-cyan-300/60 bg-cyan-950 text-cyan-300' : 'border border-amber-300/55 bg-amber-950 text-amber-300'}`}>
+                {city.live ? 'LIVE' : city.next ? 'COMING UP NEXT' : 'COMING SOON'}
             </span>
-            <span className={`inline-flex min-w-[104px] items-center gap-1.5 rounded-full border px-3 pb-1.5 pt-2 text-[13px] font-bold ${city.live ? 'border-green-400/60 bg-green-400/15 text-emerald-50' : 'border-white/15 bg-white/5 text-emerald-50/80'}`}>
-                <span className={`h-1.5 w-1.5 rounded-full ${city.live ? 'bg-green-400' : 'bg-amber-300'}`} />
+            <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 pb-1.5 pt-2 text-[13px] font-bold ${city.live ? 'min-w-[104px] border-green-400/60 bg-green-400/15 text-emerald-50' : city.next ? 'min-w-[124px] border-cyan-300/50 bg-cyan-300/10 text-emerald-50' : 'min-w-[104px] border-white/15 bg-white/5 text-emerald-50/80'}`}>
+                <span className={`h-1.5 w-1.5 rounded-full ${city.live ? 'bg-green-400' : city.next ? 'bg-cyan-300' : 'bg-amber-300'}`} />
                 {city.name}
             </span>
         </div>

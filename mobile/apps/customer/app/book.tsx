@@ -45,7 +45,7 @@ export default function Book() {
   const [dayIndex, setDayIndex] = useState(0);
   const [slot, setSlot] = useState('');
   const [isExpress, setIsExpress] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('upi');
   const [upiId, setUpiId] = useState('');
   const [bankAccount, setBankAccount] = useState('');
   const [bankIfsc, setBankIfsc] = useState('');

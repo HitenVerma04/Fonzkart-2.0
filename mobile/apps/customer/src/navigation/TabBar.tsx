@@ -6,6 +6,7 @@ import { Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
+import { useRefurbishedStore, useRepairPrices } from '@fonzkart/api';
 import { makeStyles, useColors } from '@fonzkart/ui';
 import { Glass, Icon, motion, TAB_BAR_HEIGHT, Tap, type IconName } from '../design';
 import { launchTarget } from '../launchTargets';
@@ -27,6 +28,13 @@ export function FonzkartTabBar({ state, descriptors, emitter, navigateToTab }: B
   const tile = Math.min(TILE, tabWidth - 4);
   const x = useSharedValue(0);
   const shown = useSharedValue(0);
+  // Buy and Repair wear a "SOON" tag until they take orders (their admin switches on, something to offer).
+  const store = useRefurbishedStore();
+  const repairs = useRepairPrices();
+  const soon: Record<string, boolean> = {
+    buy: !(store.data?.enabled && store.data.items.some(i => i.isActive && i.stock > 0)),
+    repair: !(repairs.data?.enabled && repairs.data.items.some(i => i.isActive)),
+  };
   const placed = useSharedValue(false);
 
   useEffect(() => {
@@ -55,7 +63,7 @@ export function FonzkartTabBar({ state, descriptors, emitter, navigateToTab }: B
           };
           const icon = ICONS[route.name] ?? 'sell';
           return (
-            <Tab key={route.key} label={label} icon={icon} target={icon} focused={focused} onPress={onPress}
+            <Tab key={route.key} label={label} icon={icon} target={icon} focused={focused} onPress={onPress} soon={!!soon[route.name]}
               onLongPress={() => emitter.emit({ type: 'tabLongPress', target: route.key })} />
           );
         })}
@@ -64,8 +72,10 @@ export function FonzkartTabBar({ state, descriptors, emitter, navigateToTab }: B
   );
 }
 
-function Tab({ label, icon, target, focused, onPress, onLongPress }: {
+function Tab({ label, icon, target, focused, onPress, onLongPress, soon }: {
   label: string;
+  /** Not taking orders yet: a small "SOON" tag on the icon. */
+  soon?: boolean;
   icon: IconName;
   /** Which launch-animation icon lands here. */
   target: string;
@@ -91,7 +101,7 @@ function Tab({ label, icon, target, focused, onPress, onLongPress }: {
       scaleTo={0.9}
       role="tab"
       accessibilityState={{ selected: focused }}
-      accessibilityLabel={label}
+      accessibilityLabel={soon ? `${label}, coming soon` : label}
       android_ripple={{ color: colors.ripple, borderless: true, radius: 32 }}
       style={styles.tab}
     >
@@ -99,6 +109,7 @@ function Tab({ label, icon, target, focused, onPress, onLongPress }: {
         <Animated.View style={iconStyle}>
           <Icon name={icon} color={color} size={24} filled={focused} strokeWidth={focused ? 2.1 : 1.7} />
         </Animated.View>
+        {soon ? <Text style={styles.soon} maxFontSizeMultiplier={1}>SOON</Text> : null}
       </View>
       <Text style={[styles.label, { color }, focused && styles.labelFocused]} numberOfLines={1}>{label}</Text>
     </Tap>
@@ -116,4 +127,8 @@ const useStyles = makeStyles(colors => ({
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3 },
   label: { fontSize: 11, lineHeight: 13, fontWeight: '500', letterSpacing: 0.1 },
   labelFocused: { fontWeight: '700' },
+  soon: {
+    position: 'absolute', top: -7, left: 14, paddingHorizontal: 4, paddingVertical: 1, borderRadius: 6, overflow: 'hidden',
+    backgroundColor: colors.green, color: '#ffffff', fontSize: 7, lineHeight: 9, fontWeight: '900', letterSpacing: 0.4,
+  },
 }));

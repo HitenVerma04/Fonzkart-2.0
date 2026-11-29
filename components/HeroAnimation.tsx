@@ -501,7 +501,7 @@ export default function HeroAnimation({ displayPrices = [] }: { displayPrices?: 
                                         <div className="flex items-center justify-between pt-1 border-t border-white/15">
                                             <div className="flex items-center gap-1">
                                                 <CheckCircle2 className="w-3 h-3 text-emerald-300" />
-                                                <span className="text-[9px] font-bold text-emerald-100 uppercase tracking-wider">Direct Bank / Cash</span>
+                                                <span className="text-[9px] font-bold text-emerald-100 uppercase tracking-wider">Direct Bank / UPI</span>
                                             </div>
                                             <span className="text-[8.5px] font-extrabold text-emerald-200 bg-black/30 px-2 py-0.5 rounded-full">
                                                 3 Hrs Pickup

@@ -62,8 +62,11 @@ export default function Buy() {
     if (store.isPending) return <SkeletonTiles count={4} width={width} imageHeight={width - 40} kind="phone" />;
     if (store.isError) return <ErrorState error={store.error} onRetry={() => store.refetch()} />;
     if (!ready) {
+      // Not selling yet (the admin's Buy switch is off): the store comes back by itself when it is on.
+      const closed = !store.data?.enabled;
       return (
-        <EmptyState icon="buy" title="New stock is on its way" message="Refurbished devices will be listed here soon."
+        <EmptyState icon="buy" title={closed ? 'Buying is coming soon' : 'New stock is on its way'}
+          message={closed ? 'Checked refurbished phones with a warranty, delivered to your door.' : 'Refurbished devices will be listed here soon.'}
           action={{ label: 'Sell a device', onPress: () => router.navigate('/') }} />
       );
     }

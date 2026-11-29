@@ -48,12 +48,13 @@ export function expressAvailable(now: Date = new Date()): boolean {
 
 export type PaymentMethod = 'cash' | 'upi' | 'bank_transfer' | 'amazon_voucher' | 'flipkart_voucher';
 
+/** Online payment first (the preferred way: instant, at pickup); being paid in person by the executive comes last. */
 export const PAYMENT_METHODS: { id: PaymentMethod; label: string; detail: string }[] = [
-  { id: 'cash', label: PAYOUT_METHOD_LABELS.cash!, detail: 'Paid by the executive at pickup.' },
-  { id: 'upi', label: PAYOUT_METHOD_LABELS.upi!, detail: 'Sent to your UPI ID after pickup.' },
-  { id: 'bank_transfer', label: PAYOUT_METHOD_LABELS.bank_transfer!, detail: 'Sent to your bank account after pickup.' },
+  { id: 'upi', label: PAYOUT_METHOD_LABELS.upi!, detail: 'Sent to your UPI ID instantly, at pickup.' },
+  { id: 'bank_transfer', label: PAYOUT_METHOD_LABELS.bank_transfer!, detail: 'Sent to your bank account instantly, at pickup.' },
   { id: 'amazon_voucher', label: PAYOUT_METHOD_LABELS.amazon_voucher!, detail: 'An Amazon e-gift card code by email or phone.' },
   { id: 'flipkart_voucher', label: PAYOUT_METHOD_LABELS.flipkart_voucher!, detail: 'A Flipkart e-gift card code by email or phone.' },
+  { id: 'cash', label: 'Paid in person', detail: 'Paid by the executive at your door, at pickup.' },
 ];
 
 export interface BookingDetails {

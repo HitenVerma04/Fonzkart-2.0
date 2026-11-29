@@ -1,7 +1,7 @@
-import Link from 'next/link';
 import { fetchRepairPrices } from '@/actions/buyRepair';
 import { RepairBooker } from '@/components/repair/RepairBooker';
 import { getSession } from '@/lib/session';
+import { ComingSoonPage } from '@/components/ComingSoonPage';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,12 +14,11 @@ export default async function RepairPage() {
     const [list, session] = await Promise.all([fetchRepairPrices(), getSession()]);
     const items = (list?.items ?? []).filter(i => i.isActive);
     if (!list?.enabled || !items.length) {
+        // Not taking bookings yet (the admin's "Show Repair to customers" switch is off): RepairBooker comes back when it is on.
         return (
-            <div className="mx-auto max-w-xl px-4 py-20 text-center">
-                <h1 className="text-3xl font-black">Doorstep repairs are coming soon</h1>
-                <p className="mt-2 text-muted-foreground">Prices shown before you book, repaired at your home or office. Check back soon.</p>
-                <Link href="/sell" className="mt-6 inline-block rounded-full bg-primary px-6 py-3 font-bold text-primary-foreground">Sell a device</Link>
-            </div>
+            <ComingSoonPage service="repair" title="Doorstep repairs are coming soon"
+                message="Phone repairs at your home or office, with the price shown before you book."
+                points={['Price before you book', 'Repaired at your doorstep', 'Pay after the repair']} />
         );
     }
     return <RepairBooker items={items} signedIn={!!session} defaultName={session?.user?.name ?? ''} />;

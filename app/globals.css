@@ -601,3 +601,13 @@ html[data-fz-nav] .fz-load-full { visibility: hidden; } /* the transition is alr
 @media (prefers-reduced-motion: reduce) {
   .fz-load-cart, .fz-nav-track::after, .fz-load-track::after { animation: none; }
 }
+
+/* How It Works: the road's dashes moving under the pickup rider (components/HowItWorks.tsx). */
+.fz-road { background-image: linear-gradient(90deg, rgba(255,255,255,0.75) 0 24px, transparent 24px 44px); background-size: 44px 4px; background-repeat: repeat-x; animation: fz-road 0.6s linear infinite; }
+@keyframes fz-road { from { background-position: 0 0; } to { background-position: -44px 0; } }
+/* Brand logos sliding by (components/home/BrandWall.tsx); they stop under the pointer. */
+.fz-marquee { animation: fz-marquee var(--fz-marquee-time, 40s) linear infinite; }
+.fz-marquee-reverse { animation-direction: reverse; }
+.fz-marquee-wrap:hover .fz-marquee { animation-play-state: paused; }
+@keyframes fz-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .fz-road, .fz-marquee { animation: none; } }

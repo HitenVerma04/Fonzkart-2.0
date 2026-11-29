@@ -75,7 +75,7 @@ export function ServiceTiles({ width }: { width: number }) {
 // ---- The Fonzkart promise (dark card) ----
 
 const PROMISES: { icon: IconName; title: string; text: string }[] = [
-  { icon: 'bolt', title: 'Paid on the spot', text: 'Cash, UPI or bank transfer at pickup' },
+  { icon: 'bolt', title: 'Paid on the spot', text: 'UPI or bank transfer, instantly at pickup' },
   { icon: 'truck', title: 'Free doorstep pickup', text: 'Pick a time; we come to you' },
   { icon: 'lock', title: 'Your data, wiped', text: 'Certified wipe on every device' },
 ];

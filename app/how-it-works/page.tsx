@@ -1,16 +1,19 @@
-import React from 'react';
 import HowItWorks from '@/components/HowItWorks';
+import { Glow, PageHero } from '@/components/site/Premium';
+import { topPhones } from '@/lib/top-phones';
 
-export default function HowItWorksPage() {
+// Asked on each visit (topPhones keeps the answer for an hour), so the phones shown follow the catalog.
+export const dynamic = 'force-dynamic';
+
+export const metadata = { title: 'How It Works - Fonzkart' };
+
+export default async function HowItWorksPage() {
+    const phones = await topPhones();
     return (
-        <div className="pt-8 pb-16">
-            <div className="container mx-auto px-4 mb-12 text-center">
-                <h1 className="text-4xl font-bold mb-4 text-green-700 dark:text-green-500">How It Works</h1>
-                <p className="text-muted-foreground max-w-2xl mx-auto">
-                    Selling your gadget is handled in 3 simple steps. Here is how we do it.
-                </p>
-            </div>
-            <HowItWorks />
+        <div className="overflow-x-clip">
+            <PageHero kicker="How it works" title={<>Sell your gadget in <Glow>three simple steps</Glow></>}
+                note="Get your price, pick a pickup slot, and get paid online the moment your device is checked." />
+            <HowItWorks phones={phones} />
         </div>
     );
 }

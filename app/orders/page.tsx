@@ -30,7 +30,7 @@ export default async function OrdersPage() {
                 <div className="text-center py-20 bg-accent/20 rounded-2xl">
                     <Smartphone className="w-16 h-16 mx-auto text-muted-foreground mb-4 opacity-50" />
                     <p className="text-lg font-medium">No orders yet</p>
-                    <p className="text-muted-foreground mb-6">Start selling your old phones for cash!</p>
+                    <p className="text-muted-foreground mb-6">Sell your old phones and get paid instantly, online.</p>
                     <Link href="/sell" className="inline-flex items-center justify-center px-6 py-3 bg-primary text-primary-foreground rounded-lg font-bold hover:bg-primary/90 transition-colors">
                         Sell Now
                     </Link>

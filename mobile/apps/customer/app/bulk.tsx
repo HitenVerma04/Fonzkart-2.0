@@ -79,7 +79,7 @@ export default function BulkForBusiness() {
             <View style={styles.forBusiness}><Text style={styles.forBusinessText}>FOR BUSINESSES</Text></View>
           </View>
           <View style={[styles.heroBody, { backgroundImage: d.heroGradient }]}>
-            <Text style={styles.heroTitle}>Turn idle IT assets into cash</Text>
+            <Text style={styles.heroTitle}>Turn idle IT assets into instant payments</Text>
             <Text style={styles.heroLine}>Working or scrap, any quantity. We buy it all.</Text>
             <Button title="Get a quote on WhatsApp" icon="chat" onPress={whatsapp} />
           </View>
@@ -194,7 +194,7 @@ function Flow() {
   const nodes: { icon: IconName; label: string }[] = [
     { icon: 'box', label: 'Your assets' },
     { icon: 'truck', label: 'Our pickup' },
-    { icon: 'cash', label: 'Your cash' },
+    { icon: 'cash', label: 'Your payment' },
   ];
   return (
     <View style={[styles.flow, { boxShadow: d.shadow.sm }]}>

@@ -2,6 +2,7 @@ import { fetchBrands } from '@/actions/catalog';
 import { HomeClient } from '@/components/HomeClient';
 import { prisma } from '@/lib/db';
 import { backendGet, usesApi } from '@/lib/backend';
+import { topPhones } from '@/lib/top-phones';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0; // Disable caching to ensure fresh data since it's now dynamic
@@ -9,8 +10,8 @@ export const revalidate = 0; // Disable caching to ensure fresh data since it's 
 
 export default async function Home() {
     try {
-        // Fetch critical data on the server with caching
-        const brands = await fetchBrands('smartphone');
+        // Fetch critical data on the server with caching (the top phones for How It Works alongside, cached for an hour)
+        const [brands, phones] = await Promise.all([fetchBrands('smartphone'), topPhones()]);
 
         // Fetch active cities mapped simply as string names, ordered by feature status and custom order
         const citiesObj = await prisma.city.findMany({
@@ -29,7 +30,7 @@ export default async function Home() {
             ? (await backendGet<any[]>('/api/content/banner-prices')) ?? []
             : await (await import('@/lib/banner-prices')).fetchAllBannerPrices();
 
-        return <HomeClient initialBrands={brands} activeCities={activeCities} displayPrices={displayPrices} />;
+        return <HomeClient initialBrands={brands} activeCities={activeCities} displayPrices={displayPrices} topPhones={phones} />;
     } catch (error: any) {
         // The details go to the server log only: error messages and stacks can name servers, files and queries.
         console.error('Home page failed:', error);

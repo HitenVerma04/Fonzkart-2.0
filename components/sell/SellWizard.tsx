@@ -13,6 +13,7 @@ import FinalQuote from './FinalQuote';
 import StepLogin from './StepLogin';
 import { Brand, Model, Variant } from '@/lib/store';
 import { useFlyRouter } from '@/components/nav/nav-events';
+import { deviceName } from '@/lib/device-name';
 
 type Step = 'category' | 'brand' | 'model' | 'variant' | 'quote_preview' | 'checklist' | 'login_check' | 'final_quote';
 
@@ -132,8 +133,9 @@ export default function SellWizard({ initialBrands, initialCategory, initialBran
         }
         let targetCategory = cat;
         if (cat === 'repair') {
-            setIsRepair(true);
-            targetCategory = 'smartphone'; // Default to smartphone repair for now
+            // Doorstep repairs have their own page (bookings, or "coming soon" while the admin switch is off), as on the home page.
+            router.push('/repair');
+            return;
         } else if (cat === 'unbreakable-screenguard') {
             // Screen guards are a doorstep service, coming soon: its own page explains it.
             router.push('/screen-guard');
@@ -192,7 +194,7 @@ export default function SellWizard({ initialBrands, initialCategory, initialBran
     };
 
     const isVariantHidden = selectedVariant && (selectedVariant.name.toLowerCase().includes('no variant') || skippedVariant);
-    const displayDeviceName = `${selectedBrand?.name} ${selectedModel?.name}`;
+    const displayDeviceName = deviceName(selectedBrand?.name, selectedModel?.name);
     const displayVariant = isVariantHidden ? '' : selectedVariant?.name;
     const quotePreviewDetails = isVariantHidden ? displayDeviceName : `${displayDeviceName} (${displayVariant})`;
 

@@ -24,18 +24,18 @@ const NAME_AREA = 28; // padding above the name, and the name (at the reference 
 const CAPTION_AREA = 28; // two caption lines and the space under them
 
 const LOOK: Record<HomeTileId, { background: string; text: string; caption: string }> = {
-  smartphone: { background: '#eff6ff', text: '#1e3a8a', caption: 'Instant cash for your phone' },
-  tablet: { background: '#faf5ff', text: '#581c87', caption: 'Instant cash for your tablet' },
+  smartphone: { background: '#eff6ff', text: '#1e3a8a', caption: 'Instant payment for your phone' },
+  tablet: { background: '#faf5ff', text: '#581c87', caption: 'Instant payment for your tablet' },
   camera: { background: '#fff1f2', text: '#881337', caption: 'Premium value for your gear' },
   laptop: { background: '#ecfeff', text: '#164e63', caption: 'Upgrade today, highest payouts' },
   watch: { background: '#fff7ed', text: '#7c2d12', caption: 'Top market prices guaranteed' },
   smarttv: { background: '#ecfdf5', text: '#064e3b', caption: 'Best value for your television' },
-  console: { background: '#eef2ff', text: '#312e81', caption: 'Instant cash for your console' },
-  desktop: { background: '#f0fdf4', text: '#064e3b', caption: 'Turn your old PC into cash' },
+  console: { background: '#eef2ff', text: '#312e81', caption: 'Instant payment for your console' },
+  desktop: { background: '#f0fdf4', text: '#064e3b', caption: 'Sell your old PC, get paid instantly' },
   earbuds: { background: '#fdf4ff', text: '#701a75', caption: 'Instant quote and fast money' },
   repair: { background: '#fef2f2', text: '#7f1d1d', caption: 'Quick, reliable, affordable' },
   screenguard: { background: '#f0fdfa', text: '#083344', caption: 'Doorstep fitting · coming soon' },
-  bulk: { background: '#fff8eb', text: '#78350f', caption: 'For businesses · cash for IT assets' },
+  bulk: { background: '#fff8eb', text: '#78350f', caption: 'For businesses · sell IT assets in bulk' },
 };
 
 /** Dark mode: the same hue, deep instead of pastel, with light text. */
@@ -75,7 +75,7 @@ const CardArt = memo(function CardArt({ id, width, height }: { id: HomeTileId; w
   return <Art width={width} height={height} />;
 });
 
-export function CategoryCard({ id, name, width, index, onPress, badge }: {
+export function CategoryCard({ id, name, width, index, onPress, badge, caption }: {
   id: HomeTileId;
   name: string;
   width: number;
@@ -83,6 +83,8 @@ export function CategoryCard({ id, name, width, index, onPress, badge }: {
   onPress: () => void;
   /** A small pill in the corner ("SOON"). */
   badge?: string;
+  /** In place of the card's usual line under the name. */
+  caption?: string;
 }) {
   const dark = useTheme().scheme === 'dark';
   const look = dark ? { ...LOOK[id], ...DARK[id] } : LOOK[id];
@@ -115,7 +117,7 @@ export function CategoryCard({ id, name, width, index, onPress, badge }: {
           </Animated.View>
         </View>
         <Text style={[styles.caption, { color: look.text, height: captionArea, paddingHorizontal: 8 * k, paddingTop: 2 * k, fontSize: 8 * k, lineHeight: 10 * k }]}
-          numberOfLines={2} maxFontSizeMultiplier={1}>{look.caption}</Text>
+          numberOfLines={2} maxFontSizeMultiplier={1}>{caption ?? look.caption}</Text>
       </Tap>
     </Animated.View>
   );

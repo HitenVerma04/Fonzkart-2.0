@@ -27,7 +27,7 @@ type Banner = {
 
 const BUILT_IN: Banner[] = [
   {
-    id: 'phone', title: 'Instant cash for your phone', subtitle: 'Price in 60 seconds · free doorstep pickup', category: 'smartphone',
+    id: 'phone', title: 'Instant payment for your phone', subtitle: 'Price in 60 seconds · free doorstep pickup', category: 'smartphone',
     art: { icon: 'auto', kicker: 'Sell your phone', gradient: 'linear-gradient(125deg, #0f7a37 0%, #16a34a 55%, #34d399 100%)', cta: 'Get price' },
   },
   {

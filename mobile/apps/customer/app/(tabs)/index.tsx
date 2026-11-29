@@ -11,7 +11,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation, useRouter } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
-import { useBrands, useNotifications, useSession } from '@fonzkart/api';
+import { useBrands, useNotifications, useRepairPrices, useSession } from '@fonzkart/api';
 import { SELL_CATEGORIES } from '@fonzkart/core';
 import { makeStyles, useColors, useTheme } from '@fonzkart/ui';
 import { CategoryCard } from '../../src/categoryArt/CategoryCard';
@@ -44,6 +44,9 @@ export default function Home() {
   const carouselWidth = useTileWidth(1);
   const brandWidth = useTileWidth(5);
   const brands = useBrands('smartphone');
+  // Repair reads "coming soon" until the admin's Show Repair switch is on and a repair is listed (as the Repair tab checks).
+  const repairPrices = useRepairPrices();
+  const repairsOpen = !!repairPrices.data?.enabled && (repairPrices.data?.items ?? []).some(i => i.isActive);
   const { session } = useSession();
   const signedIn = session.status === 'signedIn';
   const inbox = useNotifications(signedIn);
@@ -208,7 +211,8 @@ export default function Home() {
           <SectionHeader big title="Repair & Protect" subtitle="Fix, guard or extend your device life"
             action={{ label: 'See all', onPress: () => router.navigate('/repair') }} />
           <View style={styles.grid}>
-            <CategoryCard id="repair" name="Repair" width={categoryWidth} index={0} onPress={() => router.navigate('/repair')} />
+            <CategoryCard id="repair" name="Repair" width={categoryWidth} index={0} onPress={() => router.navigate('/repair')}
+              {...(repairsOpen ? {} : { badge: 'SOON', caption: 'Doorstep repairs · coming soon' })} />
             <View ref={launchTarget('screenguard')} collapsable={false}>
               <CategoryCard id="screenguard" name="Screen Guard" badge="SOON" width={categoryWidth} index={1} onPress={() => router.push('/screen-guard')} />
             </View>

@@ -2,6 +2,7 @@
 
 import { motion } from 'framer-motion';
 import { useFlyRouter } from '@/components/nav/nav-events';
+import { useServicesOpen } from '@/components/nav/useServicesOpen';
 
 interface CategorySelectorProps {
     onSelect: (category: string) => void;
@@ -223,10 +224,10 @@ const SmartphoneGraphic = () => (
                             <CartLogoBadge width={26} />
                         </g>
 
-                        {/* Instant Cash Pill */}
+                        {/* Instant Payment Pill */}
                         <rect x="6" y="31.5" width="36" height="7.5" rx="3.75" fill="rgba(16, 185, 129, 0.25)" stroke="rgba(52, 211, 153, 0.5)" strokeWidth="0.6" />
                         <text x="24" y="36.8" textAnchor="middle" fontFamily="system-ui, sans-serif" fontSize="3.6" fontWeight="800" fill="#34d399" letterSpacing="0.4">
-                            INSTANT CASH
+                            INSTANT PAYMENT
                         </text>
                     </g>
 
@@ -882,7 +883,7 @@ const categories = [
     {
         id: 'smartphone',
         name: 'Smartphones',
-        subtext: 'Instant cash for your phone',
+        subtext: 'Instant payment for your phone',
         component: <SmartphoneGraphic />,
         bgColors: 'bg-blue-50 dark:bg-white/[0.03] dark:backdrop-blur-xl dark:border-white/10 dark:border dark:hover:bg-white/[0.06] dark:hover:shadow-[0_0_30px_rgba(19,226,91,0.2)]',
         textColor: 'text-blue-900 dark:text-blue-100'
@@ -890,7 +891,7 @@ const categories = [
     {
         id: 'tablet',
         name: 'Tablets',
-        subtext: 'Instant cash for your tablet',
+        subtext: 'Instant payment for your tablet',
         component: <TabletGraphic />,
         bgColors: 'bg-purple-50 dark:bg-white/[0.03] dark:backdrop-blur-xl dark:border-white/10 dark:border dark:hover:bg-white/[0.06] dark:hover:shadow-[0_0_30px_rgba(19,226,91,0.2)]',
         textColor: 'text-purple-900 dark:text-purple-100'
@@ -930,7 +931,7 @@ const categories = [
     {
         id: 'console',
         name: 'Consoles',
-        subtext: 'Instant cash for your console',
+        subtext: 'Instant payment for your console',
         component: <ConsoleGraphic />,
         bgColors: 'bg-indigo-50 dark:bg-white/[0.03] dark:backdrop-blur-xl dark:border-white/10 dark:border dark:hover:bg-white/[0.06] dark:hover:shadow-[0_0_30px_rgba(19,226,91,0.2)]',
         textColor: 'text-indigo-900 dark:text-indigo-100'
@@ -938,7 +939,7 @@ const categories = [
     {
         id: 'desktop',
         name: 'Desktops',
-        subtext: 'TURN YOUR OLD PC INTO CASH',
+        subtext: 'SELL YOUR OLD PC, GET PAID INSTANTLY',
         component: <DesktopGraphic />,
         bgColors: 'bg-[#f0fdf4] dark:bg-white/[0.03] dark:backdrop-blur-xl dark:border-white/10 dark:border dark:hover:bg-white/[0.06] dark:hover:shadow-[0_0_30px_rgba(19,226,91,0.2)]',
         textColor: 'text-[#064e3b] dark:text-emerald-300'
@@ -970,7 +971,7 @@ const categories = [
     {
         id: 'bulk-orders',
         name: 'Bulk Orders',
-        subtext: 'FOR BUSINESSES • CASH FOR IT ASSETS',
+        subtext: 'FOR BUSINESSES • SELL IT ASSETS IN BULK',
         component: <BulkOrdersGraphic />,
         bgColors: 'bg-[#ecfdf5] dark:bg-white/[0.03] dark:backdrop-blur-xl dark:border-white/10 dark:border dark:hover:bg-white/[0.06] dark:hover:shadow-[0_0_30px_rgba(16,185,129,0.2)]',
         textColor: 'text-[#064e3b] dark:text-emerald-300'
@@ -980,6 +981,9 @@ const categories = [
 
 export default function CategorySelector({ onSelect }: CategorySelectorProps) {
     const router = useFlyRouter();
+    // Repair reads "coming soon" (like Screen Guard) until the admin switches it on.
+    const repairOpen = useServicesOpen().repair;
+    const soon = (id: string) => id === 'unbreakable-screenguard' || (id === 'repair' && !repairOpen);
 
     const handleClick = (id: string) => {
         if (id === 'bulk-orders') {
@@ -1012,7 +1016,7 @@ export default function CategorySelector({ onSelect }: CategorySelectorProps) {
                             border-transparent hover:border-black/5 dark:hover:border-white/10
                         `}
                     >
-                        {cat.id === 'unbreakable-screenguard' && (
+                        {soon(cat.id) && (
                             <span className="absolute right-5 top-5 z-30 rounded-full bg-emerald-600 px-3 py-1 text-[10px] font-black tracking-[0.15em] text-white shadow-lg animate-pulse">
                                 SOON
                             </span>
@@ -1020,7 +1024,7 @@ export default function CategorySelector({ onSelect }: CategorySelectorProps) {
                         {/* Text Content */}
                         <div className="absolute top-6 left-6 md:top-8 md:left-8 z-20 w-3/4">
                             <p className={`text-[10px] md:text-xs font-bold uppercase tracking-wider opacity-70 mb-2 ${cat.textColor}`}>
-                                {cat.subtext}
+                                {cat.id === 'repair' && !repairOpen ? 'REPAIRS • COMING SOON' : cat.subtext}
                             </p>
                             <h3 className={`text-3xl md:text-4xl font-bold tracking-tight ${cat.textColor} leading-none`}>
                                 {cat.name}
