@@ -86,6 +86,19 @@ export const TONE_BADGE: Record<Tone, string> = {
     gray: 'bg-muted text-muted-foreground',
 };
 
+// ------------------------------------------------------------------------------------------------ answers
+
+/** The "Device age" answer (stored under the key "warranty") as the questionnaire shows it. */
+const DEVICE_AGE_LABELS: Record<string, string> = {
+    '0_3_months': '0 - 3 Months',
+    '3_6_months': '3 - 6 Months',
+    '6_11_months': '6 - 11 Months',
+    no: 'Over 11 months / out of warranty',
+};
+
+export const deviceAgeLabel = (value: unknown): string | undefined =>
+    value ? DEVICE_AGE_LABELS[String(value)] ?? String(value).replace(/_/g, ' ') : undefined;
+
 // ------------------------------------------------------------------------------------------------ payouts
 
 export const PAYOUT_METHOD_LABELS: Record<string, string> = {
@@ -107,12 +120,20 @@ export type PayoutInfo = {
     reference?: string | null;
     paidAt?: string | null;
     paidBy?: string | null;
+    /**
+     * Paid from the partner wallet (Fonzkart sends the money, nobody marks it paid by hand): 'sending' (RazorpayX),
+     * 'due' (an admin transfers it), 'failed' (an admin retries) or 'paid'. Absent for every other order.
+     */
+    wallet?: { status: 'sending' | 'due' | 'failed' | 'paid'; destination: string | null; failureReason: string | null };
 };
 
 /** The payout for an order: recorded payment if "Mark paid" was used, otherwise what is due and how. */
 export function payoutOf(order: { price: number; answers?: unknown }): PayoutInfo {
     const answers = parseAnswers(order.answers);
     const recorded = answers.payout && typeof answers.payout === 'object' ? answers.payout : null;
+    const wallet = recorded?.via === 'wallet'
+        ? { status: recorded.status, destination: recorded.destination || null, failureReason: recorded.failureReason || null }
+        : undefined;
     if (recorded?.status === 'paid') {
         return {
             paid: true,
@@ -122,10 +143,14 @@ export function payoutOf(order: { price: number; answers?: unknown }): PayoutInf
             reference: recorded.reference || null,
             paidAt: recorded.paidAt || null,
             paidBy: recorded.paidBy || null,
+            wallet,
         };
     }
     const method = answers.paymentMethod || 'cash';
-    return { paid: false, method, methodLabel: payoutMethodLabel(method), amount: order.price };
+    return {
+        paid: false, method, methodLabel: payoutMethodLabel(method),
+        amount: wallet ? Number(recorded.amount) || order.price : order.price, wallet,
+    };
 }
 
 // ------------------------------------------------------------------------------------------------ price review

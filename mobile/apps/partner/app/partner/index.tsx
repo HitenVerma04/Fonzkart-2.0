@@ -3,7 +3,8 @@
 import { useLayoutEffect, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { Redirect, useNavigation, useRouter } from 'expo-router';
-import { useStaffInbox, useStaffOrders } from '@fonzkart/api';
+import { useMyWallet, useStaffInbox, useStaffOrders } from '@fonzkart/api';
+import { formatInr } from '@fonzkart/core';
 import { EmptyState, ErrorState, Loading, OrderCard, Segmented, colors, font, spacing } from '@fonzkart/ui';
 import { slotOf } from '../../src/orderInfo';
 import { QUEUE_LABELS as LABELS, queueOf, type Queue } from '../../src/queues';
@@ -16,6 +17,7 @@ export default function PartnerOrders() {
   const signedIn = session.status === 'partner';
   const page = useStaffOrders(signedIn);
   const inbox = useStaffInbox(signedIn);
+  const wallet = useMyWallet(signedIn);
   const [queue, setQueue] = useState<Queue>('assign');
   const unread = inbox.data?.filter(n => !n.isRead).length ?? 0;
 
@@ -63,6 +65,19 @@ export default function PartnerOrders() {
             </View>
             <Text style={styles.areasAction}>Ask for more ›</Text>
           </Pressable>
+          {/* The wallet card stays out of the way when the server has no wallet yet (older backend). */}
+          {wallet.data ? (
+            <Pressable onPress={() => router.push('/partner/wallet')} accessibilityRole="button" style={styles.areas}
+              accessibilityLabel={`Wallet: ${formatInr(wallet.data.available)} available. Add money.`}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.areasTitle}>Wallet · {formatInr(wallet.data.available)} available</Text>
+                <Text style={styles.muted} numberOfLines={1}>
+                  {wallet.data.held > 0 ? `${formatInr(wallet.data.held)} held for pickups` : wallet.data.instantPay ? 'Instant pay on' : 'Instant pay off'}
+                </Text>
+              </View>
+              <Text style={styles.areasAction}>Add money ›</Text>
+            </Pressable>
+          ) : null}
           <Segmented<Queue>
             value={queue}
             onChange={setQueue}

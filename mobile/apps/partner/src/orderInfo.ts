@@ -20,7 +20,9 @@ export function dayOf(o: AppOrder): string {
 }
 
 /** How to pay the customer: method and the details they gave (UPI ID or bank account), as the website records them. */
-export function paymentDetails(o: AppOrder): { label: string; lines: string[]; paid: boolean; amount: string } {
+export function paymentDetails(o: AppOrder): {
+  label: string; lines: string[]; paid: boolean; amount: string; wallet: ReturnType<typeof payoutOf>['wallet'];
+} {
   const a = parseAnswers(o.answers);
   const payout = payoutOf(o);
   const lines: string[] = [];
@@ -31,7 +33,7 @@ export function paymentDetails(o: AppOrder): { label: string; lines: string[]; p
     if (typeof a.bankIfsc === 'string') lines.push(`IFSC: ${a.bankIfsc}`);
   }
   if (payout.paid && payout.reference) lines.push(`Reference: ${payout.reference}`);
-  return { label: payout.methodLabel, lines, paid: payout.paid, amount: formatInr(payout.amount) };
+  return { label: payout.methodLabel, lines, paid: payout.paid, amount: formatInr(payout.amount), wallet: payout.wallet };
 }
 
 /** The customer's contact number: the one given at booking, else the account's. */

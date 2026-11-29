@@ -75,6 +75,13 @@ export default function Pickup() {
       <Card title="Payment to the customer">
         <InfoRow label={pay.paid ? 'Paid' : 'To pay'} value={`${pay.amount} by ${pay.label}`} />
         {pay.lines.map(line => <Text key={line} style={styles.detail} selectable>{line}</Text>)}
+        {pay.wallet && !pay.paid ? (
+          <Notice tone={pay.wallet.status === 'failed' ? 'error' : 'info'} text={pay.wallet.status === 'sending'
+            ? `Fonzkart is sending ${pay.amount} to the customer from your partner's wallet. You don't pay anything.`
+            : pay.wallet.status === 'due'
+              ? `Fonzkart transfers ${pay.amount} to the customer from your partner's wallet. You don't pay anything.`
+              : 'The online payment did not go through. Fonzkart will retry it; tell the customer they will be paid shortly.'} />
+        ) : null}
       </Card>
 
       {o.verificationImages.length ? (
@@ -96,7 +103,7 @@ export default function Pickup() {
           <Button title={`Confirm pickup at ${formatInr(o.price)}`} loading={busy}
             onPress={() => void act(() => executiveApi.setStatus(o.id, 'picked_up'))} />
         ) : null}
-        {(status === ORDER_STATUS.PICKED_UP || status === ORDER_STATUS.COMPLETED) && !pay.paid ? (
+        {(status === ORDER_STATUS.PICKED_UP || status === ORDER_STATUS.COMPLETED) && !pay.paid && !pay.wallet ? (
           <Button title={`Mark ${pay.amount} as paid`} loading={busy} onPress={() => setPrompt('paid')} />
         ) : null}
         {status === ORDER_STATUS.PICKED_UP ? (

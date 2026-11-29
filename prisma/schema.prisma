@@ -470,3 +470,82 @@ model PriceHistory {
 
   @@index([variantId])
 }
+
+// Partner wallet (backend in.fonzkart.backend.wallet; the backend creates these tables on startup from
+// backend/src/main/resources/wallet/schema.sql, so a deploy needs no hand-run SQL). A wallet's balance is never
+// stored: it is the sum of the partner's WalletEntry rows. Money is in paise.
+model WalletAccount {
+  partnerId  String   @id
+  instantPay Boolean  @default(false)
+  updatedBy  String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now())
+}
+
+// The ledger: one row per event (TOPUP, HOLD, RELEASE, DEBIT, ADJUSTMENT), never changed afterwards.
+model WalletEntry {
+  id             String   @id
+  partnerId      String
+  kind           String
+  availablePaise BigInt   @default(0)
+  heldPaise      BigInt   @default(0)
+  orderId        String?
+  topUpId        String?
+  payoutId       String?
+  idempotencyKey String   @unique
+  note           String?
+  createdBy      String?
+  createdAt      DateTime @default(now())
+
+  @@index([partnerId, createdAt])
+  @@index([orderId])
+}
+
+// Money added through Razorpay Checkout. status: created | paid | failed.
+model WalletTopUp {
+  id                String    @id
+  partnerId         String
+  amountPaise       BigInt
+  feePaise          BigInt    @default(0)
+  status            String    @default("created")
+  razorpayOrderId   String?   @unique
+  razorpayPaymentId String?
+  method            String?
+  failureReason     String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @default(now())
+  paidAt            DateTime?
+
+  @@index([partnerId, createdAt])
+}
+
+// Paying an order's customer from the partner's wallet (RazorpayX, or by hand). status: sending | due | paid | failed.
+model CustomerPayout {
+  id               String    @id
+  orderId          String    @unique
+  partnerId        String
+  customerId       String?
+  amountPaise      BigInt
+  method           String
+  destination      String
+  mode             String
+  status           String
+  attempts         Int       @default(0)
+  razorpayPayoutId String?
+  utr              String?
+  failureReason    String?
+  paidBy           String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @default(now())
+  paidAt           DateTime?
+
+  @@index([status])
+  @@index([razorpayPayoutId])
+}
+
+// Razorpay webhook deliveries already applied (X-Razorpay-Event-Id).
+model RazorpayEvent {
+  eventId    String   @id
+  event      String
+  receivedAt DateTime @default(now())
+}

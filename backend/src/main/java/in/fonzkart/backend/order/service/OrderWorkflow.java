@@ -23,6 +23,7 @@ import in.fonzkart.backend.shared.time.JsDates;
 import in.fonzkart.backend.shared.web.ActionException;
 import in.fonzkart.backend.user.entity.User;
 import in.fonzkart.backend.user.repository.UserRepository;
+import in.fonzkart.backend.wallet.WalletOrderHooks;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -55,15 +56,17 @@ public class OrderWorkflow {
     private final OrderNotifications notify;
     private final OrderJson json;
     private final TransactionTemplate tx;
+    private final WalletOrderHooks wallet;
 
     public OrderWorkflow(CustomerOrderRepository orders, RiderRepository riders, UserRepository users,
-                         OrderNotifications notify, OrderJson json, TransactionTemplate tx) {
+                         OrderNotifications notify, OrderJson json, TransactionTemplate tx, WalletOrderHooks wallet) {
         this.orders = orders;
         this.riders = riders;
         this.users = users;
         this.notify = notify;
         this.json = json;
         this.tx = tx;
+        this.wallet = wallet;
     }
 
     /** staffActor(staff): the display name for logs shown to staff. */
@@ -97,13 +100,17 @@ public class OrderWorkflow {
         by(entry, ctx.staff().role(), ctx.staff().id());
         OrderJson.appendToLog(answers, "routingLog", entry);
         boolean hadExecutive = JsText.truthy(order.getRiderId());
-        update(order, o -> {
-            o.setPartnerId(partner.getId());
-            if (hadExecutive) {
-                o.setRiderId(null);
-                o.setStatus(OrderStatus.PENDING);
-            }
-            o.setAnswers(json.stringify(answers));
+        tx.executeWithoutResult(s -> {
+            // The new partner holds the price when it assigns its own executive.
+            wallet.onClosed(order.getId(), "Order moved to another partner", actorKey(ctx.staff().role(), ctx.staff().id()));
+            update(order, o -> {
+                o.setPartnerId(partner.getId());
+                if (hadExecutive) {
+                    o.setRiderId(null);
+                    o.setStatus(OrderStatus.PENDING);
+                }
+                o.setAnswers(json.stringify(answers));
+            });
         });
 
         notify.notifyUsers(List.of(partner.getId()), "Order routed to you",
@@ -128,10 +135,15 @@ public class OrderWorkflow {
         if (!OrderAccess.canAssignRider(ctx.scope(), rider)) {
             throw ActionException.forbidden(FORBIDDEN_ASSIGNEE);
         }
-        update(order, o -> {
-            o.setRiderId(rider.getId());
-            o.setStatus(OrderStatus.ASSIGNED);
-            o.setPartnerId(rider.getPartnerId() != null ? rider.getPartnerId() : order.getPartnerId());
+        String partnerId = rider.getPartnerId() != null ? rider.getPartnerId() : order.getPartnerId();
+        // Partner wallet: the price is held now; a wallet too low refuses the assignment (nothing changes).
+        tx.executeWithoutResult(s -> {
+            wallet.onExecutiveAssigned(order, partnerId, actorKey(ctx.staff().role(), ctx.staff().id()));
+            update(order, o -> {
+                o.setRiderId(rider.getId());
+                o.setStatus(OrderStatus.ASSIGNED);
+                o.setPartnerId(partnerId);
+            });
         });
         notify.notifyRider(rider.getId(), "New Task Assigned",
                 "You have been assigned order #" + order.getOrderNumber() + " for pickup.", "order_assigned", order.getId());
@@ -168,15 +180,26 @@ public class OrderWorkflow {
             if (!JsValues.truthy(answers.get("hubStatus"))) {
                 answers.put("hubStatus", "pending");
             }
-            update(order, o -> {
-                o.setRiderAnswers(riderAnswersText);
-                o.setVerificationImages(imageList);
-                o.setOfferedPrice((int) price);
-                o.setStatus(OrderStatus.PICKED_UP);
-                o.setAnswers(json.stringify(answers));
-            });
+            // Partner wallet: charged and the customer's payout recorded in the same transaction as the pickup.
+            boolean walletPays = Boolean.TRUE.equals(tx.execute(s -> {
+                ObjectNode walletPayout = wallet.chargeAtPickup(order, price, answers, executiveKey(order));
+                if (walletPayout != null) {
+                    answers.set("payout", walletPayout);
+                }
+                update(order, o -> {
+                    o.setRiderAnswers(riderAnswersText);
+                    o.setVerificationImages(imageList);
+                    o.setOfferedPrice((int) price);
+                    o.setStatus(OrderStatus.PICKED_UP);
+                    o.setAnswers(json.stringify(answers));
+                });
+                return walletPayout != null;
+            }));
             notify.notifyCustomer(order.getUserId(), "Device picked up",
                     "Your " + order.getDevice() + " was picked up at " + rupees(price) + ".", order.getId());
+            if (walletPays) {
+                wallet.afterPickup(order.getId());
+            }
             return result("status", OrderStatus.PICKED_UP);
         }
 
@@ -250,11 +273,14 @@ public class OrderWorkflow {
             decided.put("decision", "approved");
             decided.put("approvedPrice", price);
             answers.set("priceReview", decided);
-            update(order, o -> {
-                o.setStatus(OrderStatus.ASSIGNED);
-                o.setPrice((int) price);
-                o.setOfferedPrice((int) price);
-                o.setAnswers(json.stringify(answers));
+            tx.executeWithoutResult(s -> {
+                wallet.onPriceApproved(order, price, actorKey(ctx.staff().role(), ctx.staff().id()));
+                update(order, o -> {
+                    o.setStatus(OrderStatus.ASSIGNED);
+                    o.setPrice((int) price);
+                    o.setOfferedPrice((int) price);
+                    o.setAnswers(json.stringify(answers));
+                });
             });
             notify.notifyRider(order.getRiderId(), "Price approved",
                     "Order #" + order.getOrderNumber() + ": ₹" + price + " approved. Pay the customer and confirm the pickup.",
@@ -309,9 +335,12 @@ public class OrderWorkflow {
         entry.put("reason", jsSlice(text, 500));
         entry.put("by", Roles.FIELD_EXECUTIVE.equals(actor.role()) ? "executive" : actor.role());
         OrderJson.appendToLog(answers, "failLog", entry);
-        update(order, o -> {
-            o.setStatus(OrderStatus.FAILED);
-            o.setAnswers(json.stringify(answers));
+        tx.executeWithoutResult(s -> {
+            wallet.onClosed(order.getId(), "Order #" + order.getOrderNumber() + " cancelled", actorKey(actor.role(), actor.id()));
+            update(order, o -> {
+                o.setStatus(OrderStatus.FAILED);
+                o.setAnswers(json.stringify(answers));
+            });
         });
         notify.notifyCustomer(order.getUserId(), "Order cancelled",
                 "Your order for " + order.getDevice() + " was cancelled. Contact us if this is unexpected.", order.getId());
@@ -327,10 +356,13 @@ public class OrderWorkflow {
         OrderJson.appendToLog(answers, "restoreLog", entry);
         // With an executive: back to them (In Progress). Without: back to "To Be Assigned".
         String status = JsText.truthy(order.getRiderId()) ? OrderStatus.ASSIGNED : OrderStatus.PENDING;
-        update(order, o -> {
+        CustomerOrder restored = update(order, o -> {
             o.setStatus(status);
             o.setAnswers(json.stringify(answers));
         });
+        if (OrderStatus.ASSIGNED.equals(status)) {
+            wallet.onRestored(restored, actorKey(actor.role(), actor.id())); // after the commit: never stops the restore
+        }
         notify.notifyCustomer(order.getUserId(), "Order restored",
                 "Your order for " + order.getDevice() + " is active again.", order.getId());
         return status;
@@ -376,12 +408,22 @@ public class OrderWorkflow {
         if (!JsValues.truthy(answers.get("hubStatus"))) {
             answers.put("hubStatus", "pending");
         }
-        update(order, o -> {
-            o.setStatus(OrderStatus.PICKED_UP);
-            o.setAnswers(json.stringify(answers));
-        });
+        boolean walletPays = Boolean.TRUE.equals(tx.execute(s -> {
+            ObjectNode walletPayout = wallet.chargeAtPickup(order, order.getPrice(), answers, executiveKey(order));
+            if (walletPayout != null) {
+                answers.set("payout", walletPayout);
+            }
+            update(order, o -> {
+                o.setStatus(OrderStatus.PICKED_UP);
+                o.setAnswers(json.stringify(answers));
+            });
+            return walletPayout != null;
+        }));
         notify.notifyCustomer(order.getUserId(), "Device picked up",
                 "Your " + order.getDevice() + " was picked up at " + rupees(order.getPrice()) + ".", order.getId());
+        if (walletPays) {
+            wallet.afterPickup(order.getId());
+        }
     }
 
     /**
@@ -396,6 +438,15 @@ public class OrderWorkflow {
             throw invalid("Invalid: Payout already recorded");
         }
         String ref = reference != null && reference.isTextual() ? jsSlice(JsText.trim(reference.asText()), 100) : "";
+        if (wallet.payoutOf(order.getId()).isPresent()) {
+            // Paid from the partner wallet: Fonzkart sends the money. Only an admin records a transfer made by hand.
+            if (!in.fonzkart.backend.auth.rules.StaffAccess.ADMINS.contains(actor.role())) {
+                throw invalid("Invalid: Fonzkart pays this customer from the partner wallet");
+            }
+            ObjectNode payout = wallet.markPaidByHand(order.getId(), ref,
+                    JsText.truthy(actor.name()) ? actor.name() : actor.role());
+            return payout;
+        }
         JsonNode method = answers.get("paymentMethod");
         ObjectNode payout = F.objectNode();
         payout.put("status", "paid");
@@ -439,6 +490,15 @@ public class OrderWorkflow {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put(key, value);
         return m;
+    }
+
+    /** Who changed the wallet, as the ledger records it ("PARTNER:u-p1"). */
+    static String actorKey(String role, String id) {
+        return role + ":" + id;
+    }
+
+    private static String executiveKey(CustomerOrder order) {
+        return actorKey(Roles.FIELD_EXECUTIVE, order.getRiderId());
     }
 
     private static void by(ObjectNode target, String role, String id) {

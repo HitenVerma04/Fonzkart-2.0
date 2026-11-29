@@ -1,7 +1,7 @@
 // The Admin app's sections by role: the same as the website's admin sidebar (components/admin/AdminSidebar.tsx),
 // plus "Edit carousel view", the festive theme and the screen guard store, which only the Customer app has.
 export type Section = {
-  href: '/orders' | '/partners' | '/pincode-requests' | '/riders' | '/cities' | '/zonal-heads' | '/users' | '/rm' | '/pricing' | '/pricing-engine' | '/catalog' | '/homepage'
+  href: '/orders' | '/wallets' | '/partners' | '/pincode-requests' | '/riders' | '/cities' | '/zonal-heads' | '/users' | '/rm' | '/pricing' | '/pricing-engine' | '/catalog' | '/homepage'
     | '/carousel' | '/festive-theme' | '/screen-guards' | '/shop-orders' | '/refurbished' | '/buy-orders' | '/repair-prices' | '/repair-bookings' | '/email';
   title: string;
   detail: string;
@@ -19,6 +19,7 @@ const RM = 'RELATIONSHIP_MANAGER';
 
 export const SECTIONS: Section[] = [
   { href: '/orders', title: 'Orders', detail: 'Route, assign, approve prices, payouts, hub', roles: [...ADMINS, ZH, RM], group: 'Orders' },
+  { href: '/wallets', title: 'Partner wallets', detail: 'Balances, instant pay and customer payouts', roles: ADMINS, group: 'Orders' },
   { href: '/rm', title: 'RM dashboard', detail: 'Your partners and delayed orders', roles: [RM], group: 'Orders' },
   { href: '/partners', title: 'Partners', detail: 'Register, assign RM and zonal head, pincodes', roles: [...ADMINS, ZH, RM], group: 'People & places' },
   { href: '/pincode-requests', title: 'Pincode requests', detail: 'Partners asking to serve more pincodes', roles: [...ADMINS, ZH], group: 'People & places' },

@@ -794,6 +794,13 @@ export default function OrderManager({
                                                     <p className="text-xs text-green-800 dark:text-green-300">
                                                         Paid{payout.paidAt ? ` on ${new Date(payout.paidAt).toLocaleDateString()}` : ''}{payout.paidBy ? ` by ${payout.paidBy}` : ''}{payout.reference ? ` · Ref ${payout.reference}` : ''}
                                                     </p>
+                                                ) : payout.wallet ? (
+                                                    // Paid from the partner wallet: finished in Partner Wallets → Payouts, not here.
+                                                    <p className="text-xs text-amber-800 dark:text-amber-300">
+                                                        {payout.wallet.status === 'sending' ? 'Being sent from the partner wallet (RazorpayX).'
+                                                            : payout.wallet.status === 'due' ? 'Paid from the partner wallet: Fonzkart transfers it (Partner Wallets → Payouts).'
+                                                            : `Wallet payout failed${payout.wallet.failureReason ? `: ${payout.wallet.failureReason}` : ''} (Partner Wallets → Payouts).`}
+                                                    </p>
                                                 ) : permissions.manage ? (
                                                     <button
                                                         onClick={() => handleMarkPaid(order)}

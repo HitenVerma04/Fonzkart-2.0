@@ -91,3 +91,19 @@ fonzkart:
     password: ${SMTP_PASSWORD:}
     pass: ${SMTP_PASS:}
     from: ${SMTP_FROM:}
+
+  # Partner wallet (in.fonzkart.backend.wallet). Keys and secrets only ever come from Coolify environment variables.
+  # Without RAZORPAY_KEY_ID/SECRET top-ups are off; without RAZORPAYX_ACCOUNT_NUMBER customer payouts are recorded
+  # for an admin to transfer by hand instead of being sent through RazorpayX.
+  wallet:
+    min-top-up: ${WALLET_MIN_TOPUP:1000}
+    max-top-up: ${WALLET_MAX_TOPUP:200000}
+    checkout-url: ${WALLET_CHECKOUT_URL:${NEXT_PUBLIC_APP_URL:https://www.fonzkart.in}/wallet/pay/}
+    razorpay-key-id: ${RAZORPAY_KEY_ID:}
+    razorpay-key-secret: ${RAZORPAY_KEY_SECRET:}
+    webhook-secret: ${RAZORPAY_WEBHOOK_SECRET:}
+    razorpay-base-url: ${RAZORPAY_BASE_URL:https://api.razorpay.com}
+    payout-account: ${RAZORPAYX_ACCOUNT_NUMBER:}
+    payout-key-id: ${RAZORPAYX_KEY_ID:}
+    payout-key-secret: ${RAZORPAYX_KEY_SECRET:}
+    payout-webhook-secret: ${RAZORPAYX_WEBHOOK_SECRET:}

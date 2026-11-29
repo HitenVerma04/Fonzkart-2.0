@@ -377,6 +377,10 @@ export default function RiderOrderList({
                                             <p className="text-xs text-green-800 dark:text-green-300">
                                                 Paid{payout.paidAt ? ` on ${new Date(payout.paidAt).toLocaleDateString()}` : ''}{payout.reference ? ` · Ref ${payout.reference}` : ''}
                                             </p>
+                                        ) : payout.wallet ? (
+                                            <p className="text-xs text-amber-800 dark:text-amber-300">
+                                                Fonzkart pays this customer online from your partner&apos;s wallet. You don&apos;t pay anything.
+                                            </p>
                                         ) : (
                                             <button
                                                 onClick={() => handleMarkPaid(order)}

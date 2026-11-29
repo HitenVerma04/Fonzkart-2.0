@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { authApi, usePincodeRequests, useSession, useStaffInbox, useStaffOrders, useUnassignedCount } from '@fonzkart/api';
+import { authApi, usePincodeRequests, useSession, useStaffInbox, useStaffOrders, useUnassignedCount, useWalletPayouts } from '@fonzkart/api';
 import { ORDER_STATUS, emailOrPhoneProblem, isFailed, normalizeStatus } from '@fonzkart/core';
 import { Button, Loading, Logo, Notice, SearchField, TextField, colors, font, radius, spacing } from '@fonzkart/ui';
 import { ADMIN_APP_ROLES, GROUPS, sectionsFor } from '../src/menu';
@@ -81,7 +81,12 @@ function Dashboard({ name, role }: { name: string; role: string }) {
   const inbox = useStaffInbox(true);
   // Partners waiting for pincodes: a count on the menu item (admins and zonal heads decide them).
   const pincodeRequests = usePincodeRequests('pending', role !== 'RELATIONSHIP_MANAGER');
-  const waiting: Record<string, number> = { '/pincode-requests': pincodeRequests.data?.length ?? 0 };
+  // Customer payouts an admin has to finish (transfer by hand, or a failed one).
+  const payouts = useWalletPayouts('open', role === 'SUPER_ADMIN' || role === 'ADMIN');
+  const waiting: Record<string, number> = {
+    '/pincode-requests': pincodeRequests.data?.length ?? 0,
+    '/wallets': payouts.data?.filter(p => p.status !== 'sending').length ?? 0,
+  };
   const unread = inbox.data?.filter(n => !n.isRead).length ?? 0;
   const orders = page.data?.orders ?? [];
   const count = (pred: (status: string, riderId: string | null) => boolean) =>

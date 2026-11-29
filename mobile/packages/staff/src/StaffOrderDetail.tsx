@@ -108,6 +108,12 @@ export function StaffOrderDetail({ orderId, onDeleted }: { orderId: string; onDe
         {payout.method === 'bank_transfer' ? (
           <InfoRow label="Bank" value={[answers.bankAccountName, answers.bankAccount, answers.bankIfsc].filter(v => typeof v === 'string').join(' · ')} />
         ) : null}
+        {payout.wallet ? (
+          <InfoRow label="Partner wallet" value={payout.wallet.status === 'paid' ? 'Paid from the partner wallet'
+            : payout.wallet.status === 'sending' ? 'Being sent by RazorpayX'
+            : payout.wallet.status === 'due' ? 'Fonzkart transfers it (Wallets → Payouts)'
+            : `Failed${payout.wallet.failureReason ? `: ${payout.wallet.failureReason}` : ''} (Wallets → Payouts)`} />
+        ) : null}
       </Card>
 
       {o.riderAnswers || o.verificationImages.length ? (
@@ -175,7 +181,8 @@ export function StaffOrderDetail({ orderId, onDeleted }: { orderId: string; onDe
         ? <Button key="hub" title="Undo hub receipt" variant="secondary" loading={busy} onPress={() => void act('Hub receipt undone.', { action: 'update_hub_status', hubStatus: 'pending' })} />
         : <Button key="hub" title="Received at hub" loading={busy} onPress={() => void act('Received at the hub.', { action: 'update_hub_status', hubStatus: 'handed_over' })} />);
     }
-    if (can.manage && (status === ORDER_STATUS.PICKED_UP || isCompleted(status)) && !payout.paid) {
+    // Orders the partner wallet pays are finished in Wallets → Payouts, not here.
+    if (can.manage && (status === ORDER_STATUS.PICKED_UP || isCompleted(status)) && !payout.paid && !payout.wallet) {
       buttons.push(<Button key="paid" title={`Mark ${formatInr(payout.amount)} paid`} variant="secondary" onPress={() => setPrompt('paid')} />);
     }
     if (can.manage && isFailed(status)) {

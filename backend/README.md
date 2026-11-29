@@ -217,6 +217,32 @@ How a price is computed: see [PRICING-ENGINE.md](PRICING-ENGINE.md) (price sheet
 
 Static configuration involved, kept in the frontend because it is UI configuration compiled into the client: `lib/data.ts → questionnaireSteps` (questions and answer keys per category — the keys rules refer to) and `components/admin/PricingRulesManager.tsx → PREFILL_DEFAULTS` (suggested values in the rules editor).
 
+## Partner wallet (`in.fonzkart.backend.wallet`)
+
+Partners add money with Razorpay (Orders API + Checkout on the website page `/wallet/pay/<id>`). With **instant pay** on for a
+partner (an admin switch, off by default), an order whose customer chose UPI or a bank transfer has its price **held** when an
+executive is assigned (refused when the wallet is too low), and at **pickup** the wallet is debited and the customer paid:
+instantly through RazorpayX (UPI / IMPS) when it is set up, otherwise recorded as "transfer due" for an admin, who transfers
+from Fonzkart's account and enters the UTR. Cash and gift-card orders keep the old flow.
+
+- **Ledger:** `WalletEntry` (one row per event, unique idempotency key); a balance is the sum of the rows, never a stored
+  column. Spending takes a per-partner advisory lock. Tables: `wallet/schema.sql`, created on startup (also in
+  `prisma/schema.prisma` and `prisma/migrations/20261129000000_partner_wallet`, so `prisma db push` never drops them).
+- **Endpoints:** see `WalletController` (partner `/api/wallet`, public checkout + verify + webhook, admins `/api/staff/wallets`).
+- **Webhook:** Razorpay dashboard → Webhooks → `https://api-v2.fonzkart.in/api/wallet/razorpay/webhook`, events
+  `payment.captured`, `order.paid`, `payment.failed`; RazorpayX dashboard → Webhooks → same URL, events `payout.processed`,
+  `payout.reversed`, `payout.failed`, `payout.rejected`. Each delivery is applied once (`RazorpayEvent`).
+- **RazorpayX:** allow the server's outgoing IP in RazorpayX → Settings → Developer controls (payouts are refused otherwise).
+
+| Environment variable (Coolify, backend) | |
+|---|---|
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | top-ups on (use `rzp_test_…` keys first: no real money moves) |
+| `RAZORPAY_WEBHOOK_SECRET` | the webhook's secret |
+| `RAZORPAYX_ACCOUNT_NUMBER` | instant customer payouts on (empty: admins transfer by hand) |
+| `RAZORPAYX_KEY_ID`, `RAZORPAYX_KEY_SECRET`, `RAZORPAYX_WEBHOOK_SECRET` | only if they differ from the Razorpay ones |
+| `WALLET_MIN_TOPUP` (1000), `WALLET_MAX_TOPUP` (200000) | rupees |
+| `WALLET_CHECKOUT_URL` | default `<NEXT_PUBLIC_APP_URL>/wallet/pay/` |
+
 ### Security hardening (fixed in the website and in Spring Boot)
 
 Fixed in both backends with identical behaviour (proved by `StaffScenarioParityTest`), with regression tests on both sides (`scripts/security-tests` for the website, see `SECURITY_HARDENING_REPORT.md` in the repository root):

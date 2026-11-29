@@ -30,7 +30,8 @@ import {
     Sparkles,
     Recycle,
     Images,
-    MapPinned
+    MapPinned,
+    Wallet
 } from 'lucide-react';
 
 import Image from 'next/image';
@@ -254,6 +255,10 @@ export default function AdminSidebar({ role = 'SUPER_ADMIN' }: { role?: string }
 
                     {(isPrivileged || isRM || isZonal) && (
                         renderLink('/admin/partners', 'Partners', Building2, pathname.includes('/admin/partners'))
+                    )}
+
+                    {(isPrivileged || isPartner) && (
+                        renderLink('/admin/wallet', isPartner ? 'Wallet' : 'Partner Wallets', Wallet, pathname.includes('/admin/wallet'))
                     )}
 
                     {renderSectionTitle('Logistics')}

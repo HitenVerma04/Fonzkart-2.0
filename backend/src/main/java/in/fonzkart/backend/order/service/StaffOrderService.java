@@ -83,11 +83,13 @@ public class StaffOrderService {
     private final AppOrderMapper mapper;
     private final MailService mail;
     private final in.fonzkart.backend.city.repository.CityRepository cities;
+    private final in.fonzkart.backend.wallet.WalletOrderHooks wallet;
 
     public StaffOrderService(StaffAccess staffAccess, OrderAccess access, OrderWorkflow workflow,
                              CustomerOrderRepository orders, OrderPeopleRepository people, UserRepository users,
                              RiderRepository riders, AppOrderMapper mapper, MailService mail,
-                             in.fonzkart.backend.city.repository.CityRepository cities) {
+                             in.fonzkart.backend.city.repository.CityRepository cities,
+                             in.fonzkart.backend.wallet.WalletOrderHooks wallet) {
         this.staffAccess = staffAccess;
         this.access = access;
         this.workflow = workflow;
@@ -98,6 +100,7 @@ public class StaffOrderService {
         this.mapper = mapper;
         this.mail = mail;
         this.cities = cities;
+        this.wallet = wallet;
     }
 
     // ------------------------------------------------------------------------------------------------ Orders page
@@ -246,7 +249,8 @@ public class StaffOrderService {
 
     /** DELETE app/api/admin/orders/[id] (and actions/admin.ts → deleteOrder) */
     public Map<String, Object> deleteOrder(Optional<SessionPayload> session, String orderId) {
-        access.requireOrderAccess(session, orderId, ORDER_DELETERS);
+        OrderContext ctx = access.requireOrderAccess(session, orderId, ORDER_DELETERS);
+        wallet.onClosed(orderId, "Order deleted", OrderWorkflow.actorKey(ctx.staff().role(), ctx.staff().id()));
         orders.deleteById(orderId);
         return Map.of("success", true);
     }
@@ -295,6 +299,7 @@ public class StaffOrderService {
             return apply(selected, o -> workflow.setHubStatus(o, actor, hub));
         }
         if ("bulk_delete".equals(action)) {
+            selected.forEach(o -> wallet.onClosed(o.getId(), "Order deleted", OrderWorkflow.actorKey(staff.role(), staff.id())));
             orders.deleteAllById(selected.stream().map(CustomerOrder::getId).toList());
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("success", true);

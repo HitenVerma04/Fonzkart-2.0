@@ -340,6 +340,7 @@ CREATE TABLE "RepairPrice" (
     "model" TEXT NOT NULL,
     "issue" TEXT NOT NULL,
     "price" INTEGER NOT NULL,
+    "priceMax" INTEGER,
     "isActive" BOOLEAN NOT NULL DEFAULT true,
     "displayOrder" INTEGER NOT NULL DEFAULT 0,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -358,6 +359,7 @@ CREATE TABLE "RepairBooking" (
     "model" TEXT NOT NULL,
     "issue" TEXT NOT NULL,
     "price" INTEGER NOT NULL,
+    "priceMax" INTEGER,
     "visitDate" TEXT NOT NULL,
     "slot" TEXT NOT NULL,
     "name" TEXT NOT NULL,
@@ -543,3 +545,82 @@ CREATE TABLE "PriceHistory" (
     CONSTRAINT "PriceHistory_pkey" PRIMARY KEY ("id")
 );
 CREATE INDEX "PriceHistory_variantId_idx" ON "PriceHistory"("variantId");
+
+-- Partner wallet (backend wallet/schema.sql; prisma/migrations/20261129000000_partner_wallet)
+
+CREATE TABLE IF NOT EXISTS "WalletAccount" (
+    "partnerId" TEXT NOT NULL,
+    "instantPay" BOOLEAN NOT NULL DEFAULT false,
+    "updatedBy" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "WalletAccount_pkey" PRIMARY KEY ("partnerId")
+);
+
+CREATE TABLE IF NOT EXISTS "WalletEntry" (
+    "id" TEXT NOT NULL,
+    "partnerId" TEXT NOT NULL,
+    "kind" TEXT NOT NULL,
+    "availablePaise" BIGINT NOT NULL DEFAULT 0,
+    "heldPaise" BIGINT NOT NULL DEFAULT 0,
+    "orderId" TEXT,
+    "topUpId" TEXT,
+    "payoutId" TEXT,
+    "idempotencyKey" TEXT NOT NULL,
+    "note" TEXT,
+    "createdBy" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "WalletEntry_pkey" PRIMARY KEY ("id")
+);
+CREATE UNIQUE INDEX IF NOT EXISTS "WalletEntry_idempotencyKey_key" ON "WalletEntry"("idempotencyKey");
+CREATE INDEX IF NOT EXISTS "WalletEntry_partnerId_createdAt_idx" ON "WalletEntry"("partnerId", "createdAt");
+CREATE INDEX IF NOT EXISTS "WalletEntry_orderId_idx" ON "WalletEntry"("orderId");
+
+CREATE TABLE IF NOT EXISTS "WalletTopUp" (
+    "id" TEXT NOT NULL,
+    "partnerId" TEXT NOT NULL,
+    "amountPaise" BIGINT NOT NULL,
+    "feePaise" BIGINT NOT NULL DEFAULT 0,
+    "status" TEXT NOT NULL DEFAULT 'created',
+    "razorpayOrderId" TEXT,
+    "razorpayPaymentId" TEXT,
+    "method" TEXT,
+    "failureReason" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "paidAt" TIMESTAMP(3),
+    CONSTRAINT "WalletTopUp_pkey" PRIMARY KEY ("id")
+);
+CREATE UNIQUE INDEX IF NOT EXISTS "WalletTopUp_razorpayOrderId_key" ON "WalletTopUp"("razorpayOrderId");
+CREATE INDEX IF NOT EXISTS "WalletTopUp_partnerId_createdAt_idx" ON "WalletTopUp"("partnerId", "createdAt");
+
+CREATE TABLE IF NOT EXISTS "CustomerPayout" (
+    "id" TEXT NOT NULL,
+    "orderId" TEXT NOT NULL,
+    "partnerId" TEXT NOT NULL,
+    "customerId" TEXT,
+    "amountPaise" BIGINT NOT NULL,
+    "method" TEXT NOT NULL,
+    "destination" TEXT NOT NULL,
+    "mode" TEXT NOT NULL,
+    "status" TEXT NOT NULL,
+    "attempts" INTEGER NOT NULL DEFAULT 0,
+    "razorpayPayoutId" TEXT,
+    "utr" TEXT,
+    "failureReason" TEXT,
+    "paidBy" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "paidAt" TIMESTAMP(3),
+    CONSTRAINT "CustomerPayout_pkey" PRIMARY KEY ("id")
+);
+CREATE UNIQUE INDEX IF NOT EXISTS "CustomerPayout_orderId_key" ON "CustomerPayout"("orderId");
+CREATE INDEX IF NOT EXISTS "CustomerPayout_status_idx" ON "CustomerPayout"("status");
+CREATE INDEX IF NOT EXISTS "CustomerPayout_razorpayPayoutId_idx" ON "CustomerPayout"("razorpayPayoutId");
+
+CREATE TABLE IF NOT EXISTS "RazorpayEvent" (
+    "eventId" TEXT NOT NULL,
+    "event" TEXT NOT NULL,
+    "receivedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "RazorpayEvent_pkey" PRIMARY KEY ("eventId")
+);

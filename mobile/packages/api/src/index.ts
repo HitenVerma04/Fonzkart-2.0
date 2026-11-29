@@ -183,6 +183,28 @@ export {
   type ShopSettings,
 } from './shop';
 export {
+  WALLET_PAYOUT_LABELS,
+  usePartnerWallet,
+  useMyWallet,
+  useWalletPayouts,
+  useWalletsOverview,
+  walletApi,
+  walletEntryLabel,
+  walletError,
+  walletKeys,
+  type Wallet,
+  type WalletEntry,
+  type WalletEntryKind,
+  type WalletHold,
+  type WalletPartnerRow,
+  type WalletPayout,
+  type WalletPayoutForAdmin,
+  type WalletPayoutStatus,
+  type WalletSettings,
+  type WalletTopUp,
+  type WalletsOverview,
+} from './wallet';
+export {
   pincodeRequestKeys,
   pincodeRequestsApi,
   pincodeRequestsError,
