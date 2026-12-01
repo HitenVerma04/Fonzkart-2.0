@@ -195,6 +195,8 @@ export async function fetchEmailSetup() {
         sendingOff: closed,
         server: `${host || '89.116.27.217'}:${port || '587'}`,
         mailServerLinked: !!mailserverSshHost(),
+        // The mailbox the website's own emails (sign-in codes, orders) are sent from: its password is also in Coolify.
+        systemMailbox: (process.env.SMTP_USER || '').trim().toLowerCase() || null,
     };
 }
 

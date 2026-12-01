@@ -8,8 +8,8 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { deleteEmailAccountAction, fetchEmailById, fetchEmailSetup, fetchRoleBasedEmails, syncImapEmails } from '@/actions/email-hub';
 import {
-    ArrowLeft, CircleCheck, Inbox, LoaderCircle, Mail, MailPlus, Paperclip, PenLine, RefreshCw, Reply, Search, Send, Trash2,
-    TriangleAlert, X,
+    ArrowLeft, CircleCheck, Inbox, KeyRound, LoaderCircle, Mail, MailPlus, Paperclip, PenLine, RefreshCw, Reply, Search, Send,
+    Trash2, TriangleAlert, X,
 } from 'lucide-react';
 
 type Tab = 'inbox' | 'sent' | 'write' | 'mailboxes';
@@ -73,6 +73,9 @@ export default function EmailClient({ role, userEmail }: { role: string; userEma
     const [newPassword, setNewPassword] = useState('');
     const [adding, setAdding] = useState(false);
     const [confirming, setConfirming] = useState<string | null>(null);
+    const [changing, setChanging] = useState<string | null>(null); // the mailbox whose password form is open
+    const [changePassword, setChangePassword] = useState('');
+    const [savingPassword, setSavingPassword] = useState(false);
 
     const load = async (which: string) => {
         setLoading(true);
@@ -137,6 +140,7 @@ export default function EmailClient({ role, userEmail }: { role: string; userEma
         setTab(next);
         setOpen(null);
         setConfirming(null);
+        setChanging(null);
     };
 
     const checkNewMail = async () => {
@@ -238,6 +242,36 @@ export default function EmailClient({ role, userEmail }: { role: string; userEma
             setNotice({ ok: false, text: 'Could not reach fonzkart.in. Check your internet connection.' });
         } finally {
             setAdding(false);
+        }
+    };
+
+    const savePassword = async (e: FormEvent, email: string) => {
+        e.preventDefault();
+        setSavingPassword(true);
+        setNotice(null);
+        try {
+            const res = await fetch('/api/email/account', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password: changePassword }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                setNotice({ ok: false, text: data.message || `Could not change the password (error ${res.status}).` });
+                return;
+            }
+            setNotice({
+                ok: true,
+                text: setup?.systemMailbox === email
+                    ? `${email}'s password is changed. The website sends its own emails from this mailbox: put the new password in SMTP_PASSWORD in Coolify too, or sign-in codes and order emails stop.`
+                    : `${email}'s password is changed. Use the new one in mail apps too.`,
+            });
+            setChanging(null);
+            setChangePassword('');
+        } catch {
+            setNotice({ ok: false, text: 'Could not reach fonzkart.in. Check your internet connection.' });
+        } finally {
+            setSavingPassword(false);
         }
     };
 
@@ -471,7 +505,7 @@ export default function EmailClient({ role, userEmail }: { role: string; userEma
             ) : null}
 
             {tab === 'mailboxes' && isAdmin ? (
-                <div className="grid gap-4 lg:grid-cols-[minmax(0,26rem)_1fr]">
+                <div className="grid gap-4 xl:grid-cols-[minmax(0,24rem)_1fr]">
                     <form onSubmit={e => void addMailbox(e)} className={`${card} h-fit space-y-4 p-4 sm:p-6`}>
                         <h2 className="text-lg font-black">Add a mailbox</h2>
                         <div>
@@ -508,22 +542,51 @@ export default function EmailClient({ role, userEmail }: { role: string; userEma
                         {accounts.length === 0 ? <p className="py-6 text-sm text-muted-foreground">No mailboxes yet.</p> : (
                             <ul className="divide-y">
                                 {accounts.map(a => (
-                                    <li key={a.email} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                                        <div className="min-w-0">
-                                            <p className="break-all font-semibold">{a.email}</p>
-                                            <p className="text-xs text-muted-foreground">Added {fullDate(a.createdAt)}</p>
-                                        </div>
-                                        {confirming === a.email ? (
-                                            <div className="flex shrink-0 items-center gap-2">
-                                                <span className="text-xs font-semibold text-red-700 dark:text-red-300">Delete it and its mail?</span>
-                                                <button type="button" className="h-10 rounded-xl bg-red-600 px-3 text-sm font-bold text-white hover:bg-red-700" onClick={() => void removeMailbox(a.email)}>Delete</button>
-                                                <button type="button" className={plainBtn} onClick={() => setConfirming(null)}>Keep</button>
+                                    <li key={a.email} className="py-3">
+                                        <div className="flex flex-wrap items-center justify-between gap-3">
+                                            <div className="min-w-0">
+                                                <p className="break-all font-semibold">{a.email}</p>
+                                                <p className="text-xs text-muted-foreground">
+                                                    Added {fullDate(a.createdAt)}{setup?.systemMailbox === a.email ? ' · sends the website’s own emails' : ''}
+                                                </p>
                                             </div>
-                                        ) : (
-                                            <button type="button" aria-label={`Delete ${a.email}`} className={`${plainBtn} text-red-600`} onClick={() => setConfirming(a.email)}>
-                                                <Trash2 className="h-4 w-4" />
-                                            </button>
-                                        )}
+                                            {confirming === a.email ? (
+                                                <div className="flex shrink-0 items-center gap-2">
+                                                    <span className="text-xs font-semibold text-red-700 dark:text-red-300">Delete it and its mail?</span>
+                                                    <button type="button" className="h-10 rounded-xl bg-red-600 px-3 text-sm font-bold text-white hover:bg-red-700" onClick={() => void removeMailbox(a.email)}>Delete</button>
+                                                    <button type="button" className={plainBtn} onClick={() => setConfirming(null)}>Keep</button>
+                                                </div>
+                                            ) : (
+                                                <div className="flex shrink-0 gap-2">
+                                                    <button type="button" className={plainBtn} aria-expanded={changing === a.email}
+                                                        onClick={() => { setChanging(changing === a.email ? null : a.email); setChangePassword(''); setConfirming(null); }}>
+                                                        <KeyRound className="h-4 w-4" /> <span className="hidden sm:inline">Change password</span><span className="sm:hidden">Password</span>
+                                                    </button>
+                                                    <button type="button" aria-label={`Delete ${a.email}`} className={`${plainBtn} text-red-600`} onClick={() => { setConfirming(a.email); setChanging(null); }}>
+                                                        <Trash2 className="h-4 w-4" />
+                                                    </button>
+                                                </div>
+                                            )}
+                                        </div>
+                                        {changing === a.email ? (
+                                            <form onSubmit={e => void savePassword(e, a.email)} className="mt-3 space-y-2 rounded-xl border bg-muted/30 p-3">
+                                                <label className={label} htmlFor={`pw-${a.email}`}>New password for {a.email}</label>
+                                                <div className="space-y-2">
+                                                    <input id={`pw-${a.email}`} type="password" required minLength={8} autoComplete="new-password" autoFocus
+                                                        className={field} value={changePassword} onChange={e => setChangePassword(e.target.value)} />
+                                                    <div className="flex gap-2">
+                                                        <button type="submit" className={`${primaryBtn} flex-1 sm:flex-none`} disabled={savingPassword}>
+                                                            {savingPassword ? <LoaderCircle className="h-4 w-4 animate-spin" /> : null} Save
+                                                        </button>
+                                                        <button type="button" className={`${plainBtn} h-11`} onClick={() => { setChanging(null); setChangePassword(''); }}>Cancel</button>
+                                                    </div>
+                                                </div>
+                                                <p className="text-xs text-muted-foreground">
+                                                    At least 8 characters. It changes on the mail server too, so mail apps signed in to this mailbox need the new one.
+                                                    {setup?.systemMailbox === a.email ? ' The website sends its own emails from this mailbox: also put the new password in SMTP_PASSWORD in Coolify.' : ''}
+                                                </p>
+                                            </form>
+                                        ) : null}
                                     </li>
                                 ))}
                             </ul>

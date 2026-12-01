@@ -62,6 +62,39 @@ export async function POST(req: NextRequest) {
   }
 }
 
+/**
+ * A new password for a mailbox: changed on the mail server first, then here, so the two never disagree (the email
+ * page reads and sends with the password stored here). Needs the link to the mail server (MAILSERVER_SSH_HOST).
+ */
+export async function PATCH(req: NextRequest) {
+  try {
+    await requireMailAdmin();
+    const body = await req.json().catch(() => ({}));
+    const email = mailboxAddress(body?.email);
+    const password = typeof body?.password === 'string' ? body.password : '';
+    if (!email) return NextResponse.json({ message: 'Invalid: Mailbox must be name@fonzkart.in' }, { status: 400 });
+    if (password.length < 8) return NextResponse.json({ message: 'The new password needs at least 8 characters.' }, { status: 400 });
+
+    const account = await prisma.emailAccount.findUnique({ where: { email } });
+    if (!account) return NextResponse.json({ message: `${email} is not on the email page.` }, { status: 404 });
+
+    const host = mailserverSshHost();
+    if (!host) {
+      return NextResponse.json({ message: 'This website is not linked to the mail server (MAILSERVER_SSH_HOST), so passwords can only be changed on the mail server.' }, { status: 409 });
+    }
+    try {
+      await execSSH(host, mailserverCommand('update', email, password));
+    } catch (e) {
+      console.warn('Mail server password change failed:', e instanceof Error ? e.message : e);
+      return NextResponse.json({ message: `The mail server did not change ${email}'s password, so nothing was changed.` }, { status: 502 });
+    }
+    await prisma.emailAccount.update({ where: { email }, data: { password } });
+    return NextResponse.json({ success: true, email });
+  } catch (e) {
+    return denied(e);
+  }
+}
+
 export async function DELETE(req: NextRequest) {
   try {
     await requireMailAdmin();

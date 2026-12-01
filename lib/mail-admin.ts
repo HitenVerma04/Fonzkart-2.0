@@ -24,13 +24,13 @@ export function mailboxAddress(input: unknown): string | null {
  * The docker-mailserver command to add or delete a mailbox. The address is validated; the password is passed as
  * base64 (letters, digits, + / =) and decoded on the server, so nothing in it can end the quoted argument.
  */
-export function mailserverCommand(action: 'add' | 'del', email: string, password?: string): string {
+export function mailserverCommand(action: 'add' | 'update' | 'del', email: string, password?: string): string {
     const address = mailboxAddress(email);
     if (!address) throw new Error('Invalid: Mailbox');
     const container = `$(docker ps -q -f "ancestor=ghcr.io/docker-mailserver/docker-mailserver:latest")`;
     if (action === 'del') return `docker exec ${container} setup email del ${address}`;
     const encoded = Buffer.from(password ?? '', 'utf8').toString('base64');
-    return `docker exec ${container} setup email add ${address} "$(printf %s ${encoded} | base64 -d)"`;
+    return `docker exec ${container} setup email ${action} ${address} "$(printf %s ${encoded} | base64 -d)"`;
 }
 
 /** The mail server host for SSH changes; unset (the default) means the mail server is never changed from here. */
