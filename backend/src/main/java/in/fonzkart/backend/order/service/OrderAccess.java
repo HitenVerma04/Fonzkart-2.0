@@ -9,6 +9,8 @@ import in.fonzkart.backend.city.repository.CityRepository;
 import in.fonzkart.backend.order.entity.CustomerOrder;
 import in.fonzkart.backend.order.repository.CustomerOrderRepository;
 import in.fonzkart.backend.order.repository.OrderPeopleRepository;
+import in.fonzkart.backend.partnercategory.PartnerCategories;
+import in.fonzkart.backend.partnercategory.PartnerCategoryStore;
 import in.fonzkart.backend.rider.entity.Rider;
 import in.fonzkart.backend.shared.text.JsText;
 import in.fonzkart.backend.shared.web.ActionException;
@@ -57,12 +59,13 @@ public class OrderAccess {
     /**
      * @param partnerIds         partners whose orders, executives and routing this staff member handles
      * @param allUnrouted        RMs: every order not yet routed to a partner
-     * @param unroutedPincodes   partners: unrouted orders in these pincodes
+     * @param unroutedPincodes   partners: unrouted orders in these pincodes ...
+     * @param unroutedCategories ... of these device categories (empty: every category; PartnerCategories)
      * @param territoryPincodes  zonal heads: any order in these pincodes ...
      * @param territoryCityNames ... or naming one of these cities (lower case) in its address
      */
     public record OrderScope(Staff staff, boolean all, List<String> partnerIds, boolean allUnrouted,
-                             List<String> unroutedPincodes, List<String> territoryPincodes,
+                             List<String> unroutedPincodes, List<String> unroutedCategories, List<String> territoryPincodes,
                              List<String> territoryCityNames) {
     }
 
@@ -71,20 +74,22 @@ public class OrderAccess {
     private final UserRepository users;
     private final CityRepository cities;
     private final CustomerOrderRepository orders;
+    private final PartnerCategoryStore categoryStore;
 
     public OrderAccess(StaffAccess staffAccess, OrderPeopleRepository people, UserRepository users,
-                       CityRepository cities, CustomerOrderRepository orders) {
+                       CityRepository cities, CustomerOrderRepository orders, PartnerCategoryStore categoryStore) {
         this.staffAccess = staffAccess;
         this.people = people;
         this.users = users;
         this.cities = cities;
         this.orders = orders;
+        this.categoryStore = categoryStore;
     }
 
     public OrderScope scopeFor(Staff staff) {
-        OrderScope none = new OrderScope(staff, false, List.of(), false, List.of(), List.of(), List.of());
+        OrderScope none = new OrderScope(staff, false, List.of(), false, List.of(), List.of(), List.of(), List.of());
         if (staff.isAdmin()) {
-            return new OrderScope(staff, true, List.of(), false, List.of(), List.of(), List.of());
+            return new OrderScope(staff, true, List.of(), false, List.of(), List.of(), List.of(), List.of());
         }
         if (staff.isZonalHead()) {
             List<String> cityIds = staffAccess.zonalHeadManagedCityIds(staff);
@@ -101,21 +106,28 @@ public class OrderAccess {
                     cityNames.add(JsText.lower(c.getName()));
                 }
             }
-            return new OrderScope(staff, false, team, false, List.of(), territoryPincodes, cityNames);
+            return new OrderScope(staff, false, team, false, List.of(), List.of(), territoryPincodes, cityNames);
         }
         if (Roles.RELATIONSHIP_MANAGER.equals(staff.role())) {
             List<String> partners = people.findPartnersOfRelationshipManager(staff.id()).stream().map(User::getId).toList();
-            return new OrderScope(staff, false, partners, true, List.of(), List.of(), List.of());
+            return new OrderScope(staff, false, partners, true, List.of(), List.of(), List.of(), List.of());
         }
         if (staff.isPartner()) {
-            String[] pincodes = users.findById(staff.id()).map(User::getPincodes).orElse(null);
+            Optional<User> me = users.findById(staff.id());
+            String[] pincodes = me.map(User::getPincodes).orElse(null);
+            String[] categories = categoryStore.categoriesOf(staff.id());
             return new OrderScope(staff, false, List.of(staff.id()), false,
-                    pincodes == null ? List.of() : Arrays.asList(pincodes), List.of(), List.of());
+                    pincodes == null ? List.of() : Arrays.asList(pincodes), Arrays.asList(categories), List.of(), List.of());
         }
         return none;
     }
 
     public static boolean inScope(OrderScope scope, String partnerId, String pincode, String address) {
+        return inScope(scope, partnerId, pincode, address, null);
+    }
+
+    /** {@code category}: the order's device category (PartnerCategories.ofOrderAnswers), null when not known. */
+    public static boolean inScope(OrderScope scope, String partnerId, String pincode, String address, String category) {
         if (scope.all()) {
             return true;
         }
@@ -123,7 +135,8 @@ public class OrderAccess {
             return true;
         }
         if (!JsText.truthy(partnerId)
-                && (scope.allUnrouted() || (JsText.truthy(pincode) && scope.unroutedPincodes().contains(pincode)))) {
+                && (scope.allUnrouted() || (JsText.truthy(pincode) && scope.unroutedPincodes().contains(pincode)
+                        && PartnerCategories.takes(scope.unroutedCategories().toArray(String[]::new), category)))) {
             return true;
         }
         if (JsText.truthy(pincode) && scope.territoryPincodes().contains(pincode)) {
@@ -134,7 +147,8 @@ public class OrderAccess {
     }
 
     public static boolean inScope(OrderScope scope, CustomerOrder order) {
-        return inScope(scope, order.getPartnerId(), order.getPincode(), order.getAddress());
+        return inScope(scope, order.getPartnerId(), order.getPincode(), order.getAddress(),
+                PartnerCategories.ofOrderAnswers(order.getAnswers()));
     }
 
     /** May route orders to this partner (assign or re-assign). Partners never re-route. */

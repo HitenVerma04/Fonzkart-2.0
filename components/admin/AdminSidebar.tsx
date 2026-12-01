@@ -31,7 +31,8 @@ import {
     Recycle,
     Images,
     MapPinned,
-    Wallet
+    Wallet,
+    Shapes
 } from 'lucide-react';
 
 import Image from 'next/image';
@@ -246,6 +247,7 @@ export default function AdminSidebar({ role = 'SUPER_ADMIN' }: { role?: string }
                             {renderSectionTitle('Hierarchy')}
                             {renderLink('/admin/cities', 'Cities Workspace', MapPin, pathname.includes('/admin/cities'))}
                             {renderLink('/admin/pincode-requests', 'Pincode Requests', MapPinned, pathname.includes('/admin/pincode-requests'))}
+                            {renderLink('/admin/category-requests', 'Category Requests', Shapes, pathname.includes('/admin/category-requests'))}
                         </>
                     )}
 
@@ -264,6 +266,7 @@ export default function AdminSidebar({ role = 'SUPER_ADMIN' }: { role?: string }
                     {renderSectionTitle('Logistics')}
                     {(isPrivileged || isZonal || isRM || isPartner) && renderLink('/admin/riders', 'Field Executives', Users, pathname.includes('riders'))}
                     {isPartner && renderLink('/admin/service-areas', 'Service Areas', MapPinned, pathname.includes('/admin/service-areas'))}
+                    {isPartner && renderLink('/admin/categories', 'Device Categories', Shapes, pathname.includes('/admin/categories'))}
                     {renderLink('/admin/orders', (isRider ? 'My Pickups' : 'Orders'), ShoppingCart, pathname.includes('orders'))}
 
                     {(isPrivileged || isZonal || isRM || isPartner || isRider) && (

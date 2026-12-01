@@ -20,6 +20,9 @@ model User {
   resetTokenExpiry DateTime?
   cityId           String?
   pincodes         String[]  @default([])
+  // A partner's device categories (smartphone, tablet, ...: lib/partner-categories.ts). Empty: not chosen yet, so
+  // the partner gets every category. The first choice is free; adding one later needs approval (CategoryRequest).
+  categories       String[]  @default([])
   managedCities    City[]    @relation("ZonalManager")
   
   // Hierarchical Management
@@ -337,6 +340,25 @@ model PincodeRequest {
   note         String?
   status       String    @default("PENDING") // PENDING, APPROVED, REJECTED, CANCELLED
   approved     String[]  // the pincodes the reviewer added (all or some of pincodes)
+  reviewNote   String?
+  reviewedById String?
+  reviewedAt   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([partnerId])
+  @@index([status])
+}
+
+// A partner asking to take orders for more device categories; an admin (or the partner's zonal head) approves all or
+// some of them, which adds them to "User"."categories", or rejects the request.
+model CategoryRequest {
+  id           String    @id @default(cuid())
+  partnerId    String
+  categories   String[]
+  note         String?
+  status       String    @default("PENDING") // PENDING, APPROVED, REJECTED, CANCELLED
+  approved     String[]  // the categories the reviewer added (all or some of categories)
   reviewNote   String?
   reviewedById String?
   reviewedAt   DateTime?

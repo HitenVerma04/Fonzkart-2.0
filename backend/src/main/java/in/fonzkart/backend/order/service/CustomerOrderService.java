@@ -16,6 +16,7 @@ import in.fonzkart.backend.order.repository.CustomerOrderRepository;
 import in.fonzkart.backend.order.repository.OrderPeopleRepository;
 import in.fonzkart.backend.order.rules.OrderJson;
 import in.fonzkart.backend.order.rules.OrderStatus;
+import in.fonzkart.backend.partnercategory.PartnerCategories;
 import in.fonzkart.backend.pricing.rules.JsValues;
 import in.fonzkart.backend.pricing.engine.PriceSheet;
 import in.fonzkart.backend.pricing.engine.SheetPricer;
@@ -111,11 +112,19 @@ public class CustomerOrderService {
             lat = r.location().path("lat").isNumber() ? r.location().get("lat").asDouble() : null;
             lng = r.location().path("lng").isNumber() ? r.location().get("lng").asDouble() : null;
         }
-        // order.answers ? JSON.stringify(order.answers) : null
-        String answersText = JsValues.truthy(r.answers()) ? json.stringify(r.answers()) : null;
+        // order.answers ? JSON.stringify(order.answers) : null, with the device category recorded in them (partners
+        // choose the categories they take: PartnerCategories).
+        String category = priced.category();
+        JsonNode answers = r.answers();
+        if (answers != null && answers.isObject() && PartnerCategories.isKnown(category)) {
+            answers = ((ObjectNode) answers.deepCopy()).put(PartnerCategories.ORDER_KEY, category);
+        }
+        String answersText = JsValues.truthy(answers) ? json.stringify(answers) : null;
 
-        // Route the order to the partner covering its pincode (see partnerForPincode); none: it stays unrouted.
-        Optional<User> routed = JsText.truthy(r.pincode()) ? people.findPartnerForPincode(r.pincode()) : Optional.empty();
+        // Route the order to the partner covering its pincode and taking its category (see partnerForPincode); none:
+        // it stays unrouted.
+        Optional<User> routed = JsText.truthy(r.pincode())
+                ? people.findPartnerForPincodeAndCategory(r.pincode(), category) : Optional.empty();
         CustomerOrder saved = orders.saveAndFlush(CustomerOrder.newOrder(UUID.randomUUID().toString(), me.id(),
                 deviceName, price, OrderStatus.PENDING, r.address(), r.pincode(), lat, lng, answersText,
                 routed.map(User::getId).orElse(null), JsDates.nowUtc()));

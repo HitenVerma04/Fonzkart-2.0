@@ -243,6 +243,27 @@ from Fonzkart's account and enters the UTR. Cash and gift-card orders keep the o
 | `WALLET_MIN_TOPUP` (1000), `WALLET_MAX_TOPUP` (200000) | rupees |
 | `WALLET_CHECKOUT_URL` | default `<NEXT_PUBLIC_APP_URL>/wallet/pay/` |
 
+## Partner categories (`in.fonzkart.backend.partnercategory`)
+
+Partners tick the device categories they buy (smartphones, tablets, laptops, smartwatches, earbuds, cameras, smart TVs,
+consoles, desktops: `PartnerCategories`, the same list as the website's `lib/partner-categories.ts`). The first choice is free;
+after that, dropping one is immediate and adding one is a request that an admin, or the zonal head of the partner's city,
+approves (all or some) or rejects, usually within a day. Both sides get a notification. A partner with no categories has not
+chosen yet and gets every category, so partners from before this feature are unaffected until they choose.
+
+- **Routing:** a new order goes to the first partner covering its pincode **and** taking its category
+  (`OrderPeopleRepository.findPartnerForPincodeAndCategory`, the website's `partnerForPincode`). The category is recorded in the
+  order's answers as `deviceCategory`; a partner sees unrouted orders in their pincodes only for their categories.
+- **Data:** `"User"."categories"` and the `"CategoryRequest"` table, created on startup by `PartnerCategorySchema`
+  (`partnercategory/schema.sql`, every statement IF NOT EXISTS; also in `prisma/schema.prisma` and
+  `prisma/migrations/20261202000000_partner_categories`). They are reached with plain SQL only (`PartnerCategoryStore`), so
+  Hibernate's startup validation never depends on them. **Deploy the backend before the website**: the website's Prisma client
+  reads the new column.
+- **Endpoints** (`/api/partner-categories`): partner `GET /mine`, `PUT /mine` (first choice, or dropping), `POST /requests`
+  (ask), `DELETE /requests/{id}` (cancel); reviewers `GET /requests?status=pending|decided`, `POST /requests/{id}/approve`
+  (`{categories}` to approve some), `POST /requests/{id}/reject` (`{note}`). Screens: Partner app "Device categories", Admin app
+  "Category requests", website `/admin/categories` and `/admin/category-requests`.
+
 ### Security hardening (fixed in the website and in Spring Boot)
 
 Fixed in both backends with identical behaviour (proved by `StaffScenarioParityTest`), with regression tests on both sides (`scripts/security-tests` for the website, see `SECURITY_HARDENING_REPORT.md` in the repository root):

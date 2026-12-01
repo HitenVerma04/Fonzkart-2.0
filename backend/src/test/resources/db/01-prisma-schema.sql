@@ -13,6 +13,7 @@ CREATE TABLE "User" (
     "resetTokenExpiry" TIMESTAMP(3),
     "cityId" TEXT,
     "pincodes" TEXT[] DEFAULT ARRAY[]::TEXT[],
+    "categories" TEXT[] DEFAULT ARRAY[]::TEXT[],
     "managerId" TEXT,
     "relationshipManagerId" TEXT,
 
@@ -271,6 +272,29 @@ CREATE TABLE "PincodeRequest" (
 );
 CREATE INDEX "PincodeRequest_partnerId_idx" ON "PincodeRequest"("partnerId");
 CREATE INDEX "PincodeRequest_status_idx" ON "PincodeRequest"("status");
+
+-- CreateTable
+CREATE TABLE "CategoryRequest" (
+    "id" TEXT NOT NULL,
+    "partnerId" TEXT NOT NULL,
+    "categories" TEXT[],
+    "note" TEXT,
+    "status" TEXT NOT NULL DEFAULT 'PENDING',
+    "approved" TEXT[],
+    "reviewNote" TEXT,
+    "reviewedById" TEXT,
+    "reviewedAt" TIMESTAMP(3),
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "CategoryRequest_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateIndex
+CREATE INDEX "CategoryRequest_partnerId_idx" ON "CategoryRequest"("partnerId");
+
+-- CreateIndex
+CREATE INDEX "CategoryRequest_status_idx" ON "CategoryRequest"("status");
 
 -- CreateTable
 CREATE TABLE "Notification" (

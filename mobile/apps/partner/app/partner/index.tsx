@@ -3,7 +3,7 @@
 import { useLayoutEffect, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { Redirect, useNavigation, useRouter } from 'expo-router';
-import { useMyWallet, useStaffInbox, useStaffOrders } from '@fonzkart/api';
+import { categoryNames, useMyCategories, useMyWallet, useStaffInbox, useStaffOrders } from '@fonzkart/api';
 import { formatInr } from '@fonzkart/core';
 import { EmptyState, ErrorState, Loading, OrderCard, Segmented, colors, font, spacing } from '@fonzkart/ui';
 import { slotOf } from '../../src/orderInfo';
@@ -18,6 +18,7 @@ export default function PartnerOrders() {
   const page = useStaffOrders(signedIn);
   const inbox = useStaffInbox(signedIn);
   const wallet = useMyWallet(signedIn);
+  const categories = useMyCategories(signedIn);
   const [queue, setQueue] = useState<Queue>('assign');
   const unread = inbox.data?.filter(n => !n.isRead).length ?? 0;
 
@@ -65,6 +66,17 @@ export default function PartnerOrders() {
             </View>
             <Text style={styles.areasAction}>Ask for more ›</Text>
           </Pressable>
+          {/* Device categories: hidden when the server has no categories yet (older backend). */}
+          {categories.data ? (
+            <Pressable onPress={() => router.push('/partner/categories')} accessibilityRole="button" style={styles.areas}
+              accessibilityLabel={categories.data.chosen ? `Device categories: ${categoryNames(categories.data.categories)}. Ask for more.` : 'Device categories: choose what you buy.'}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.areasTitle}>Device categories{categories.data.chosen ? ` · ${categories.data.categories.length}` : ''}</Text>
+                <Text style={styles.muted} numberOfLines={1}>{categories.data.chosen ? categoryNames(categories.data.categories) : 'Not chosen yet: you get every category'}</Text>
+              </View>
+              <Text style={styles.areasAction}>{categories.data.chosen ? 'Ask for more ›' : 'Choose ›'}</Text>
+            </Pressable>
+          ) : null}
           {/* The wallet card stays out of the way when the server has no wallet yet (older backend). */}
           {wallet.data ? (
             <Pressable onPress={() => router.push('/partner/wallet')} accessibilityRole="button" style={styles.areas}

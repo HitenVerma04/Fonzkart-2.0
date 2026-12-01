@@ -24,6 +24,7 @@ export default function RootLayout() {
           <Stack.Screen name="partner/order/[id]" options={{ title: 'Order' }} />
           <Stack.Screen name="partner/team" options={{ title: 'My field executives' }} />
           <Stack.Screen name="partner/areas" options={{ title: 'Service areas' }} />
+          <Stack.Screen name="partner/categories" options={{ title: 'Device categories' }} />
           <Stack.Screen name="partner/inbox" options={{ title: 'Notifications' }} />
           <Stack.Screen name="partner/wallet" options={{ title: 'Wallet' }} />
         </Stack>

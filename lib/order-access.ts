@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/db';
 import { ADMINS, FORBIDDEN_ROLE, StaffUser, UNAUTHORIZED, isAdminRole, requireStaffRole, riderTeamPartnerIds, zonalHeadManagedCityIds } from '@/lib/staff-access';
+import { orderCategory, takesCategory } from '@/lib/partner-categories';
 
 // Which orders each staff member may see and act on, and which partners and executives they may assign. Every order
 // page, server action and API route goes through here, so what a screen shows and what the server accepts agree.
@@ -32,18 +33,20 @@ export type OrderScope = {
     partnerIds: string[];
     /** RMs: every order not yet routed to a partner. */
     allUnrouted: boolean;
-    /** Partners: unrouted orders in these pincodes. */
+    /** Partners: unrouted orders in these pincodes ... */
     unroutedPincodes: string[];
+    /** ... of these device categories (empty: every category; lib/partner-categories.ts). */
+    unroutedCategories: string[];
     /** Zonal heads: any order in these pincodes or naming one of these cities (lower case) in its address. */
     territoryPincodes: string[];
     territoryCityNames: string[];
 };
 
-type ScopedOrder = { partnerId?: string | null; pincode?: string | null; address?: string | null };
+type ScopedOrder = { partnerId?: string | null; pincode?: string | null; address?: string | null; answers?: unknown };
 
 export async function orderScopeFor(staff: StaffUser): Promise<OrderScope> {
     const scope: OrderScope = {
-        staff, all: false, partnerIds: [], allUnrouted: false, unroutedPincodes: [], territoryPincodes: [], territoryCityNames: [],
+        staff, all: false, partnerIds: [], allUnrouted: false, unroutedPincodes: [], unroutedCategories: [], territoryPincodes: [], territoryCityNames: [],
     };
     if (isAdminRole(staff.role)) return { ...scope, all: true };
 
@@ -70,8 +73,8 @@ export async function orderScopeFor(staff: StaffUser): Promise<OrderScope> {
     }
 
     if (staff.role === 'PARTNER') {
-        const me = await prisma.user.findUnique({ where: { id: staff.id }, select: { pincodes: true } });
-        return { ...scope, partnerIds: [staff.id], unroutedPincodes: me?.pincodes ?? [] };
+        const me = await prisma.user.findUnique({ where: { id: staff.id }, select: { pincodes: true, categories: true } });
+        return { ...scope, partnerIds: [staff.id], unroutedPincodes: me?.pincodes ?? [], unroutedCategories: me?.categories ?? [] };
     }
 
     return scope;
@@ -80,7 +83,8 @@ export async function orderScopeFor(staff: StaffUser): Promise<OrderScope> {
 export function orderInScope(scope: OrderScope, order: ScopedOrder): boolean {
     if (scope.all) return true;
     if (order.partnerId && scope.partnerIds.includes(order.partnerId)) return true;
-    if (!order.partnerId && (scope.allUnrouted || (!!order.pincode && scope.unroutedPincodes.includes(order.pincode)))) return true;
+    if (!order.partnerId && (scope.allUnrouted || (!!order.pincode && scope.unroutedPincodes.includes(order.pincode)
+        && takesCategory(scope.unroutedCategories, orderCategory(order.answers))))) return true;
     if (order.pincode && scope.territoryPincodes.includes(order.pincode)) return true;
     const address = order.address?.toLowerCase();
     return !!address && scope.territoryCityNames.some(name => address.includes(name));

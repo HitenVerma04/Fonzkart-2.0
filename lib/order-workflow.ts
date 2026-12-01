@@ -72,10 +72,14 @@ const adminIds = async () =>
  * admin can re-route afterwards. Null when no partner covers the pincode (the order stays unrouted and every RM
  * sees it).
  */
-export async function partnerForPincode(pincode: string | null | undefined) {
+export async function partnerForPincode(pincode: string | null | undefined, category?: string | null) {
     if (!pincode) return null;
     return prisma.user.findFirst({
-        where: { role: 'PARTNER', pincodes: { has: pincode } },
+        // Only partners who take the order's device category (none chosen yet: every category; lib/partner-categories.ts).
+        where: {
+            role: 'PARTNER', pincodes: { has: pincode },
+            ...(category ? { OR: [{ categories: { isEmpty: true } }, { categories: { has: category } }] } : {}),
+        },
         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
         select: { id: true, name: true, relationshipManagerId: true, managerId: true },
     });

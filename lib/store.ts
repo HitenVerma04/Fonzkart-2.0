@@ -130,9 +130,11 @@ export const db = {
         return orders.map(mapPrismaOrderToAppOrder);
     },
     addOrder: async (order: Order) => {
-        // Route the order to the partner covering its pincode (see partnerForPincode); none: it stays unrouted.
+        // Route the order to the partner covering its pincode and taking its device category (see partnerForPincode);
+        // none: it stays unrouted.
         const { partnerForPincode, orderCaretakers } = await import('@/lib/order-workflow');
-        const routedPartner = await partnerForPincode(order.pincode);
+        const { orderCategory } = await import('@/lib/partner-categories');
+        const routedPartner = await partnerForPincode(order.pincode, orderCategory(order.answers));
         const newOrder = await prisma.order.create({
             data: {
                 partnerId: routedPartner?.id ?? null,

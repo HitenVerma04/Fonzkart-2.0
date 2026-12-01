@@ -216,3 +216,17 @@ export {
   type PincodeRequestItem,
   type PincodeRequestStatus,
 } from './pincodeRequests';
+export {
+  PARTNER_CATEGORY_LABELS,
+  categoryNames,
+  partnerCategoriesApi,
+  partnerCategoriesError,
+  partnerCategoryKeys,
+  useCategoryRequests,
+  useMyCategories,
+  type CategoryOption,
+  type CategoryRequestForReview,
+  type CategoryRequestItem,
+  type CategoryRequestStatus,
+  type MyCategories,
+} from './partnerCategories';

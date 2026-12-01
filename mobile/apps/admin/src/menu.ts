@@ -1,7 +1,7 @@
 // The Admin app's sections by role: the same as the website's admin sidebar (components/admin/AdminSidebar.tsx),
 // plus "Edit carousel view", the festive theme and the screen guard store, which only the Customer app has.
 export type Section = {
-  href: '/orders' | '/wallets' | '/partners' | '/pincode-requests' | '/riders' | '/cities' | '/zonal-heads' | '/users' | '/rm' | '/pricing' | '/pricing-engine' | '/catalog' | '/homepage'
+  href: '/orders' | '/wallets' | '/partners' | '/pincode-requests' | '/category-requests' | '/riders' | '/cities' | '/zonal-heads' | '/users' | '/rm' | '/pricing' | '/pricing-engine' | '/catalog' | '/homepage'
     | '/carousel' | '/festive-theme' | '/screen-guards' | '/shop-orders' | '/refurbished' | '/buy-orders' | '/repair-prices' | '/repair-bookings' | '/email';
   title: string;
   detail: string;
@@ -23,6 +23,7 @@ export const SECTIONS: Section[] = [
   { href: '/rm', title: 'RM dashboard', detail: 'Your partners and delayed orders', roles: [RM], group: 'Orders' },
   { href: '/partners', title: 'Partners', detail: 'Register, assign RM and zonal head, pincodes', roles: [...ADMINS, ZH, RM], group: 'People & places' },
   { href: '/pincode-requests', title: 'Pincode requests', detail: 'Partners asking to serve more pincodes', roles: [...ADMINS, ZH], group: 'People & places' },
+  { href: '/category-requests', title: 'Category requests', detail: 'Partners asking to buy more device categories', roles: [...ADMINS, ZH], group: 'People & places' },
   { href: '/riders', title: 'Field executives', detail: 'Add and remove executives', roles: [...ADMINS, ZH, RM], group: 'People & places' },
   { href: '/cities', title: 'Cities', detail: 'Hubs, pincodes, live and featured cities', roles: [...ADMINS, ZH], group: 'People & places' },
   { href: '/zonal-heads', title: 'Zonal heads', detail: 'Create and assign cities', roles: ADMINS, group: 'People & places' },

@@ -63,8 +63,12 @@ class OrderScenarioParityTest {
         PostgresTestBase.register(registry, POSTGRES);
     }
 
+    // deviceCategory: the backend records an order's device category in its answers when the order is placed (partner
+    // categories, PartnerCategories.ORDER_KEY); on the website the sell flow (FinalQuote) adds it, which the reference
+    // run does not go through, as it calls placeOrder directly. Routing is the same here: the seed's partners have not
+    // chosen categories, so they take every category.
     private static final Set<String> DROP = Set.of("createdAt", "updatedAt", "passwordHash", "resetToken",
-            "resetTokenExpiry", "password");
+            "resetTokenExpiry", "password", "deviceCategory");
     private static final Set<String> KNOWN_THROWN = Set.of("Unauthorized", "Forbidden: Admin access required",
             "Forbidden: Outside your orders", "Forbidden: Outside your partners and executives",
             "Invalid: Not possible in the order's current status", "Order not found", "Forbidden: Not your order",

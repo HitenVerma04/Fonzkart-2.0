@@ -254,6 +254,8 @@ export default function FinalQuote({ basePrice, answers, deviceInfo, isRepair, u
         try {
             const finalAnswers = {
                 ...answers,
+                // The device category: orders go only to partners who take it (lib/partner-categories.ts).
+                deviceCategory: category || 'smartphone',
                 phone: phone || authPhone || activeUser?.phone || '',
                 scheduledDate: dates[selectedDate].fullDate,
                 scheduledSlot: selectedSlot,
