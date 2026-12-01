@@ -2,6 +2,14 @@ import { Client } from 'ssh2';
 
 // Runs one command on the mail server over SSH. Only called with commands built by lib/mail-admin.ts
 // (mailserverCommand: validated mailbox, base64 password) and only when MAILSERVER_SSH_HOST is set.
+
+/** The private key from MAILSERVER_SSH_KEY (a key pasted on one line with "\n" for its line breaks also works). */
+function sshKey(): string | null {
+  const raw = (process.env.MAILSERVER_SSH_KEY || '').trim();
+  if (!raw) return null;
+  return raw.includes('\n') ? raw : raw.replace(/\\n/g, '\n');
+}
+
 export async function execSSH(host: string, cmd: string): Promise<string> {
   return new Promise((resolve, reject) => {
     const conn = new Client();
@@ -29,7 +37,11 @@ export async function execSSH(host: string, cmd: string): Promise<string> {
       host,
       port: 22,
       username: process.env.MAILSERVER_SSH_USER || 'root',
-      password: process.env.SSH_PASSWORD || process.env.SMTP_PASSWORD || ''
+      // A private key (MAILSERVER_SSH_KEY, e.g. the key Coolify uses for this server) when set: servers that accept
+      // keys only refuse every password. Otherwise the password, as before.
+      ...(sshKey()
+        ? { privateKey: sshKey() }
+        : { password: process.env.SSH_PASSWORD || process.env.SMTP_PASSWORD || '' }),
     });
   });
 }
