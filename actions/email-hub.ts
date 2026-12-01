@@ -147,6 +147,8 @@ export async function fetchRoleBasedEmails(selectedAccount?: string, skipSync: b
 
         const totalInDb = await prisma.emailMessage.count();
         const totalAccounts = reachableEmails.length;
+        // The reachable addresses that are real mailboxes (a staff member's own address may be a Gmail address).
+        const mailboxRows = await prisma.emailAccount.findMany({ where: { email: { in: reachableEmails } }, select: { email: true } });
 
         const allEmails = messages.map(msg => ({
             id: msg.id,
@@ -166,11 +168,34 @@ export async function fetchRoleBasedEmails(selectedAccount?: string, skipSync: b
             totalAccounts,
             userRole: role,
             userEmail: currentUser.email,
-            reachableEmails
+            reachableEmails,
+            mailboxes: mailboxRows.map(m => m.email).sort()
         };
     } catch (e: any) {
         return { error: e.message, emails: [], totalInDb: 0 };
     }
+}
+
+/**
+ * For administrators: whether this server can send mail and create mailboxes, from its settings (no secrets, and no
+ * test connection: the mail server's fail2ban blocks an address after a few refused logins or unknown recipients).
+ * Null for everyone else.
+ */
+export async function fetchEmailSetup() {
+    try {
+        await requireMailAdmin();
+    } catch {
+        return null;
+    }
+    const host = (process.env.SMTP_HOST || '').trim();
+    const port = (process.env.SMTP_PORT || '').trim();
+    // Test stacks point mail at a closed local port (127.0.0.1:1) so they never email anyone.
+    const closed = /^(127\.|0\.0\.0\.0$|localhost$|::1$)/i.test(host) || port === '1';
+    return {
+        sendingOff: closed,
+        server: `${host || '89.116.27.217'}:${port || '587'}`,
+        mailServerLinked: !!mailserverSshHost(),
+    };
 }
 
 export async function fetchEmailById(id: string) {

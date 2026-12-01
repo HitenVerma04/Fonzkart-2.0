@@ -8,7 +8,7 @@ import EmailClient from "./EmailClient";
 export default async function EmailPage() {
     const session = await getSession();
     if (!session || !session.user) {
-        redirect("/admin/login");
+        redirect("/login");
     }
 
     return <EmailClient role={session.user.role} userEmail={session.user.email} />;

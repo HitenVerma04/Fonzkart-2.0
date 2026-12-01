@@ -87,6 +87,22 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: true, messageId: info.messageId });
   } catch (e: any) {
     console.error("SMTP Error:", e);
-    return NextResponse.json({ message: e.message || 'Unknown SMTP error' }, { status: 500 });
+    return NextResponse.json({ message: smtpProblem(e) }, { status: 500 });
   }
+}
+
+/** What went wrong, in words the email page can show (the raw nodemailer error is kept in the server log). */
+function smtpProblem(e: any): string {
+  const message = String(e?.message || '');
+  const code = String(e?.code || '');
+  if (['ECONNECTION', 'ESOCKET', 'ETIMEDOUT', 'EDNS'].includes(code) || /ECONNREFUSED|ETIMEDOUT|ENOTFOUND|EHOSTUNREACH/.test(message)) {
+    return `Could not reach the mail server (${message}). The server is set by SMTP_HOST and SMTP_PORT in Coolify.`;
+  }
+  if (code === 'EAUTH') {
+    return 'The mail server did not accept this mailbox\'s password: the mailbox may not exist on the mail server yet, or its password there is different.';
+  }
+  if (code === 'EENVELOPE') {
+    return `The mail server refused an address: ${e?.response || message}`;
+  }
+  return message || 'The mail server gave an unknown error.';
 }

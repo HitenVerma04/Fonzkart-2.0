@@ -1,508 +1,534 @@
+'use client';
 
-"use client";
-import { useState, useEffect } from 'react';
-import { fetchRoleBasedEmails, fetchEmailById, syncImapEmails, deleteEmailAccountAction } from '@/actions/email-hub';
-import { 
-    Mail, 
-    Send, 
-    Settings, 
-    Search, 
-    RefreshCw, 
-    ChevronLeft, 
-    User, 
-    Plus,
-    X,
-    CheckCircle2,
-    Loader2,
-    Trash2
+// The staff email page: read and send mail from the Fonzkart mailboxes a staff member may use (lib/mail-admin.ts) and,
+// for administrators, add or remove mailboxes. Phones get one column (the list, then the open message with a Back
+// button); large screens show the list and the message side by side. Nothing here tests the mail server with logins
+// or addresses: its fail2ban blocks an address after a few refusals, so new mail is fetched only for the one mailbox
+// chosen, when asked.
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { deleteEmailAccountAction, fetchEmailById, fetchEmailSetup, fetchRoleBasedEmails, syncImapEmails } from '@/actions/email-hub';
+import {
+    ArrowLeft, CircleCheck, Inbox, LoaderCircle, Mail, MailPlus, Paperclip, PenLine, RefreshCw, Reply, Search, Send, Trash2,
+    TriangleAlert, X,
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
 
-export default function EmailClient({ role: initialRole, userEmail: initialUserEmail }: { role: string, userEmail: string }) {
-  const [activeTab, setActiveTab] = useState<'inbox' | 'sent' | 'compose' | 'manage'>('inbox');
-  const [emails, setEmails] = useState<any[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isSyncing, setIsSyncing] = useState(false);
-  const [selectedEmailId, setSelectedEmailId] = useState<string | null>(null);
-  const [fullEmail, setFullEmail] = useState<any | null>(null);
-  
-  // Diagnostic State
-  const [debugData, setDebugData] = useState({
-      role: initialRole,
-      dbCount: 0,
-      accountCount: 0,
-      error: null as string | null
-  });
+type Tab = 'inbox' | 'sent' | 'write' | 'mailboxes';
+type Message = {
+    id: string; subject: string; fromEmail: string; toEmail: string; date: string | Date;
+    text: string; snippet: string; isOutbound: boolean; bodyHtml?: string | null;
+};
+type Notice = { ok: boolean; text: string } | null;
+type Setup = Awaited<ReturnType<typeof fetchEmailSetup>>;
+type Account = { email: string; createdAt: string };
 
-  // Filtering
-  const [reachableEmails, setReachableEmails] = useState<string[]>([]);
-  const [selectedAccount, setSelectedAccount] = useState<string>('');
-  const [searchQuery, setSearchQuery] = useState('');
+const card = 'rounded-2xl border bg-card';
+const field = 'h-11 w-full rounded-xl border bg-background px-3 text-sm outline-none focus:ring-4 focus:ring-primary/10';
+const primaryBtn = 'inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground transition hover:opacity-90 disabled:opacity-60';
+const plainBtn = 'inline-flex h-10 items-center justify-center gap-2 rounded-xl border bg-card px-3 text-sm font-semibold transition hover:bg-muted disabled:opacity-50';
+const label = 'mb-1.5 block text-xs font-bold text-muted-foreground';
+const ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN'];
 
-  // Compose State
-  const [composeTo, setComposeTo] = useState('');
-  const [composeSubject, setComposeSubject] = useState('');
-  const [composeBody, setComposeBody] = useState('');
-  const [attachments, setAttachments] = useState<File[]>([]);
-  const [isSending, setIsSending] = useState(false);
+function shortDate(value: string | Date) {
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return '';
+    return d.toDateString() === new Date().toDateString()
+        ? d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })
+        : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+}
 
-  // Manage Accounts State
-  const [newEmail, setNewEmail] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [isCreating, setIsCreating] = useState(false);
+function fullDate(value: string | Date) {
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+}
 
-  const isScopeVisible = ['SUPER_ADMIN', 'ADMIN', 'ZONAL_HEAD', 'PARTNER'].includes(initialRole);
-  const isIdentityHubVisible = ['SUPER_ADMIN', 'ADMIN'].includes(initialRole);
+/** A mailbox that could not be read, in words: a refused login usually means it is not on the mail server. */
+function readProblem(email: string, error: string) {
+    if (/auth/i.test(error)) return `${email}: the mail server did not accept its password. The mailbox may not exist on the mail server yet, and mail sent to it bounces until it does.`;
+    if (/ECONNREFUSED|ETIMEDOUT|ENOTFOUND|EHOSTUNREACH/.test(error)) return `${email}: could not reach the mail server (${error}).`;
+    return `${email}: ${error || 'could not be read.'}`;
+}
 
-  useEffect(() => {
-    loadEmails(true); 
-  }, [selectedAccount, initialRole]);
+export default function EmailClient({ role, userEmail }: { role: string; userEmail: string }) {
+    const isAdmin = ADMIN_ROLES.includes(role);
+    const [tab, setTab] = useState<Tab>('inbox');
+    const [messages, setMessages] = useState<Message[]>([]);
+    const [mailboxes, setMailboxes] = useState<string[]>([]);
+    const [account, setAccount] = useState<string | null>(null); // null until the first load picks one; '' = all
+    const [loading, setLoading] = useState(true);
+    const [syncing, setSyncing] = useState(false);
+    const [notice, setNotice] = useState<Notice>(null);
+    const [setup, setSetup] = useState<Setup>(null);
+    const [query, setQuery] = useState('');
+    const [open, setOpen] = useState<Message | null>(null);
 
-  const loadEmails = async (skipSync: boolean = false) => {
-    setIsLoading(true);
-    try {
-      const result: any = await fetchRoleBasedEmails(selectedAccount || undefined, skipSync);
-      if (result.error) {
-          setDebugData(prev => ({ ...prev, error: result.error }));
-      } else {
-          setEmails(result.emails);
-          if (result.reachableEmails) setReachableEmails(result.reachableEmails);
-          setDebugData(prev => ({ 
-              ...prev, 
-              dbCount: result.totalInDb, 
-              accountCount: result.totalAccounts,
-              role: result.userRole,
-              error: null
-          }));
-      }
-    } catch (e: any) {
-      console.error(e);
-      setDebugData(prev => ({ ...prev, error: e.message }));
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    // Writing
+    const [from, setFrom] = useState('');
+    const [draft, setDraft] = useState({ to: '', subject: '', text: '' });
+    const [files, setFiles] = useState<File[]>([]);
+    const [sending, setSending] = useState(false);
 
-  const handleManualSync = async () => {
-    setIsSyncing(true);
-    try {
-        await syncImapEmails(selectedAccount || undefined);
-        await loadEmails(true); 
-    } catch (e: any) {
-        alert('Sync failed: ' + e.message);
-    } finally {
-        setIsSyncing(false);
-    }
-  }
+    // Mailboxes (administrators)
+    const [accounts, setAccounts] = useState<Account[]>([]);
+    const [newName, setNewName] = useState('');
+    const [newPassword, setNewPassword] = useState('');
+    const [adding, setAdding] = useState(false);
+    const [confirming, setConfirming] = useState<string | null>(null);
 
-  const viewEmailDetail = async (id: string) => {
-    setSelectedEmailId(id);
-    const email = emails.find(e => e.id === id);
-    if (email) {
-        setFullEmail(email);
+    const load = async (which: string) => {
+        setLoading(true);
         try {
-            const detailed = await fetchEmailById(id);
-            if (detailed) setFullEmail(detailed);
-        } catch (e) {}
-    }
-  };
+            const result: any = await fetchRoleBasedEmails(which || undefined, true);
+            if (result?.error) {
+                setNotice({ ok: false, text: result.error });
+                setMessages([]);
+                return;
+            }
+            setMessages(result.emails ?? []);
+            setMailboxes(result.mailboxes ?? []);
+        } catch (e) {
+            setNotice({ ok: false, text: e instanceof Error ? e.message : 'Could not load mail.' });
+        } finally {
+            setLoading(false);
+        }
+    };
 
-  return (
-    <div className="flex h-screen lg:h-[calc(100vh-64px)] bg-[#f8fafc] dark:bg-slate-950 overflow-hidden flex-col md:flex-row font-sans transition-colors duration-500">
-      
-      {/* SIDEBAR - Adaptive width for tablet/desktop */}
-      <div className="w-full md:w-20 lg:w-64 bg-white dark:bg-black border-r border-slate-200 dark:border-white/10 flex flex-col shrink-0 transition-all duration-300">
-        <div className="p-4 lg:p-6 flex items-center justify-between md:justify-center lg:justify-start">
-            <div className="flex items-center gap-3">
-                <Mail className="w-6 h-6 text-emerald-600 shrink-0" />
-                <h1 className="text-xl font-bold bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent hidden lg:block truncate">
-                    FonzMail
-                </h1>
-            </div>
-            <div className="md:hidden flex items-center gap-2">
-                <button onClick={handleManualSync} className="p-2 text-slate-400 hover:text-emerald-600">
-                    <RefreshCw className={`w-5 h-5 ${isSyncing ? 'animate-spin' : ''}`} />
-                </button>
-            </div>
-        </div>
+    // First visit: learn the mailboxes, then open the user's own one (or the only one), else all of them.
+    useEffect(() => {
+        void (async () => {
+            const result: any = await fetchRoleBasedEmails(undefined, true).catch(() => null);
+            const boxes: string[] = result?.mailboxes ?? [];
+            setMailboxes(boxes);
+            setAccount(boxes.includes(userEmail) ? userEmail : boxes.length === 1 ? boxes[0] : '');
+            if (isAdmin) setSetup(await fetchEmailSetup().catch(() => null));
+        })();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
-        <div className="px-3 lg:px-4 mb-4 lg:mb-6 hidden md:block">
-            <button 
-                onClick={() => { setActiveTab('compose'); setSelectedEmailId(null); }}
-                className="w-full bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl lg:rounded-2xl py-3 px-2 lg:px-4 flex items-center justify-center gap-2 shadow-lg shadow-emerald-200 dark:shadow-none transition-all font-semibold"
-            >
-                <Plus className="w-5 h-5 shrink-0" />
-                <span className="hidden lg:inline">Compose</span>
-            </button>
-        </div>
+    useEffect(() => {
+        if (account === null) return;
+        setOpen(null);
+        void load(account);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [account]);
 
-        {/* Navigation - Adaptive Labels */}
-        <nav className="hidden md:flex flex-1 flex-col px-2 space-y-1">
-            {[ 
-                { id: 'inbox', label: 'Inbox', icon: Mail },
-                { id: 'sent', label: 'Sent', icon: Send },
-                { id: 'manage', label: 'Identity Hub', icon: Settings, authReq: isIdentityHubVisible }
-            ].map((item) => {
-                if (item.authReq === false) return null;
-                const Icon = item.icon;
-                return (
-                    <button
-                        key={item.id}
-                        onClick={() => { setActiveTab(item.id as any); setSelectedEmailId(null); }}
-                        className={`w-full flex items-center justify-center lg:justify-start px-3 lg:px-4 py-3.5 rounded-xl transition-all ${
-                            activeTab === item.id ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/5'
-                        }`}
-                        title={item.label}
-                    >
-                        <div className="flex items-center gap-3">
-                            <Icon className={`w-5 h-5 shrink-0 ${activeTab === item.id ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}`} />
-                            <span className="font-semibold text-sm hidden lg:inline tracking-tight">{item.label}</span>
-                        </div>
+    const loadAccounts = async () => {
+        const res = await fetch('/api/email/account').catch(() => null);
+        const data = res && res.ok ? await res.json().catch(() => null) : null;
+        setAccounts(data?.accounts ?? []);
+    };
+
+    useEffect(() => {
+        if (tab === 'mailboxes' && isAdmin) void loadAccounts();
+        if (tab === 'write' && !mailboxes.includes(from)) {
+            setFrom(account && mailboxes.includes(account) ? account : mailboxes.includes(userEmail) ? userEmail : mailboxes[0] ?? '');
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [tab, mailboxes]);
+
+    const shown = useMemo(() => {
+        const q = query.trim().toLowerCase();
+        return messages
+            .filter(m => (tab === 'sent' ? m.isOutbound : !m.isOutbound))
+            .filter(m => !q || [m.subject, m.fromEmail, m.toEmail, m.snippet].some(v => (v || '').toLowerCase().includes(q)));
+    }, [messages, tab, query]);
+    const inboxCount = useMemo(() => messages.filter(m => !m.isOutbound).length, [messages]);
+
+    const go = (next: Tab) => {
+        setTab(next);
+        setOpen(null);
+        setConfirming(null);
+    };
+
+    const checkNewMail = async () => {
+        if (!account) return;
+        setSyncing(true);
+        setNotice(null);
+        try {
+            const results = await syncImapEmails(account);
+            const failed = results.filter(r => r.status === 'failed');
+            if (failed.length) setNotice({ ok: false, text: failed.map(r => readProblem(r.email, (r as { error?: string }).error ?? '')).join(' ') });
+            await load(account);
+        } catch (e) {
+            setNotice({ ok: false, text: e instanceof Error ? e.message : 'Could not check for new mail.' });
+        } finally {
+            setSyncing(false);
+        }
+    };
+
+    const openMessage = async (m: Message) => {
+        setOpen(m);
+        document.querySelector('main')?.scrollTo({ top: 0 });
+        try {
+            const full: any = await fetchEmailById(m.id);
+            if (full) setOpen(o => (o && o.id === m.id ? { ...o, bodyHtml: full.bodyHtml, text: full.bodyText || o.text } : o));
+        } catch {
+            // The list already has the text.
+        }
+    };
+
+    const reply = (m: Message) => {
+        const quoted = (m.text || m.snippet || '').split('\n').map(line => `> ${line}`).join('\n');
+        setDraft({
+            to: m.isOutbound ? m.toEmail : m.fromEmail,
+            subject: /^re:/i.test(m.subject) ? m.subject : `Re: ${m.subject}`,
+            text: `\n\nOn ${fullDate(m.date)}, ${m.fromEmail} wrote:\n${quoted}`,
+        });
+        const own = m.isOutbound ? m.fromEmail : m.toEmail;
+        if (mailboxes.includes(own)) setFrom(own);
+        go('write');
+    };
+
+    const send = async (e: FormEvent) => {
+        e.preventDefault();
+        if (!from) return;
+        setSending(true);
+        setNotice(null);
+        try {
+            const body = new FormData();
+            body.append('fromAccount', from);
+            body.append('to', draft.to);
+            body.append('subject', draft.subject);
+            body.append('text', draft.text);
+            files.forEach(f => body.append('attachments', f));
+            const res = await fetch('/api/email/send', { method: 'POST', body });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                setNotice({ ok: false, text: data.message || `Could not send (error ${res.status}).` });
+                return;
+            }
+            setNotice({ ok: true, text: data.warning ? `Sent to ${draft.to}, but it could not be saved under Sent.` : `Sent to ${draft.to}.` });
+            setDraft({ to: '', subject: '', text: '' });
+            setFiles([]);
+            go('sent');
+            void load(account ?? '');
+        } catch {
+            setNotice({ ok: false, text: 'Could not reach fonzkart.in. Check your internet connection.' });
+        } finally {
+            setSending(false);
+        }
+    };
+
+    const addMailbox = async (e: FormEvent) => {
+        e.preventDefault();
+        setAdding(true);
+        setNotice(null);
+        try {
+            const res = await fetch('/api/email/account', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: newName.trim(), password: newPassword }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                setNotice({ ok: false, text: data.message || `Could not add the mailbox (error ${res.status}).` });
+                return;
+            }
+            setNotice(data.vpsStatus === 'success'
+                ? { ok: true, text: `${data.email} is ready: it can send and receive mail.` }
+                : data.vpsStatus === 'failed'
+                    ? { ok: false, text: `${data.email} is saved here, but the mail server refused to create it, so mail to it bounces. Check the mail server and add it there.` }
+                    : { ok: false, text: `${data.email} is saved here but not created on the mail server (this website is not linked to it), so mail to it bounces with "address not found" until it is added there.` });
+            setNewName('');
+            setNewPassword('');
+            await loadAccounts();
+            void load(account ?? '');
+        } catch {
+            setNotice({ ok: false, text: 'Could not reach fonzkart.in. Check your internet connection.' });
+        } finally {
+            setAdding(false);
+        }
+    };
+
+    const removeMailbox = async (email: string) => {
+        setConfirming(null);
+        setNotice(null);
+        const res = await deleteEmailAccountAction(email).catch(() => ({ error: 'Could not reach fonzkart.in.' }));
+        if ('success' in res && res.success) {
+            setNotice({ ok: true, text: `${email} is removed, with its stored mail${setup && !setup.mailServerLinked ? ' (only here: the mail server was not changed)' : ''}.` });
+            if (account === email) setAccount('');
+            await loadAccounts();
+            void load(account === email ? '' : account ?? '');
+        } else {
+            setNotice({ ok: false, text: ('error' in res && res.error) || `Could not remove ${email}.` });
+        }
+    };
+
+    const tabs: { id: Tab; label: string; icon: typeof Inbox; count?: number }[] = [
+        { id: 'inbox', label: 'Inbox', icon: Inbox, count: inboxCount },
+        { id: 'sent', label: 'Sent', icon: Send },
+        { id: 'write', label: 'Write', icon: PenLine },
+        ...(isAdmin ? [{ id: 'mailboxes' as Tab, label: 'Mailboxes', icon: MailPlus }] : []),
+    ];
+    const reading = tab === 'inbox' || tab === 'sent';
+
+    return (
+        <div className="space-y-4">
+            <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                <div className="min-w-0">
+                    <h1 className="text-2xl font-black sm:text-3xl">Email</h1>
+                    <p className="text-sm text-muted-foreground">Read and send mail from your Fonzkart mailboxes.</p>
+                </div>
+                {reading && (mailboxes.length > 1 || isAdmin) ? (
+                    <div className="flex w-full gap-2 sm:w-auto">
+                        <select aria-label="Mailbox" className={`${field} min-w-0 sm:w-72`} value={account ?? ''} onChange={e => setAccount(e.target.value)}>
+                            <option value="">All mailboxes</option>
+                            {mailboxes.map(m => <option key={m} value={m}>{m}</option>)}
+                        </select>
+                        <button type="button" className={`${plainBtn} h-11 shrink-0`} onClick={() => void checkNewMail()} disabled={!account || syncing}
+                            title={account ? `Check ${account} for new mail` : 'Choose one mailbox to check it for new mail'}>
+                            <RefreshCw className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} />
+                            <span className="hidden sm:inline">{syncing ? 'Checking…' : 'Check mail'}</span>
+                        </button>
+                    </div>
+                ) : reading && account ? (
+                    <button type="button" className={`${plainBtn} h-11`} onClick={() => void checkNewMail()} disabled={syncing}>
+                        <RefreshCw className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} /> {syncing ? 'Checking…' : 'Check mail'}
                     </button>
-                );
-            })}
-        </nav>
+                ) : null}
+            </header>
 
-        {/* Mobile Nav Bar - Only on small screens */}
-        <div className="md:hidden flex items-center justify-around border-t border-slate-100 dark:border-white/10 p-2 bg-white dark:bg-black sticky bottom-0 z-50">
-             <button onClick={() => { setActiveTab('inbox'); setSelectedEmailId(null); }} className={`p-3 ${activeTab === 'inbox' ? 'text-emerald-600' : 'text-slate-400'}`}><Mail className="w-6 h-6" /></button>
-             <button onClick={() => { setActiveTab('sent'); setSelectedEmailId(null); }} className={`p-3 ${activeTab === 'sent' ? 'text-emerald-600' : 'text-slate-400'}`}><Send className="w-6 h-6" /></button>
-             <button onClick={() => { setActiveTab('compose'); setSelectedEmailId(null); }} className="p-3 bg-emerald-600 text-white rounded-full shadow-lg -mt-8 border-4 border-white dark:border-slate-950"><Plus className="w-6 h-6" /></button>
-             {isIdentityHubVisible && <button onClick={() => { setActiveTab('manage'); setSelectedEmailId(null); }} className={`p-3 ${activeTab === 'manage' ? 'text-emerald-600' : 'text-slate-400'}`}><Settings className="w-6 h-6" /></button>}
-        </div>
-
-        {/* Scoped Selector - Adaptive */}
-        {isScopeVisible && (
-            <div className="hidden md:block p-3 lg:p-4 border-t border-slate-100 dark:border-white/10">
-                <label className="text-[9px] uppercase tracking-widest font-black text-slate-400 mb-2 hidden lg:block px-1">Scope</label>
-                <select 
-                    value={selectedAccount}
-                    onChange={(e) => setSelectedAccount(e.target.value)}
-                    className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg p-2 text-[10px] lg:text-xs font-bold outline-none focus:ring-2 focus:ring-emerald-500/20 text-slate-900 dark:text-white"
-                >
-                    <option value="" className="dark:bg-slate-900">All Nodes</option>
-                    {reachableEmails.map(acc => (
-                        <option key={acc} value={acc} className="dark:bg-slate-900">
-                            {acc.split('@')[0]}
-                        </option>
-                    ))}
-                </select>
-            </div>
-        )}
-
-        {/* Diagnostic Panel - Adaptive */}
-        <div className="hidden md:block p-3 lg:p-4">
-            <div className="p-3 rounded-xl bg-slate-900 shadow-xl border border-white/5 space-y-1.5">
-                <div className="flex justify-between items-center border-b border-white/10 pb-1 mb-1 hidden lg:flex">
-                    <span className="text-[10px] text-slate-500 font-black uppercase">Engine</span>
-                    <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse"></div>
+            {setup?.sendingOff ? (
+                <div className="flex items-start gap-2 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
+                    <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+                    <p className="min-w-0 break-words">
+                        <b>Sending is off on this server.</b> Mail goes to {setup.server}, a closed address used by test copies of the site,
+                        so nothing is sent (sign-in codes and order emails included). Set SMTP_HOST and SMTP_PORT to the mail server in
+                        Coolify and redeploy.
+                    </p>
                 </div>
-                <div className="flex justify-between items-center text-[10px] font-mono">
-                    <span className="text-slate-500 hidden lg:inline">DB:</span>
-                    <span className="text-emerald-400 font-bold ml-auto">{debugData.dbCount}</span>
+            ) : null}
+
+            {notice ? (
+                <div role="status" className={`flex items-start gap-2 rounded-xl border px-4 py-3 text-sm ${notice.ok
+                    ? 'border-primary/30 bg-primary/10 text-primary'
+                    : 'border-red-300 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300'}`}>
+                    {notice.ok ? <CircleCheck className="mt-0.5 h-4 w-4 shrink-0" /> : <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />}
+                    <p className="min-w-0 flex-1 break-words">{notice.text}</p>
+                    <button type="button" aria-label="Dismiss" className="shrink-0 opacity-70 hover:opacity-100" onClick={() => setNotice(null)}><X className="h-4 w-4" /></button>
                 </div>
-                <div className="flex justify-between items-center text-[10px] font-mono">
-                    <span className="text-slate-500 hidden lg:inline">HIT:</span>
-                    <span className="text-blue-400 font-bold ml-auto">{emails.length}</span>
-                </div>
-            </div>
-        </div>
-      </div>
+            ) : null}
 
-      {/* MAIN CONTENT AREA */}
-      <div className="flex-1 flex flex-col h-full bg-white dark:bg-slate-950 relative">
-        <header className="h-16 border-b border-slate-100 dark:border-white/10 flex items-center justify-between px-4 lg:px-6 shrink-0 bg-white/80 dark:bg-slate-950/80 backdrop-blur-md z-30">
-            <div className="flex items-center gap-2 lg:gap-4 flex-1">
-                {selectedEmailId ? (
-                    <button onClick={() => setSelectedEmailId(null)} className="md:hidden p-2 -ml-2 text-slate-500"><ChevronLeft className="w-5 h-5" /></button>
-                ) : (
-                    isScopeVisible && (
-                        <div className="md:hidden flex items-center bg-slate-100 dark:bg-white/5 rounded-xl px-2.5 py-1.5 border border-transparent focus-within:border-emerald-500/50 transition-all">
-                            <User className="w-3.5 h-3.5 text-emerald-500 mr-2" />
-                            <select 
-                                value={selectedAccount}
-                                onChange={(e) => setSelectedAccount(e.target.value)}
-                                className="bg-transparent border-none outline-none text-[10px] font-black uppercase tracking-tight text-slate-900 dark:text-white appearance-none pr-4 min-w-[70px]"
-                                style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' fill=\'none\' viewBox=\'0 0 24 24\' stroke=\'%2310b981\'%3E%3Cpath stroke-linecap=\'round\' stroke-linejoin=\'round\' stroke-width=\'4\' d=\'M19 9l-7 7-7-7\'%3E%3C/path%3E%3C/svg%3E")', backgroundRepeat: 'no-repeat', backgroundPosition: 'right center', backgroundSize: '8px' }}
-                            >
-                                <option value="" className="dark:bg-slate-900">ALL NODES</option>
-                                {reachableEmails.map(acc => (
-                                    <option key={acc} value={acc} className="dark:bg-slate-900">
-                                        {acc.split('@')[0].toUpperCase()}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                    )
-                )}
-                <div className="relative flex-1 max-w-lg">
-                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                    <input 
-                        type="text"
-                        placeholder="Search fonzmail..."
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full bg-slate-100/50 dark:bg-white/5 border-none rounded-2xl py-2.5 pl-11 pr-4 text-sm outline-none focus:ring-2 focus:ring-emerald-500/10 placeholder:text-slate-400 dark:text-white font-medium transition-all"
-                    />
-                </div>
-            </div>
+            {/* Phones: an even bar with the icon over the label, so all tabs fit beside the admin menu; wider: a row of pills. */}
+            <nav aria-label="Email" className={`grid gap-1 rounded-2xl border bg-card p-1 sm:inline-flex ${isAdmin ? 'grid-cols-4' : 'grid-cols-3'}`}>
+                {tabs.map(t => {
+                    const Icon = t.icon;
+                    const active = tab === t.id;
+                    return (
+                        <button key={t.id} type="button" aria-current={active ? 'page' : undefined} onClick={() => go(t.id)}
+                            className={`relative flex h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[11px] font-bold transition sm:h-10 sm:flex-row sm:gap-2 sm:px-4 sm:text-sm ${active ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'}`}>
+                            <Icon className="h-4 w-4 shrink-0" />
+                            <span className="max-w-full truncate">{t.label}</span>
+                            {t.count ? (
+                                <span className={`absolute right-1 top-1 rounded-full px-1.5 text-[10px] leading-4 sm:static sm:text-xs ${active ? 'bg-primary-foreground/20' : 'bg-muted'}`}>{t.count}</span>
+                            ) : null}
+                        </button>
+                    );
+                })}
+            </nav>
 
-            <div className="flex items-center gap-2 lg:gap-4 ml-4">
-                <button onClick={handleManualSync} disabled={isSyncing} className="hidden md:flex p-2.5 hover:bg-slate-100 dark:hover:bg-white/5 rounded-full text-slate-500 transition-all">
-                    <RefreshCw className={`w-5 h-5 ${isSyncing ? 'animate-spin' : ''}`} />
-                </button>
-
-                {/* Mobile Diagnostic Status */}
-                <div className="md:hidden flex items-center bg-slate-900 rounded-full px-2 py-0.5 border border-white/5 shadow-lg">
-                    <div className="flex gap-2 text-[8px] font-mono font-bold leading-none">
-                        <span className="text-emerald-400 flex items-center gap-0.5"><div className="w-1 h-1 bg-emerald-500 rounded-full"></div> {debugData.dbCount}</span>
-                        <span className="text-blue-400">/ {emails.length}</span>
-                    </div>
-                </div>
-
-                <div className="w-9 h-9 rounded-full bg-gradient-to-br from-emerald-100 to-teal-50 dark:from-emerald-500/20 dark:to-teal-500/10 flex items-center justify-center text-emerald-700 dark:text-emerald-400 font-bold text-sm border border-emerald-200/50 dark:border-emerald-500/20">
-                    {initialUserEmail.charAt(0).toUpperCase()}
-                </div>
-            </div>
-        </header>
-
-        <div className="flex-1 flex flex-row overflow-hidden relative">
-            
-            {/* EMAIL LIST - Responsive Width (Hides if Identity Hub or Full Compose is active) */}
-            {(activeTab === 'inbox' || activeTab === 'sent') && (
-            <div className={`transition-all duration-300 flex-1 overflow-y-auto bg-white dark:bg-slate-950 ${selectedEmailId ? 'max-w-0 md:max-w-xs lg:max-w-sm xl:max-w-md border-r border-slate-50 dark:border-white/5 hidden md:block' : 'w-full'}`}>
-                {isLoading ? (
-                    <div className="flex flex-col items-center justify-center py-20"><Loader2 className="w-10 h-10 text-emerald-500 animate-spin" /></div>
-                ) : emails.filter(e => activeTab === 'sent' ? e.isOutbound : !e.isOutbound).length === 0 ? (
-                    <div className="flex flex-col items-center justify-center h-full text-center px-6">
-                        <div className="w-16 h-16 bg-slate-50 dark:bg-white/5 rounded-full flex items-center justify-center mb-4"><Mail className="w-8 h-8 text-slate-200 dark:text-slate-700" /></div>
-                        <h3 className="font-bold text-slate-800 dark:text-slate-200">No emails here</h3>
-                        <p className="text-slate-400 text-sm mt-1 max-w-[200px]">Everything is up to date.</p>
-                    </div>
-                ) : (
-                    <div className="divide-y divide-slate-100/50 dark:divide-white/5">
-                        {emails.filter(e => activeTab === 'sent' ? e.isOutbound : !e.isOutbound).map((email, i) => (
-                            <motion.div 
-                                initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-                                key={email.id}
-                                onClick={() => viewEmailDetail(email.id)}
-                                className={`cursor-pointer px-4 lg:px-6 py-5 flex flex-col gap-1.5 transition-all ${selectedEmailId === email.id ? 'bg-emerald-50/70 dark:bg-emerald-500/10 border-l-4 border-emerald-500' : 'hover:bg-slate-50 dark:hover:bg-white/5 border-l-4 border-transparent'}`}
-                            >
-                                <div className="flex justify-between items-start text-[11px] lg:text-xs">
-                                    <span className="font-bold text-slate-900 dark:text-slate-100 truncate pr-4">{email.isOutbound ? `To: ${email.toEmail}` : email.fromEmail}</span>
-                                    <span className="text-slate-400 font-semibold whitespace-nowrap">{new Date(email.date).toLocaleDateString([], { month: 'short', day: 'numeric' })}</span>
-                                </div>
-                                <h4 className={`text-xs font-bold truncate ${selectedEmailId === email.id ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-700 dark:text-slate-300'}`}>{email.subject}</h4>
-                                <p className="text-[11px] text-slate-400 line-clamp-1 font-medium">{email.snippet || (email.text && email.text.substring(0, 80)) || 'No content'}</p>
-                            </motion.div>
-                        ))}
-                    </div>
-                )}
-            </div>
-            )}
-
-            {/* EMAIL DETAIL - Responsive Viewport */}
-            <AnimatePresence>
-                {(selectedEmailId && fullEmail) && (
-                    <motion.div initial={{ x: 30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 30, opacity: 0 }}
-                        className="flex-1 bg-white dark:bg-slate-950 flex flex-col z-40 absolute inset-0 md:relative overflow-hidden"
-                    >
-                        <div className="h-14 border-b border-slate-100 dark:border-white/10 flex items-center justify-between px-4 lg:px-6 shrink-0 bg-white dark:bg-slate-950">
-                            <button onClick={() => setSelectedEmailId(null)} className="p-2 -ml-2 text-slate-500 hover:bg-slate-50 dark:hover:bg-white/5 rounded-full transition-all"><ChevronLeft className="w-5 h-5" /></button>
-                            <div className="flex items-center gap-2">
-                                <button onClick={() => setSelectedEmailId(null)} className="p-2 text-slate-300 dark:text-slate-600 hover:text-slate-600 dark:hover:text-slate-300 transition-all"><X className="w-5 h-5" /></button>
+            {reading ? (
+                <div className="grid gap-4 lg:h-[max(30rem,calc(100dvh-20rem))] lg:grid-cols-[minmax(18rem,24rem)_1fr]">
+                    <section className={`${card} min-h-0 flex-col overflow-hidden ${open ? 'hidden lg:flex' : 'flex'}`}>
+                        <div className="border-b p-3">
+                            <div className="relative">
+                                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                                <input type="search" aria-label={`Search ${tab}`} placeholder={tab === 'sent' ? 'Search sent mail' : 'Search the inbox'}
+                                    className={`${field} pl-9`} value={query} onChange={e => setQuery(e.target.value)} />
                             </div>
                         </div>
-                        <div className="flex-1 overflow-y-auto p-5 lg:p-12 xl:p-16 max-w-5xl mx-auto w-full">
-                            <h1 className="text-2xl lg:text-4xl font-black text-slate-900 dark:text-white mb-8 leading-[1.1] tracking-tight">{fullEmail.subject}</h1>
-                            <div className="flex items-center gap-4 mb-10 pb-8 border-b border-slate-100 dark:border-white/5">
-                                <div className="w-12 h-12 rounded-2xl bg-emerald-600/5 flex items-center justify-center text-emerald-600 dark:text-emerald-400 font-black text-xl border border-emerald-100 dark:border-emerald-500/20">{(fullEmail.fromEmail || '?').charAt(0).toUpperCase()}</div>
-                                <div className="flex-1 min-w-0">
-                                    <div className="flex flex-col lg:flex-row lg:items-center gap-1 lg:gap-3">
-                                        <span className="font-bold text-slate-900 dark:text-slate-100 truncate text-sm lg:text-base">{fullEmail.fromEmail || fullEmail.from}</span>
-                                        <span className="text-[9px] text-emerald-600 dark:text-emerald-400 font-black uppercase tracking-widest bg-emerald-50 dark:bg-emerald-500/10 px-2 py-0.5 rounded-full w-fit border border-emerald-100/50 dark:border-emerald-500/20">Verified Sender</span>
-                                    </div>
-                                    <p className="text-[11px] lg:text-xs text-slate-400 mt-1 font-semibold truncate">To: {fullEmail.toEmail || fullEmail.to}</p>
+                        <div className="min-h-0 flex-1 overflow-y-auto">
+                            {loading ? (
+                                <div className="flex justify-center py-16"><LoaderCircle className="h-7 w-7 animate-spin text-primary" /></div>
+                            ) : shown.length === 0 ? (
+                                <div className="flex flex-col items-center gap-2 px-6 py-16 text-center">
+                                    <Mail className="h-8 w-8 text-muted-foreground/50" />
+                                    <p className="font-bold">{query ? 'Nothing matches' : tab === 'sent' ? 'Nothing sent yet' : 'No mail here yet'}</p>
+                                    {!query && tab === 'inbox' && account ? <p className="max-w-xs text-sm text-muted-foreground">Use “Check mail” to fetch new mail for {account}.</p> : null}
                                 </div>
-                                <div className="hidden sm:block text-right shrink-0">
-                                    <span className="text-[10px] text-slate-400 font-black uppercase mb-1 block">Sent on</span>
-                                    <span className="text-xs text-slate-600 dark:text-slate-400 font-bold">{new Date(fullEmail.receivedAt || fullEmail.date).toLocaleString()}</span>
-                                </div>
-                            </div>
-                            <div className="text-slate-700 dark:text-slate-300 text-sm lg:text-lg leading-relaxed lg:leading-[1.8] font-medium break-words">
-                                {/* Email HTML comes from anyone who can send mail: it is shown in a sandboxed frame (no scripts, no forms,
-                                    not this site's origin), so it can never act as the signed-in admin. Links open in a new tab. */}
-                                {fullEmail.bodyHtml ? <iframe title="Email content" sandbox="allow-popups allow-popups-to-escape-sandbox" referrerPolicy="no-referrer" srcDoc={`<base target="_blank">${fullEmail.bodyHtml}`} className="email-content-wrapper w-full h-[60vh] bg-white rounded-3xl border-0" /> :<p className="whitespace-pre-wrap">{fullEmail.bodyText || fullEmail.text}</p>}
-                            </div>
-                        </div>
-                    </motion.div>
-                )}
-            </AnimatePresence>
-
-            {/* COMPOSE VIEW */}
-            {!selectedEmailId && activeTab === 'compose' && (
-                <div className="flex-1 flex flex-col items-center bg-[#f8fafc] dark:bg-slate-950 overflow-y-auto p-4 lg:p-12">
-                    <div className="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-100/50 dark:border-white/5 transition-all flex flex-col h-fit">
-                        <header className="px-6 lg:px-8 py-5 border-b border-slate-50 dark:border-white/5 flex items-center justify-between">
-                            <h2 className="font-black text-slate-900 dark:text-white text-lg tracking-tight">New Message</h2>
-                            <button onClick={() => setActiveTab('inbox')} className="text-slate-300 dark:text-slate-600 hover:text-slate-600 dark:hover:text-slate-300 p-2"><X className="w-5 h-5" /></button>
-                        </header>
-                        <form onSubmit={handleSendEmail} className="p-6 lg:p-10 space-y-5 lg:space-y-8">
-                            {isScopeVisible && (
-                                <div className="space-y-2">
-                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest pl-1">From Account</label>
-                                    <select value={selectedAccount} onChange={(e) => setSelectedAccount(e.target.value)} className="w-full p-3.5 lg:p-4 bg-slate-50 dark:bg-white/5 text-slate-900 dark:text-white border-none rounded-2xl focus:ring-4 focus:ring-emerald-500/5 font-bold text-sm transition-all appearance-none cursor-pointer">
-                                        <option value="" className="dark:bg-slate-900">Default (System)</option>
-                                        {reachableEmails.map(email => <option key={email} value={email} className="dark:bg-slate-900">{email}</option>)}
-                                    </select>
-                                </div>
+                            ) : (
+                                <ul className="divide-y">
+                                    {shown.map(m => {
+                                        const selected = open?.id === m.id;
+                                        return (
+                                            <li key={m.id}>
+                                                <button type="button" onClick={() => void openMessage(m)}
+                                                    className={`block w-full border-l-4 px-4 py-3 text-left transition ${selected ? 'border-primary bg-primary/5' : 'border-transparent hover:bg-muted/60'}`}>
+                                                    <span className="flex items-baseline justify-between gap-3">
+                                                        <span className="truncate text-sm font-bold">{m.isOutbound ? `To ${m.toEmail}` : m.fromEmail}</span>
+                                                        <span className="shrink-0 text-xs text-muted-foreground">{shortDate(m.date)}</span>
+                                                    </span>
+                                                    <span className="block truncate text-sm font-semibold">{m.subject}</span>
+                                                    <span className="line-clamp-1 text-xs text-muted-foreground">{m.snippet || m.text?.slice(0, 140) || 'No text'}</span>
+                                                    {!account && mailboxes.length > 1 && !m.isOutbound
+                                                        ? <span className="mt-1 block truncate text-[11px] font-semibold text-primary">to {m.toEmail}</span> : null}
+                                                </button>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
                             )}
-                            <div className="space-y-2"><label className="text-[10px] font-black text-slate-400 uppercase tracking-widest pl-1">Recipient</label><input type="email" required value={composeTo} onChange={(e) => setComposeTo(e.target.value)} className="w-full p-3.5 lg:p-4 bg-slate-50 dark:bg-white/5 text-slate-900 dark:text-white border-none rounded-2xl focus:ring-4 focus:ring-emerald-500/5 font-bold text-sm transition-all shadow-inner" placeholder="user@domain.com" /></div>
-                            <div className="space-y-2"><label className="text-[10px] font-black text-slate-400 uppercase tracking-widest pl-1">Topic</label><input type="text" required value={composeSubject} onChange={(e) => setComposeSubject(e.target.value)} className="w-full p-3.5 lg:p-4 bg-slate-50 dark:bg-white/5 text-slate-900 dark:text-white border-none rounded-2xl focus:ring-4 focus:ring-emerald-500/5 font-bold text-sm transition-all" placeholder="Subject line" /></div>
-                            <div className="space-y-2"><label className="text-[10px] font-black text-slate-400 uppercase tracking-widest pl-1">Message</label><textarea required rows={8} value={composeBody} onChange={(e) => setComposeBody(e.target.value)} className="w-full p-3.5 lg:p-4 bg-slate-50 dark:bg-white/5 text-slate-900 dark:text-white border-none rounded-2xl focus:ring-4 focus:ring-emerald-500/5 font-medium text-sm lg:text-base resize-none transition-all shadow-inner"></textarea></div>
-                            <button type="submit" disabled={isSending} className="w-full bg-slate-900 dark:bg-emerald-600 hover:bg-black dark:hover:bg-emerald-500 text-white p-4.5 lg:p-5 rounded-2xl font-black flex items-center justify-center gap-3 shadow-xl active:scale-[0.98] transition-all group">
-                                {isSending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />} {isSending ? 'SENDING...' : 'DISPATCH EMAIL'}
-                            </button>
-                        </form>
-                    </div>
-                </div>
-            )}
-
-            {/* IDENTITY HUB - Clean Full-Width Redesign */}
-            {!selectedEmailId && activeTab === 'manage' && isIdentityHubVisible && (
-                <div className="flex-1 overflow-y-auto p-6 lg:p-12 xl:p-20 bg-slate-50 dark:bg-slate-950">
-                    <div className="max-w-7xl mx-auto space-y-12 lg:space-y-20 pb-24 lg:pb-10">
-                        <header className="space-y-4">
-                            <div className="flex items-center gap-3 text-emerald-600 dark:text-emerald-400 mb-2">
-                                <div className="p-2 bg-emerald-500/10 rounded-xl">
-                                    <Settings className="w-6 h-6 lg:w-8 lg:h-8" />
-                                </div>
-                                <span className="text-xs font-black uppercase tracking-[0.3em]">Module Identity</span>
-                            </div>
-                            <h2 className="text-4xl lg:text-7xl font-black text-slate-900 dark:text-white tracking-tighter leading-none">Identity Hub</h2>
-                            <p className="text-slate-400 dark:text-slate-500 text-base lg:text-2xl font-medium max-w-3xl leading-relaxed">Provision and manage secure communication endpoints for your zonal infrastructure. Decentralized control for global nodes.</p>
-                        </header>
-
-                        <div className="grid lg:grid-cols-12 gap-10 xl:gap-16">
-                            {/* Provision Form */}
-                            <section className="lg:col-span-5 bg-white dark:bg-slate-900 p-8 lg:p-12 rounded-[3rem] border border-slate-100 dark:border-white/5 shadow-2xl shadow-slate-200/50 dark:shadow-none h-fit">
-                                <div className="flex items-center gap-4 mb-10">
-                                    <div className="w-12 h-12 bg-emerald-500 rounded-2xl flex items-center justify-center text-slate-900 shadow-lg shadow-emerald-500/20"><Plus className="w-6 h-6" /></div>
-                                    <h3 className="font-black text-slate-900 dark:text-white text-2xl tracking-tight">New Account</h3>
-                                </div>
-                                <form onSubmit={(e) => e.preventDefault()} className="space-y-8">
-                                    <div className="space-y-3">
-                                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest pl-1">Alias</label>
-                                        <div className="flex items-center group transition-all">
-                                            <input type="text" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} className="flex-1 p-4 bg-slate-50 dark:bg-white/10 text-slate-900 dark:text-white border-none rounded-l-2xl focus:ring-4 focus:ring-emerald-500/5 font-bold text-sm transition-all" placeholder="partner_name" />
-                                            <span className="inline-flex items-center px-5 h-[52px] bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-slate-400 rounded-r-2xl font-black text-xs border-l border-slate-200 dark:border-white/10">@fonzkart.in</span>
-                                        </div>
-                                    </div>
-                                    <div className="space-y-3">
-                                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest pl-1">Keyphrase</label>
-                                        <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="w-full p-4 bg-slate-50 dark:bg-white/10 text-slate-900 dark:text-white border-none rounded-2xl focus:ring-4 focus:ring-emerald-500/5 font-bold text-sm" placeholder="Secure Password" />
-                                    </div>
-                                    <button type="button" onClick={handleCreateAccount} disabled={isCreating} className="w-full bg-slate-950 dark:bg-emerald-600 hover:bg-slate-900 border border-white/10 dark:hover:bg-emerald-500 text-white p-5 rounded-2xl font-black shadow-2xl transition-all active:scale-[0.97] uppercase tracking-widest text-xs">
-                                        {isCreating ? 'Provisioning...' : 'Deploy Mailbox'}
-                                    </button>
-                                </form>
-                            </section>
-
-                            {/* Live Accounts List */}
-                            <section className="lg:col-span-7 space-y-8">
-                                <div className="flex items-center justify-between mb-2">
-                                    <div className="flex items-center gap-4">
-                                        <div className="w-12 h-12 bg-blue-500/10 dark:bg-emerald-500/10 text-blue-500 dark:text-emerald-400 rounded-2xl flex items-center justify-center"><CheckCircle2 className="w-6 h-6" /></div>
-                                        <h3 className="font-black text-slate-800 dark:text-white text-2xl tracking-tight">Active Mailboxes</h3>
-                                    </div>
-                                    <div className="flex flex-col items-end">
-                                        <span className="text-[10px] font-black bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 px-4 py-1.5 rounded-full border border-emerald-500/20 uppercase tracking-widest leading-none">{reachableEmails.length} Total Nodes</span>
-                                    </div>
-                                </div>
-                                <div className="grid sm:grid-cols-1 md:grid-cols-2 gap-5">
-                                    {reachableEmails.map((accEmail) => (
-                                        <div key={accEmail} className="bg-white dark:bg-slate-900 p-6 rounded-[2.5rem] border border-slate-100 dark:border-white/5 flex items-center justify-between group hover:shadow-[0_20px_40px_-15px_rgba(0,0,0,0.1)] hover:border-emerald-500/50 transition-all duration-500">
-                                            <div className="flex items-center gap-5 min-w-0">
-                                                <div className="w-14 h-14 rounded-3xl bg-slate-50 dark:bg-white/5 flex items-center justify-center text-slate-400 group-hover:bg-emerald-500/10 group-hover:text-emerald-500 transition-all shrink-0"><User className="w-7 h-7" /></div>
-                                                <div className="min-w-0">
-                                                    <p className="font-black text-slate-800 dark:text-slate-100 text-base truncate pr-2 tracking-tight">{accEmail}</p>
-                                                    <div className="flex items-center gap-2 mt-2">
-                                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                                                        <p className="text-[9px] text-emerald-500 font-black uppercase tracking-[.15em]">Live & Routing</p>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <button 
-                                                onClick={() => handleDeleteEmailAccount(accEmail)}
-                                                className="p-3 text-red-500 hover:text-red-400 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 rounded-2xl transition-all shrink-0 ml-4 group/delete"
-                                                title="Delete Account"
-                                            >
-                                                <Trash2 className="w-5 h-5 transition-transform group-hover/delete:scale-110" />
-                                            </button>
-                                        </div>
-                                    ))}
-                                </div>
-                            </section>
                         </div>
-                    </div>
+                    </section>
+
+                    <section className={`${card} min-h-0 flex-col overflow-hidden ${open ? 'flex' : 'hidden lg:flex'}`}>
+                        {open ? (
+                            <>
+                                <div className="flex items-center gap-2 border-b p-3">
+                                    <button type="button" className={`${plainBtn} lg:hidden`} onClick={() => setOpen(null)}><ArrowLeft className="h-4 w-4" /> Back</button>
+                                    <div className="ml-auto flex gap-2">
+                                        <button type="button" className={plainBtn} onClick={() => reply(open)}><Reply className="h-4 w-4" /> Reply</button>
+                                        <button type="button" aria-label="Close" onClick={() => setOpen(null)}
+                                            className="hidden h-10 items-center justify-center rounded-xl border bg-card px-3 transition hover:bg-muted lg:inline-flex"><X className="h-4 w-4" /></button>
+                                    </div>
+                                </div>
+                                <article className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
+                                    <h2 className="break-words text-xl font-black leading-tight sm:text-2xl">{open.subject}</h2>
+                                    <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+                                        <dt className="text-muted-foreground">From</dt><dd className="min-w-0 break-all font-semibold">{open.fromEmail}</dd>
+                                        <dt className="text-muted-foreground">To</dt><dd className="min-w-0 break-all">{open.toEmail}</dd>
+                                        <dt className="text-muted-foreground">Date</dt><dd>{fullDate(open.date)}</dd>
+                                    </dl>
+                                    <div className="mt-5 border-t pt-5">
+                                        {/* Email HTML comes from anyone who can send mail: it is shown in a sandboxed frame (no scripts, no forms,
+                                            not this site's origin), so it can never act as the signed-in admin. Links open in a new tab. */}
+                                        {open.bodyHtml
+                                            ? <iframe title="Email content" sandbox="allow-popups allow-popups-to-escape-sandbox" referrerPolicy="no-referrer"
+                                                srcDoc={`<base target="_blank">${open.bodyHtml}`} className="h-[65vh] w-full rounded-xl border-0 bg-white" />
+                                            : <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{open.text || 'No text'}</p>}
+                                    </div>
+                                </article>
+                            </>
+                        ) : (
+                            <div className="m-auto flex flex-col items-center gap-2 p-8 text-center text-sm text-muted-foreground">
+                                <Mail className="h-8 w-8 opacity-50" />
+                                Choose a message to read it.
+                            </div>
+                        )}
+                    </section>
                 </div>
-            )}
+            ) : null}
+
+            {tab === 'write' ? (
+                <form onSubmit={e => void send(e)} className={`${card} mx-auto max-w-2xl space-y-4 p-4 sm:p-6`}>
+                    <h2 className="text-lg font-black">New message</h2>
+                    {!mailboxes.length ? (
+                        <p className="text-sm text-muted-foreground">
+                            You don’t have a Fonzkart mailbox yet, so you can’t send from here. {isAdmin ? 'Add one under Mailboxes.' : 'Ask an administrator to add one for you.'}
+                        </p>
+                    ) : (
+                        <>
+                            <div>
+                                <label className={label} htmlFor="mail-from">From</label>
+                                <select id="mail-from" className={field} value={from} onChange={e => setFrom(e.target.value)}>
+                                    {mailboxes.map(m => <option key={m} value={m}>{m}</option>)}
+                                </select>
+                            </div>
+                            <div>
+                                <label className={label} htmlFor="mail-to">To</label>
+                                <input id="mail-to" type="email" multiple required inputMode="email" autoComplete="email" placeholder="name@example.com"
+                                    className={field} value={draft.to} onChange={e => setDraft({ ...draft, to: e.target.value })} />
+                                <p className="mt-1 text-xs text-muted-foreground">For several people, separate the addresses with commas.</p>
+                            </div>
+                            <div>
+                                <label className={label} htmlFor="mail-subject">Subject</label>
+                                <input id="mail-subject" required className={field} value={draft.subject} onChange={e => setDraft({ ...draft, subject: e.target.value })} />
+                            </div>
+                            <div>
+                                <label className={label} htmlFor="mail-text">Message</label>
+                                <textarea id="mail-text" required rows={10} value={draft.text} onChange={e => setDraft({ ...draft, text: e.target.value })}
+                                    className="min-h-[12rem] w-full rounded-xl border bg-background p-3 text-sm leading-relaxed outline-none focus:ring-4 focus:ring-primary/10" />
+                            </div>
+                            <div className="space-y-2">
+                                <label className={`${plainBtn} cursor-pointer`}>
+                                    <Paperclip className="h-4 w-4" /> Attach files
+                                    <input type="file" multiple className="sr-only" onChange={e => { setFiles(f => [...f, ...Array.from(e.target.files ?? [])]); e.target.value = ''; }} />
+                                </label>
+                                {files.length ? (
+                                    <ul className="flex flex-wrap gap-2">
+                                        {files.map((f, i) => (
+                                            <li key={`${f.name}-${i}`} className="flex max-w-full items-center gap-1.5 rounded-full border bg-muted/50 py-1 pl-3 pr-1 text-xs font-semibold">
+                                                <span className="truncate">{f.name}</span>
+                                                <button type="button" aria-label={`Remove ${f.name}`} className="rounded-full p-1 hover:bg-muted" onClick={() => setFiles(list => list.filter((_, j) => j !== i))}>
+                                                    <X className="h-3.5 w-3.5" />
+                                                </button>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                ) : null}
+                            </div>
+                            <div className="flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end">
+                                <button type="button" className={`${plainBtn} h-11`} onClick={() => { setDraft({ to: '', subject: '', text: '' }); setFiles([]); go('inbox'); }}>Discard</button>
+                                <button type="submit" className={primaryBtn} disabled={sending || !from}>
+                                    {sending ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                                    {sending ? 'Sending…' : 'Send'}
+                                </button>
+                            </div>
+                        </>
+                    )}
+                </form>
+            ) : null}
+
+            {tab === 'mailboxes' && isAdmin ? (
+                <div className="grid gap-4 lg:grid-cols-[minmax(0,26rem)_1fr]">
+                    <form onSubmit={e => void addMailbox(e)} className={`${card} h-fit space-y-4 p-4 sm:p-6`}>
+                        <h2 className="text-lg font-black">Add a mailbox</h2>
+                        <div>
+                            <label className={label} htmlFor="box-name">Address</label>
+                            <div className="flex">
+                                <input id="box-name" required autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="support"
+                                    className={`${field} min-w-0 rounded-r-none`} value={newName} onChange={e => setNewName(e.target.value)} />
+                                <span className="inline-flex h-11 shrink-0 items-center rounded-r-xl border border-l-0 bg-muted px-3 text-sm font-semibold text-muted-foreground">@fonzkart.in</span>
+                            </div>
+                        </div>
+                        <div>
+                            <label className={label} htmlFor="box-password">Password</label>
+                            <input id="box-password" type="password" required minLength={8} autoComplete="new-password"
+                                className={field} value={newPassword} onChange={e => setNewPassword(e.target.value)} />
+                            <p className="mt-1 text-xs text-muted-foreground">At least 8 characters. It signs in to this mailbox here and in mail apps.</p>
+                        </div>
+                        {setup && !setup.mailServerLinked ? (
+                            <p className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+                                This website is not linked to the mail server (MAILSERVER_SSH_HOST is not set), so a mailbox added here is saved but
+                                not created on the mail server. Mail to it bounces with “address not found” until it is added there too.
+                            </p>
+                        ) : null}
+                        <button type="submit" className={`${primaryBtn} w-full`} disabled={adding}>
+                            {adding ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <MailPlus className="h-4 w-4" />}
+                            {adding ? 'Adding…' : 'Add mailbox'}
+                        </button>
+                    </form>
+
+                    <section className={`${card} p-4 sm:p-6`}>
+                        <div className="mb-2 flex items-baseline justify-between gap-3">
+                            <h2 className="text-lg font-black">Mailboxes</h2>
+                            <span className="text-sm text-muted-foreground">{accounts.length}</span>
+                        </div>
+                        {accounts.length === 0 ? <p className="py-6 text-sm text-muted-foreground">No mailboxes yet.</p> : (
+                            <ul className="divide-y">
+                                {accounts.map(a => (
+                                    <li key={a.email} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                                        <div className="min-w-0">
+                                            <p className="break-all font-semibold">{a.email}</p>
+                                            <p className="text-xs text-muted-foreground">Added {fullDate(a.createdAt)}</p>
+                                        </div>
+                                        {confirming === a.email ? (
+                                            <div className="flex shrink-0 items-center gap-2">
+                                                <span className="text-xs font-semibold text-red-700 dark:text-red-300">Delete it and its mail?</span>
+                                                <button type="button" className="h-10 rounded-xl bg-red-600 px-3 text-sm font-bold text-white hover:bg-red-700" onClick={() => void removeMailbox(a.email)}>Delete</button>
+                                                <button type="button" className={plainBtn} onClick={() => setConfirming(null)}>Keep</button>
+                                            </div>
+                                        ) : (
+                                            <button type="button" aria-label={`Delete ${a.email}`} className={`${plainBtn} text-red-600`} onClick={() => setConfirming(a.email)}>
+                                                <Trash2 className="h-4 w-4" />
+                                            </button>
+                                        )}
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </section>
+                </div>
+            ) : null}
         </div>
-      </div>
-    </div>
-  );
-
-  async function handleCreateAccount() {
-    if (!newEmail || !newPassword) return alert('Email and Password are required');
-    setIsCreating(true);
-    try {
-      const res = await fetch('/api/email/account', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: newEmail, password: newPassword }),
-      });
-      if (res.ok) {
-        setNewEmail(''); setNewPassword(''); loadEmails(true);
-      } else {
-        const error = await res.json(); alert('Error: ' + (error.message || error.error));
-      }
-    } catch (e: any) { alert('Error: ' + e.message); } finally { setIsCreating(false); }
-  }
-
-  async function handleDeleteEmailAccount(email: string) {
-      if (!confirm(`Permanently delete ${email}? This will remove all messages and the mailbox on VPS.`)) return;
-      setIsLoading(true);
-      try {
-          const res = await deleteEmailAccountAction(email);
-          if (res.success) {
-              alert('Account removed successfully');
-              await loadEmails(true);
-          } else {
-              alert(res.error || 'Failed to delete');
-          }
-      } catch (e) {
-          alert('Network error during deletion');
-      } finally {
-          setIsLoading(false);
-      }
-  }
-
-  async function handleSendEmail(e: React.FormEvent) {
-    e.preventDefault();
-    setIsSending(true);
-    try {
-      const formData = new FormData();
-      formData.append('fromAccount', selectedAccount || 'support@fonzkart.in');
-      formData.append('to', composeTo);
-      formData.append('subject', composeSubject);
-      formData.append('text', composeBody);
-      const res = await fetch('/api/email/send', { method: 'POST', body: formData });
-      if (res.ok) {
-        setComposeTo(''); setComposeSubject(''); setComposeBody(''); setAttachments([]);
-        setActiveTab('sent'); loadEmails(true);
-      } else {
-        const error = await res.json(); alert('Error: ' + error.message);
-      }
-    } catch (e: any) { alert('Error: ' + e.message); } finally { setIsSending(false); }
-  }
+    );
 }
