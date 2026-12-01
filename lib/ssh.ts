@@ -40,7 +40,7 @@ export async function execSSH(host: string, cmd: string): Promise<string> {
       // A private key (MAILSERVER_SSH_KEY, e.g. the key Coolify uses for this server) when set: servers that accept
       // keys only refuse every password. Otherwise the password, as before.
       ...(sshKey()
-        ? { privateKey: sshKey() }
+        ? { privateKey: sshKey() ?? undefined }
         : { password: process.env.SSH_PASSWORD || process.env.SMTP_PASSWORD || '' }),
     });
   });
