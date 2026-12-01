@@ -28,7 +28,8 @@ export function mailserverCommand(action: 'add' | 'update' | 'del', email: strin
     const address = mailboxAddress(email);
     if (!address) throw new Error('Invalid: Mailbox');
     const container = `$(docker ps -q -f "ancestor=ghcr.io/docker-mailserver/docker-mailserver:latest")`;
-    if (action === 'del') return `docker exec ${container} setup email del ${address}`;
+    // -y: no "delete the stored mail too?" question, which would wait for an answer that never comes over SSH.
+    if (action === 'del') return `docker exec ${container} setup email del -y ${address}`;
     const encoded = Buffer.from(password ?? '', 'utf8').toString('base64');
     return `docker exec ${container} setup email ${action} ${address} "$(printf %s ${encoded} | base64 -d)"`;
 }

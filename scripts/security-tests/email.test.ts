@@ -5,7 +5,7 @@
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { NextRequest } from 'next/server';
-import { GET as accountsGet, POST as accountsPost, DELETE as accountsDelete } from '@/app/api/email/account/route';
+import { GET as accountsGet, POST as accountsPost, PATCH as accountsPatch, DELETE as accountsDelete } from '@/app/api/email/account/route';
 import { GET as inboxGet } from '@/app/api/email/inbox/route';
 import { POST as sendPost } from '@/app/api/email/send/route';
 import { POST as webhookPost } from '@/app/api/webhooks/email/route';
@@ -77,7 +77,7 @@ describe('email system: only the right people, and no shell injection', () => {
     test('administrators manage mailboxes; the mail server is changed only when MAILSERVER_SSH_HOST is set', async () => {
         as('admin');
         commands().length = 0;
-        const created = await accountsPost(json('http://t/api/email/account', 'POST', { email: 'Sales', password: "pa'ss" }));
+        const created = await accountsPost(json('http://t/api/email/account', 'POST', { email: 'Sales', password: "pa'ss-word" }));
         assert.equal(created.status, 200);
         assert.equal((await created.json()).vpsStatus, 'skipped');
         assert.equal(commands().length, 0, 'no SSH without MAILSERVER_SSH_HOST');
@@ -88,7 +88,7 @@ describe('email system: only the right people, and no shell injection', () => {
         assert.equal(removed.status, 200);
         assert.equal(commands().length, 1);
         assert.equal(commands()[0]!.host, 'mail.test.invalid');
-        assert.match(commands()[0]!.cmd, /setup email del sales@fonzkart\.in$/);
+        assert.match(commands()[0]!.cmd, /setup email del -y sales@fonzkart\.in$/);
         assert.equal((await accountsDelete(json('http://t/api/email/account?email=;reboot', 'DELETE'))).status, 400);
         delete process.env.MAILSERVER_SSH_HOST;
 
@@ -97,6 +97,54 @@ describe('email system: only the right people, and no shell injection', () => {
         assert.ok(!JSON.stringify(listed).includes('"password"'), 'passwords are never listed');
         const messageId = (await prisma.emailMessage.findUniqueOrThrow({ where: { messageId: 'm-1' } })).id;
         assert.equal((await attempt(() => hub.fetchEmailById(messageId))).returned?.subject, 'Private');
+    });
+
+    test('a password changes on the mail server first; a mailbox missing there is created; a refusal changes nothing', async () => {
+        const stored = async () => (await prisma.emailAccount.findUniqueOrThrow({ where: { email: 'support@fonzkart.in' } })).password;
+        const patch = (body: unknown) => accountsPatch(json('http://t/api/email/account', 'PATCH', body));
+        const g = globalThis as any;
+        try {
+            as('p1');
+            assert.equal((await patch({ email: 'support', password: 'new-password-1' })).status, 403);
+            as('admin');
+            assert.equal((await patch({ email: 'support', password: 'short' })).status, 400);
+            assert.equal((await patch({ email: 'support', password: 'new-password-1' })).status, 409, 'not linked to the mail server');
+            assert.equal(await stored(), 'x');
+
+            process.env.MAILSERVER_SSH_HOST = 'mail.test.invalid';
+            commands().length = 0;
+            const changed = await patch({ email: 'support', password: 'new-password-1' });
+            assert.equal(changed.status, 200);
+            assert.equal((await changed.json()).created, false);
+            assert.match(commands()[0]!.cmd, /setup email update support@fonzkart\.in "\$\(printf %s [A-Za-z0-9+/=]+ \| base64 -d\)"$/);
+            assert.equal(await stored(), 'new-password-1');
+
+            // Only on this page (added before the link): update is refused, so it is created on the mail server.
+            g.__sshFail = { match: /setup email update/, output: "'support@fonzkart.in' does not exist" };
+            commands().length = 0;
+            const repaired = await patch({ email: 'support', password: 'new-password-2' });
+            assert.equal(repaired.status, 200);
+            assert.equal((await repaired.json()).created, true);
+            assert.deepEqual(commands().map(c => c.cmd.match(/setup email (\w+)/)![1]), ['update', 'add']);
+            assert.equal(await stored(), 'new-password-2');
+
+            // Adding an address already on the page repairs it the same way (no duplicate error).
+            const readded = await accountsPost(json('http://t/api/email/account', 'POST', { email: 'support', password: 'new-password-3' }));
+            assert.equal(readded.status, 200);
+            assert.equal((await readded.json()).vpsStatus, 'success');
+            assert.equal(await stored(), 'new-password-3');
+
+            // The mail server refuses everything: nothing changes here.
+            g.__sshFail = { match: /setup email/, output: 'refused' };
+            assert.equal((await patch({ email: 'support', password: 'new-password-4' })).status, 502);
+            assert.equal((await accountsPost(json('http://t/api/email/account', 'POST', { email: 'newbox', password: 'new-password-4' }))).status, 502);
+            assert.equal(await stored(), 'new-password-3');
+            assert.equal(await prisma.emailAccount.findUnique({ where: { email: 'newbox@fonzkart.in' } }), null);
+        } finally {
+            delete g.__sshFail;
+            delete process.env.MAILSERVER_SSH_HOST;
+            await prisma.emailAccount.update({ where: { email: 'support@fonzkart.in' }, data: { password: 'x' } });
+        }
     });
 });
 

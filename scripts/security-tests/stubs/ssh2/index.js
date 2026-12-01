@@ -1,5 +1,6 @@
 // Test stand-in for ssh2: never opens a connection. Each command a route would run on the mail server is recorded in
-// globalThis.__sshCommands (with the host), so tests can check what would have been executed.
+// globalThis.__sshCommands (with the host), so tests can check what would have been executed. A test can make commands
+// fail like the mail server would: globalThis.__sshFail = { match: /regex/, output: 'what the server prints' }.
 const { EventEmitter } = require('node:events');
 
 class Client extends EventEmitter {
@@ -13,7 +14,12 @@ class Client extends EventEmitter {
     const stream = new EventEmitter();
     stream.stderr = new EventEmitter();
     callback(null, stream);
-    setImmediate(() => stream.emit('close', 0));
+    const fail = globalThis.__sshFail;
+    if (fail && fail.match.test(cmd)) {
+      setImmediate(() => { stream.emit('data', Buffer.from(fail.output || '')); stream.emit('close', 1); });
+    } else {
+      setImmediate(() => stream.emit('close', 0));
+    }
   }
   end() {}
 }

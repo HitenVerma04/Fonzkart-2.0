@@ -11,6 +11,25 @@ function denied(e: unknown) {
   return NextResponse.json({ message: status === 500 ? 'Internal error' : (e as Error).message }, { status });
 }
 
+/**
+ * Makes sure the mailbox is on the mail server with this password: a new password when it is there, created when it
+ * is not (a mailbox added on this page before the website was linked to the mail server). Throws the mail server's
+ * answer when it does neither.
+ */
+async function setOnMailServer(host: string, email: string, password: string): Promise<'created' | 'updated'> {
+  try {
+    await execSSH(host, mailserverCommand('update', email, password));
+    return 'updated';
+  } catch (updateError) {
+    try {
+      await execSSH(host, mailserverCommand('add', email, password));
+      return 'created';
+    } catch {
+      throw updateError;
+    }
+  }
+}
+
 export async function GET() {
   try {
     await requireMailAdmin();
@@ -37,24 +56,25 @@ export async function POST(req: NextRequest) {
     if (!email) {
       return NextResponse.json({ message: 'Invalid: Mailbox must be name@fonzkart.in' }, { status: 400 });
     }
+    if (password.length < 8) {
+      return NextResponse.json({ message: 'The password needs at least 8 characters.' }, { status: 400 });
+    }
 
-    // 1. Create locally in our db
-    await prisma.emailAccount.create({ data: { email, password } });
-
-    // 2. Configure the docker-mailserver account (production mail server only)
+    // 1. The mail server first (production only): created, or, when it is already there (made by hand, or left over),
+    //    given this password, so the mail server and this page agree. Nothing is saved here if the server refuses.
     let vpsStatus = 'skipped';
     const host = mailserverSshHost();
     if (host) {
       try {
-        await execSSH(host, mailserverCommand('add', email, password));
-        vpsStatus = 'success';
+        vpsStatus = (await setOnMailServer(host, email, password)) === 'created' ? 'success' : 'exists';
       } catch (e) {
-        const message = e instanceof Error ? e.message : String(e);
-        // Already on the mail server (made there by hand): it is now on the email page too.
-        vpsStatus = /already exists/i.test(message) ? 'exists' : 'failed';
-        if (vpsStatus === 'failed') console.warn('Mail server account creation failed; the account is saved locally:', message);
+        console.warn('Mail server account creation failed:', e instanceof Error ? e.message : e);
+        return NextResponse.json({ message: `The mail server refused to create ${email}, so nothing was changed.` }, { status: 502 });
       }
     }
+
+    // 2. This page's copy (a mailbox already on the page gets the new password).
+    await prisma.emailAccount.upsert({ where: { email }, create: { email, password }, update: { password } });
 
     return NextResponse.json({ success: true, email, vpsStatus });
   } catch (e) {
@@ -82,14 +102,16 @@ export async function PATCH(req: NextRequest) {
     if (!host) {
       return NextResponse.json({ message: 'This website is not linked to the mail server (MAILSERVER_SSH_HOST), so passwords can only be changed on the mail server.' }, { status: 409 });
     }
+    let result: 'created' | 'updated';
     try {
-      await execSSH(host, mailserverCommand('update', email, password));
+      result = await setOnMailServer(host, email, password);
     } catch (e) {
       console.warn('Mail server password change failed:', e instanceof Error ? e.message : e);
       return NextResponse.json({ message: `The mail server did not change ${email}'s password, so nothing was changed.` }, { status: 502 });
     }
     await prisma.emailAccount.update({ where: { email }, data: { password } });
-    return NextResponse.json({ success: true, email });
+    // created: it was only on this page (added before the website was linked to the mail server) and is now real.
+    return NextResponse.json({ success: true, email, created: result === 'created' });
   } catch (e) {
     return denied(e);
   }

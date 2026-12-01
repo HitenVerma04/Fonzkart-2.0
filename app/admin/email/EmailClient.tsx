@@ -230,10 +230,8 @@ export default function EmailClient({ role, userEmail }: { role: string; userEma
             setNotice(data.vpsStatus === 'success'
                 ? { ok: true, text: `${data.email} is ready: it can send and receive mail.` }
                 : data.vpsStatus === 'exists'
-                ? { ok: true, text: `${data.email} was already on the mail server and is now on this page too. The password you typed must be the one it has on the mail server.` }
-                : data.vpsStatus === 'failed'
-                    ? { ok: false, text: `${data.email} is saved here, but the mail server refused to create it, so mail to it bounces. Check the mail server and add it there.` }
-                    : { ok: false, text: `${data.email} is saved here but not created on the mail server (this website is not linked to it), so mail to it bounces with "address not found" until it is added there.` });
+                ? { ok: true, text: `${data.email} was already on the mail server: its password there is now the one you typed, and it works here.` }
+                : { ok: false, text: `${data.email} is saved here but not created on the mail server (this website is not linked to it), so mail to it bounces with "address not found" until it is added there.` });
             setNewName('');
             setNewPassword('');
             await loadAccounts();
@@ -262,9 +260,11 @@ export default function EmailClient({ role, userEmail }: { role: string; userEma
             }
             setNotice({
                 ok: true,
-                text: setup?.systemMailbox === email
-                    ? `${email}'s password is changed. The website sends its own emails from this mailbox: put the new password in SMTP_PASSWORD in Coolify too, or sign-in codes and order emails stop.`
-                    : `${email}'s password is changed. Use the new one in mail apps too.`,
+                text: data.created
+                    ? `${email} was missing on the mail server, so mail to it bounced. It is now created there with this password, and it can send and receive mail.`
+                    : setup?.systemMailbox === email
+                        ? `${email}'s password is changed. The website sends its own emails from this mailbox: put the new password in SMTP_PASSWORD in Coolify too, or sign-in codes and order emails stop.`
+                        : `${email}'s password is changed. Use the new one in mail apps too.`,
             });
             setChanging(null);
             setChangePassword('');
