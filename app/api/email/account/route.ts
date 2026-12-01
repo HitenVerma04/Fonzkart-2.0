@@ -49,8 +49,10 @@ export async function POST(req: NextRequest) {
         await execSSH(host, mailserverCommand('add', email, password));
         vpsStatus = 'success';
       } catch (e) {
-        console.warn('Mail server account creation failed; the account is saved locally:', e instanceof Error ? e.message : e);
-        vpsStatus = 'failed';
+        const message = e instanceof Error ? e.message : String(e);
+        // Already on the mail server (made there by hand): it is now on the email page too.
+        vpsStatus = /already exists/i.test(message) ? 'exists' : 'failed';
+        if (vpsStatus === 'failed') console.warn('Mail server account creation failed; the account is saved locally:', message);
       }
     }
 

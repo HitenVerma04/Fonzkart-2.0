@@ -12,9 +12,11 @@ export async function execSSH(host: string, cmd: string): Promise<string> {
           return reject(err);
         }
         let out = '';
-        stream.on('close', () => {
+        // A command that fails on the server (exit code other than 0) is an error, with what it printed as the message.
+        stream.on('close', (code: number | null) => {
           conn.end();
-          resolve(out);
+          if (code) reject(new Error(out.trim() || `The command failed (exit code ${code}).`));
+          else resolve(out);
         }).on('data', (data: any) => {
           out += data;
         }).stderr.on('data', (data: any) => {

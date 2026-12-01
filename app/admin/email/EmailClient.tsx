@@ -225,6 +225,8 @@ export default function EmailClient({ role, userEmail }: { role: string; userEma
             }
             setNotice(data.vpsStatus === 'success'
                 ? { ok: true, text: `${data.email} is ready: it can send and receive mail.` }
+                : data.vpsStatus === 'exists'
+                ? { ok: true, text: `${data.email} was already on the mail server and is now on this page too. The password you typed must be the one it has on the mail server.` }
                 : data.vpsStatus === 'failed'
                     ? { ok: false, text: `${data.email} is saved here, but the mail server refused to create it, so mail to it bounces. Check the mail server and add it there.` }
                     : { ok: false, text: `${data.email} is saved here but not created on the mail server (this website is not linked to it), so mail to it bounces with "address not found" until it is added there.` });
