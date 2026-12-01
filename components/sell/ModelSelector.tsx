@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, ChevronDown, Search, X } from "lucide-react";
 import Image from "next/image";
 import { Model } from '@/lib/store';
@@ -9,8 +9,13 @@ import { fetchModels } from '@/actions/catalog';
 import { deduplicateModels, resolveModelImage } from '@/lib/catalog2026';
 import { groupSeries } from '@/lib/series';
 
-/** localStorage: whether the phone series panel is open (folded away by the customer: 'closed'). */
-const SERIES_PANEL_KEY = 'fz-series-panel';
+/**
+ * The one soft glow of the folded "Select series" row when the models load, so customers notice it without it shouting
+ * (two shadow layers in every frame so framer-motion can blend them).
+ */
+const SERIES_GLOW_OFF = '0 0 0 0px rgba(16,185,129,0), 0 0 0px 0px rgba(16,185,129,0)';
+const SERIES_GLOW = { boxShadow: [SERIES_GLOW_OFF, '0 0 0 3px rgba(16,185,129,0.22), 0 0 22px 2px rgba(16,185,129,0.28)', SERIES_GLOW_OFF] };
+const SERIES_GLOW_TIMING = { duration: 1.8, delay: 0.8, ease: 'easeInOut' as const, times: [0, 0.45, 1] };
 import SVGLoader from "@/components/ui/SVGLoader";
 
 interface ModelSelectorProps {
@@ -375,14 +380,10 @@ export default function ModelSelector({ brandId, brandName, category, originalCa
         () => (category ?? 'smartphone') === 'smartphone' && models.length >= 6 ? groupSeries(brandName ?? brandId, models) : [],
         [models, brandName, brandId, category],
     );
-    const [seriesOpen, setSeriesOpen] = useState(true);
-    useEffect(() => {
-        try { setSeriesOpen(localStorage.getItem(SERIES_PANEL_KEY) !== 'closed'); } catch { /* private mode: stays open */ }
-    }, []);
-    const toggleSeries = () => setSeriesOpen(open => {
-        try { localStorage.setItem(SERIES_PANEL_KEY, open ? 'closed' : 'open'); } catch { /* not remembered */ }
-        return !open;
-    });
+    // Folded away until the customer opens it (it glows once when the models load).
+    const [seriesOpen, setSeriesOpen] = useState(false);
+    const toggleSeries = () => setSeriesOpen(open => !open);
+    const reduceMotion = useReducedMotion();
 
     // Filter Models
     const filteredModels = useMemo(() => {
@@ -759,22 +760,24 @@ export default function ModelSelector({ brandId, brandName, category, originalCa
                     )}
                 </div>
 
-                {/* Phone series: tiles that fold away (remembered), like the Customer app. */}
+                {/* Phone series: folded away at first (one soft glow shows it is there), tiles of series names only, like
+                    the Customer app. */}
                 {phoneSeries.length > 0 && (
                     <div className="space-y-3">
-                        <button onClick={toggleSeries} aria-expanded={seriesOpen}
-                            className="flex w-full items-center gap-3 rounded-xl py-1 text-left">
+                        <motion.button onClick={toggleSeries} aria-expanded={seriesOpen}
+                            initial={{ boxShadow: SERIES_GLOW_OFF }} animate={reduceMotion ? undefined : SERIES_GLOW} transition={SERIES_GLOW_TIMING}
+                            className="flex w-full items-center gap-3 rounded-2xl border border-border/70 bg-card px-4 py-3 text-left transition-colors hover:border-primary/40">
                             <span className="flex-1">
                                 <span className="block text-lg font-bold">Select series</span>
                                 <span className="block text-sm text-muted-foreground">
                                     {activeSeries
                                         ? `Showing ${phoneSeries.find(s => s.key === activeSeries)?.label ?? ''} series`
-                                        : seriesOpen ? `${phoneSeries.length} series · pick one to narrow the list` : 'Pick a series instead of scrolling'}
+                                        : seriesOpen ? 'Pick one to narrow the list' : 'Tap to pick a series instead of scrolling'}
                                 </span>
                             </span>
                             <span className="text-sm font-bold text-primary">{seriesOpen ? 'Hide' : 'Show'}</span>
                             <ChevronDown className={`h-5 w-5 text-primary transition-transform ${seriesOpen ? 'rotate-180' : ''}`} />
-                        </button>
+                        </motion.button>
                         {!seriesOpen && activeSeries && (
                             <button onClick={() => setActiveSeries(null)}
                                 className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-bold text-primary-foreground">
@@ -792,7 +795,6 @@ export default function ModelSelector({ brandId, brandName, category, originalCa
                                     <button key={s.key} onClick={() => setActiveSeries(s.key === activeSeries ? null : s.key)}
                                         className={`flex min-h-[58px] flex-col items-center justify-center rounded-xl px-2 py-2 text-center text-sm font-semibold transition-all ${activeSeries === s.key ? 'bg-primary text-primary-foreground' : 'bg-muted hover:bg-accent'}`}>
                                         <span className="leading-tight">{s.label}</span>
-                                        <span className={`text-[11px] ${activeSeries === s.key ? 'opacity-80' : 'text-muted-foreground'}`}>{s.modelIds.length}</span>
                                     </button>
                                 ))}
                             </motion.div>

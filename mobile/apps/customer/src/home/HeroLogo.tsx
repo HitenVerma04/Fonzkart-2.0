@@ -1,7 +1,8 @@
-// The home header's brand lockup: the green Fonzkart "F" (mobile/brand/), "Fonzkart" and "Buy • Sell • Repair •
-// Refurbish". Once the launch animation has finished, the F springs in with a little twist and the name slides in after
-// it; then a soft green glow breathes behind the F and it gives a small nod every few seconds. With "reduce motion" on
-// it just shows. `onDark` is for the dark header (and the festive ones): white text instead of the navy wordmark.
+// The home header's brand lockup: the Fonzkart cart full of devices (as in the website's header; mobile/brand/),
+// "Fonzkart" and "Buy • Sell • Repair • Refurbish". Once the launch animation has finished, the mark springs in with a
+// little twist and the name slides in after it; then a soft green glow breathes behind it and it gives a small nod every
+// few seconds. With "reduce motion" on it just shows. `onDark` is for the dark header (and the festive ones): white text
+// instead of the navy wordmark.
 import { useEffect } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import Animated, {
@@ -10,8 +11,18 @@ import Animated, {
 } from 'react-native-reanimated';
 import { launchCovering } from '../launchTargets';
 
-const F_MARK = require('../../../../brand/fonzkart_f_mark.png');
-const F_RATIO = 450 / 675;
+/**
+ * The mark beside the name: 'cart', the cart full of devices as on the website (since Customer app 0.8.4), or 'f', the
+ * green F the header showed before. Change this one word to switch back.
+ */
+const HEADER_MARK: 'cart' | 'f' = 'cart';
+const MARKS = {
+  cart: { source: require('../../../../brand/fonzkart_cart_icon.png'), ratio: 722 / 585, height: 38, pad: 2, twist: 10, nod: 4, gap: 8 },
+  f: { source: require('../../../../brand/fonzkart_f_mark.png'), ratio: 450 / 675, height: 40, pad: 6, twist: 18, nod: 8, gap: 10 },
+};
+const MARK = MARKS[HEADER_MARK];
+const MARK_WIDTH = Math.round(MARK.height * MARK.ratio);
+const { twist: TWIST, nod: NOD } = MARK; // plain numbers for the animation worklets
 const TAGLINE = ['Buy', 'Sell', 'Repair', 'Refurbish'];
 
 export function HeroLogo({ onDark, accent = '#22c55e' }: { onDark: boolean; accent?: string }) {
@@ -42,7 +53,7 @@ export function HeroLogo({ onDark, accent = '#22c55e' }: { onDark: boolean; acce
     opacity: interpolate(enter.value, [0, 0.25], [0, 1], Extrapolation.CLAMP),
     transform: [
       { scale: interpolate(enter.value, [0, 1], [0.4, 1]) },
-      { rotate: `${interpolate(enter.value, [0, 1], [-18, 0]) + nod.value * -8}deg` },
+      { rotate: `${interpolate(enter.value, [0, 1], [-TWIST, 0]) + nod.value * -NOD}deg` },
     ],
   }));
   const glowStyle = useAnimatedStyle(() => ({
@@ -61,7 +72,7 @@ export function HeroLogo({ onDark, accent = '#22c55e' }: { onDark: boolean; acce
       <View style={styles.markBox}>
         <Animated.View style={[styles.glow, glowStyle]} />
         <Animated.View style={[{ transformOrigin: 'center bottom' }, markStyle]}>
-          <Image source={F_MARK} style={styles.mark} resizeMode="contain" />
+          <Image source={MARK.source} style={styles.mark} resizeMode="contain" />
         </Animated.View>
       </View>
       <Animated.View style={[styles.text, textStyle]}>
@@ -76,15 +87,14 @@ export function HeroLogo({ onDark, accent = '#22c55e' }: { onDark: boolean; acce
   );
 }
 
-const MARK_HEIGHT = 40;
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1, minWidth: 0 },
-  markBox: { width: Math.round(MARK_HEIGHT * F_RATIO) + 6, height: MARK_HEIGHT + 4, alignItems: 'center', justifyContent: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: MARK.gap, flexShrink: 1, minWidth: 0 },
+  markBox: { width: MARK_WIDTH + MARK.pad, height: MARK.height + 4, alignItems: 'center', justifyContent: 'center' },
   glow: {
     position: 'absolute', width: 56, height: 56, borderRadius: 28,
     backgroundImage: 'radial-gradient(circle, rgba(34,197,94,0.55) 0%, rgba(34,197,94,0.18) 45%, rgba(34,197,94,0) 70%)',
   },
-  mark: { width: Math.round(MARK_HEIGHT * F_RATIO), height: MARK_HEIGHT },
+  mark: { width: MARK_WIDTH, height: MARK.height },
   text: { flexShrink: 1, minWidth: 0 },
   name: { fontSize: 26, lineHeight: 30, fontWeight: '800', letterSpacing: -0.6 },
   tagline: { fontSize: 12, lineHeight: 15, fontWeight: '600', letterSpacing: 0.1 },

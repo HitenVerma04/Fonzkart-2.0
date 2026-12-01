@@ -312,16 +312,16 @@
           "group": "Sound & vibration"
         },
         {
-          "id": "charging_port",
-          "label": "Charging Port",
-          "icon": "Plug",
-          "group": "Battery & charging"
-        },
-        {
           "id": "battery",
           "label": "Battery",
           "icon": "Battery",
-          "group": "Battery & charging"
+          "group": "Battery"
+        },
+        {
+          "id": "charging_port",
+          "label": "Charging Port",
+          "icon": "Plug",
+          "group": "Charging"
         }
       ]
     },
@@ -392,6 +392,12 @@
               "label": "6 - 11 Months",
               "description": "Bought 6 to 11 months ago",
               "icon": "Clock"
+            },
+            {
+              "id": "no",
+              "label": "No warranty",
+              "description": "Over 11 months old or out of warranty",
+              "icon": "ShieldOff"
             }
           ]
         }
@@ -543,16 +549,16 @@
           "group": "Sound & vibration"
         },
         {
-          "id": "charging_port",
-          "label": "Charging Port",
-          "icon": "Plug",
-          "group": "Battery & charging"
-        },
-        {
           "id": "battery",
           "label": "Battery",
           "icon": "Battery",
-          "group": "Battery & charging"
+          "group": "Battery"
+        },
+        {
+          "id": "charging_port",
+          "label": "Charging Port",
+          "icon": "Plug",
+          "group": "Charging"
         }
       ]
     },
@@ -623,6 +629,12 @@
               "label": "6 - 11 Months",
               "description": "Bought 6 to 11 months ago",
               "icon": "Clock"
+            },
+            {
+              "id": "no",
+              "label": "No warranty",
+              "description": "Over 11 months old or out of warranty",
+              "icon": "ShieldOff"
             }
           ]
         }
@@ -841,6 +853,12 @@
               "label": "6 - 11 Months",
               "description": "Bought 6 to 11 months ago",
               "icon": "Clock"
+            },
+            {
+              "id": "no",
+              "label": "No warranty",
+              "description": "Over 11 months old or out of warranty",
+              "icon": "ShieldOff"
             }
           ]
         }
@@ -1084,6 +1102,12 @@
               "label": "6 - 11 Months",
               "description": "Bought 6 to 11 months ago",
               "icon": "Clock"
+            },
+            {
+              "id": "no",
+              "label": "No warranty",
+              "description": "Over 11 months old or out of warranty",
+              "icon": "ShieldOff"
             }
           ]
         }
@@ -1384,6 +1408,12 @@
               "label": "6 - 11 Months",
               "description": "Bought 6 to 11 months ago",
               "icon": "Clock"
+            },
+            {
+              "id": "no",
+              "label": "No warranty",
+              "description": "Over 11 months old or out of warranty",
+              "icon": "ShieldOff"
             }
           ]
         }

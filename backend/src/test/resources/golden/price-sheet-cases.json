@@ -387,13 +387,13 @@
     },
     "price" : 7680
   }, {
-    "name" : "missing accessories capped",
+    "name" : "missing accessories capped; without the GST bill the age counts as out of warranty",
     "sheet" : "phone",
     "answers" : {
       "accessories" : [ "charger" ],
       "warranty" : "0_3_months"
     },
-    "price" : 48200
+    "price" : 44340
   }, {
     "name" : "bought abroad",
     "sheet" : "phone",

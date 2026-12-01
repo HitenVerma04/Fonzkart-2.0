@@ -3,7 +3,7 @@ import { BackHandler, Platform, ScrollView, Text, View, type ScrollViewInstance 
 import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { usePriceSheet, useQuestionnaire } from '@fonzkart/api';
-import { formatInr, isStepComplete, priceFromSheet, stepQuestionIds, stepsForDevice, withSkippedAnswers, type Answers } from '@fonzkart/core';
+import { formatInr, isStepComplete, priceFromSheet, stepQuestionIds, stepsForDevice, withAnswer, withSkippedAnswers, type Answers } from '@fonzkart/core';
 import { makeStyles } from '@fonzkart/ui';
 import {
   ActionBar, Button, EmptyState, ErrorState, MAX_CONTENT, motion, PAGE_PADDING, ProductImage, deviceKindOf, QuestionStepView, radii,
@@ -92,12 +92,13 @@ export default function Questions() {
   if (questionnaire.isError) return <ErrorState error={questionnaire.error} onRetry={() => questionnaire.refetch()} />;
   if (!step) return <EmptyState icon="auto" message="No questions for this device yet." />;
 
-  const set = (key: string, value: Answers[string]) => setAnswers(prev => ({ ...prev, [key]: value }));
+  // Unticking the GST bill also clears the device age, which counts only with the bill.
+  const set = (key: string, value: Answers[string]) => setAnswers(prev => withAnswer(prev, key, value));
 
   const last = index === steps.length - 1;
   const next = () => {
     if (!last) return goTo(index + 1);
-    saveAnswers(withSkippedAnswers(steps, answers)); // a skipped device age is sent as out of warranty
+    saveAnswers(withSkippedAnswers(steps, answers)); // without the GST bill the device age is sent as out of warranty
     router.push('/quote/offer');
   };
 

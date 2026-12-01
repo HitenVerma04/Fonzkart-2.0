@@ -66,10 +66,17 @@ export function answerApplies(answer: unknown, key: string): boolean {
   return typeof answer === 'string' && answer === key;
 }
 
-/** The answer to a question as the server reads it: a device age left unanswered is "no" (out of warranty). */
+/**
+ * The answer to a question as the server reads it: a device age left unanswered, or given without the original GST
+ * bill ticked under accessories, is "no" (out of warranty).
+ */
 export function answerTo(answers: Record<string, unknown>, question: string): unknown {
   const answer = answers[question];
-  if (question === 'warranty' && (answer === undefined || answer === null || (typeof answer === 'string' && !answer.trim()))) return 'no';
+  if (question === 'warranty') {
+    const blank = answer === undefined || answer === null || (typeof answer === 'string' && !answer.trim());
+    const owned = answers.accessories;
+    if (blank || !(Array.isArray(owned) && owned.includes('bill'))) return 'no';
+  }
   return answer;
 }
 

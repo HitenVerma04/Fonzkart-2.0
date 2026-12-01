@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 import {
   describeAnswers,
   isRequired,
+  isShown,
   isStepComplete,
   questionnaireCategory,
   stepsForDevice,
   toggleOption,
+  withAnswer,
   withSkippedAnswers,
   type Questionnaire,
   type QuestionStep,
@@ -48,6 +50,9 @@ test('iPhones get battery health options instead of "Battery"', () => {
   assert.deepEqual(ids('iPhone 14 Pro'), ['wifi', 'battery_health_low', 'battery_health_high', 'camera']);
   assert.deepEqual(ids('Galaxy S24'), ['wifi', 'battery', 'camera']);
   assert.deepEqual(questionnaire.smartphone![1]!.options!.map(o => o.id), ['wifi', 'battery', 'camera'], 'source untouched');
+  // Under their own heading, apart from the charging port.
+  const health = stepsForDevice(questionnaire, 'smartphone', 'iPhone 14 Pro')[1]!.options!.filter(o => o.id.startsWith('battery_health'));
+  assert.deepEqual(health.map(o => o.group), ['Battery health', 'Battery health']);
 });
 
 test('step completion follows the website rules', () => {
@@ -72,20 +77,41 @@ test('an iPhone must give exactly one battery health', () => {
   assert.deepEqual(toggleOption(['battery_health_high'], 'battery_health_high'), ['battery_health_high']);
 });
 
-test('device age may be skipped and then counts as out of warranty', () => {
+test('the device age must be answered once asked, and counts as out of warranty without the bill', () => {
   const details: QuestionStep = {
     id: 'device_details', title: 'Details', type: 'combined-step',
     sections: [
       { id: 'purchase_location', title: 'Bought where?', type: 'single-select', options: [{ id: 'india', label: 'India' }] },
-      { id: 'warranty', title: 'Device age', type: 'single-select', options: [{ id: '0_3_months', label: '0 - 3 Months' }] },
+      { id: 'warranty', title: 'Device age', type: 'single-select', options: [{ id: '0_3_months', label: '0 - 3 Months' }, { id: 'no', label: 'No warranty' }] },
     ],
   };
+  // Without the bill the question is not asked, so the step is complete without it.
   assert.equal(isStepComplete(details, { purchase_location: 'india' }), true);
-  assert.equal(isRequired('warranty', 'single-select'), false);
+  // With the bill it must be answered: an age or "No warranty".
+  assert.equal(isStepComplete(details, { purchase_location: 'india', accessories: ['bill'] }), false);
+  assert.equal(isStepComplete(details, { purchase_location: 'india', accessories: ['bill'], warranty: 'no' }), true);
+  assert.equal(isRequired('warranty', 'single-select'), true);
   assert.equal(isRequired('purchase_location', 'single-select'), true);
   assert.deepEqual(withSkippedAnswers([details], { purchase_location: 'india' }), { purchase_location: 'india', warranty: 'no' });
-  assert.deepEqual(withSkippedAnswers([details], { warranty: '0_3_months' }), { warranty: '0_3_months' });
+  const withBill = { accessories: ['bill'], warranty: '0_3_months' };
+  assert.deepEqual(withSkippedAnswers([details], withBill), withBill);
   assert.deepEqual(withSkippedAnswers([single], {}), {}, 'only where the question is asked');
+});
+
+test('the device age is asked only with the GST bill, and unticking the bill clears it', () => {
+  assert.equal(isShown('warranty', {}), false);
+  assert.equal(isShown('warranty', { accessories: ['box'] }), false);
+  assert.equal(isShown('warranty', { accessories: ['box', 'bill'] }), true);
+  assert.equal(isShown('purchase_location', {}), true);
+  const answered = withAnswer({ accessories: ['bill'] }, 'warranty', '0_3_months');
+  assert.deepEqual(answered, { accessories: ['bill'], warranty: '0_3_months' });
+  assert.deepEqual(withAnswer(answered, 'accessories', ['box']), { accessories: ['box'] });
+  // An age left behind without the bill (an older draft) is sent as out of warranty.
+  const details: QuestionStep = {
+    id: 'device_details', title: 'Details', type: 'combined-step',
+    sections: [{ id: 'warranty', title: 'Device age', type: 'single-select', options: [{ id: '0_3_months', label: '0 - 3 Months' }] }],
+  };
+  assert.deepEqual(withSkippedAnswers([details], { accessories: ['box'], warranty: '0_3_months' }), { accessories: ['box'], warranty: 'no' });
 });
 
 test('multi-select toggling keeps selection order', () => {
@@ -137,7 +163,7 @@ test('functional problems are shown under headings, from the options or the buil
     'Network & connectivity: wifi,bluetooth',
     'Camera: front_camera',
     'Sound & vibration: speaker',
-    'Battery & charging: battery_health_low',
+    'Battery health: battery_health_low',
     'Miscellaneous: mystery',
   ]);
   // The options' own groups win, and other lists keep no headings unless their options carry one.

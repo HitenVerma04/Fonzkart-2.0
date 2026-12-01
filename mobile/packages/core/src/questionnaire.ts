@@ -101,7 +101,8 @@ export function shownFor(showFor: string | undefined, traits: { apple: boolean; 
 /**
  * The steps shown for a device. Unknown categories get the smartphone steps. Steps, sections and options marked
  * `showFor` appear only on those devices (the iCloud lock on iPhones, the hinge on fold and flip phones). For iPhones
- * the "Battery" issue is split into battery health below / above 85%, as on the website.
+ * the "Battery" issue is split into battery health below / above 85%, as on the website, under its own heading
+ * ("Battery health", apart from the charging port) since one of the two must be chosen.
  */
 export function stepsForDevice(questionnaire: Questionnaire, category: string | undefined, deviceName: string): QuestionStep[] {
   const traits = deviceTraits(deviceName);
@@ -122,8 +123,8 @@ export function stepsForDevice(questionnaire: Questionnaire, category: string | 
     const options = step.options.flatMap(option =>
       option.id === 'battery'
         ? [
-            { id: 'battery_health_low', label: 'Battery Health < 85%', icon: 'Battery', group: option.group },
-            { id: 'battery_health_high', label: 'Battery Health > 85%', icon: 'Battery', group: option.group },
+            { id: 'battery_health_low', label: 'Battery Health < 85%', icon: 'Battery', group: BATTERY_HEALTH },
+            { id: 'battery_health_high', label: 'Battery Health > 85%', icon: 'Battery', group: BATTERY_HEALTH },
           ]
         : [option],
     );
@@ -131,14 +132,40 @@ export function stepsForDevice(questionnaire: Questionnaire, category: string | 
   });
 }
 
+/** The heading of an iPhone's battery health choice. */
+export const BATTERY_HEALTH = 'Battery health';
+
 /**
  * Options of which exactly one must be ticked whenever a list shows them: an iPhone's battery health is either below or
  * above 85%. Ticking one unticks the other, and the list cannot be left until one is ticked.
  */
 export const ONE_OF: string[][] = [['battery_health_low', 'battery_health_high']];
 
-/** Single choices the customer may skip, and the answer a skipped one stands for (device age: out of warranty). */
-export const SKIPPABLE: Record<string, string> = { warranty: 'no' };
+/**
+ * Questions asked only when a list has a certain option ticked: the device age (its warranty) only with the original
+ * GST bill. Without it the question is hidden and counts as `otherwise` ("no": out of warranty), as the server prices
+ * it. When shown it must be answered (it has its own "No warranty" choice), under the one-line `hint`.
+ */
+export const SHOWN_WITH: Record<string, { list: string; option: string; otherwise: string; hint: string }> = {
+  warranty: { list: 'accessories', option: 'bill', otherwise: 'no', hint: 'Warranty counts only with the original GST bill.' },
+};
+
+/** Whether a question is asked with these answers (the device age only once the GST bill is ticked). */
+export function isShown(key: string, answers: Answers): boolean {
+  const need = SHOWN_WITH[key];
+  if (!need) return true;
+  const list = answers[need.list];
+  return Array.isArray(list) && list.includes(need.option);
+}
+
+/** The answers after one changes, without answers to questions that change hid (unticking the bill clears the age). */
+export function withAnswer(answers: Answers, key: string, value: Answers[string]): Answers {
+  const next: Answers = { ...answers, [key]: value };
+  for (const hidden of Object.keys(SHOWN_WITH)) {
+    if (hidden in next && !isShown(hidden, next)) delete next[hidden];
+  }
+  return next;
+}
 
 /** The ONE_OF groups a list of options must answer. */
 export function requiredGroups(options: QuestionOption[] | undefined): string[][] {
@@ -148,7 +175,7 @@ export function requiredGroups(options: QuestionOption[] | undefined): string[][
 
 /** Whether a question (step, section or yes/no) must be answered: marked with an asterisk. */
 export function isRequired(key: string, type: string | undefined, options?: QuestionOption[]): boolean {
-  if (type === 'single-select') return !(key in SKIPPABLE);
+  if (type === 'single-select') return true;
   if (isMultiSelect(type)) return requiredGroups(options).length > 0;
   return type === undefined || type === 'yes-no' || type === 'boolean';
 }
@@ -176,22 +203,27 @@ export function saleStoppedBy(step: QuestionStep, answers: Answers): string | un
  */
 export function isStepComplete(step: QuestionStep, answers: Answers): boolean {
   if (saleStoppedBy(step, answers)) return false;
-  if (step.type === 'single-select') return !!answers[step.id] || step.id in SKIPPABLE;
+  if (step.type === 'single-select') return !!answers[step.id] || !isShown(step.id, answers);
   if (step.questions) return step.questions.every(q => typeof answers[q.id] === 'boolean');
   if (step.type === 'combined-step') {
     return (step.sections ?? []).every(section =>
-      section.type === 'single-select' ? !!answers[section.id] || section.id in SKIPPABLE : listAnswered(section.options, answers[section.id]));
+      section.type === 'single-select'
+        ? !!answers[section.id] || !isShown(section.id, answers)
+        : listAnswered(section.options, answers[section.id]));
   }
   return listAnswered(step.options, answers[step.id]);
 }
 
-/** The answers with skipped questions filled in as they count (a skipped device age is "no": out of warranty). */
+/**
+ * The answers with hidden questions filled in as they count: without the GST bill the device age is "no" (out of
+ * warranty), also when an older draft still holds an age.
+ */
 export function withSkippedAnswers(steps: QuestionStep[], answers: Answers): Answers {
   const keys = steps.flatMap(step => [step.id, ...(step.sections ?? []).map(section => section.id)]);
   const filled = { ...answers };
   for (const key of keys) {
-    const skipped = SKIPPABLE[key];
-    if (skipped !== undefined && !filled[key]) filled[key] = skipped;
+    const need = SHOWN_WITH[key];
+    if (need && !isShown(key, filled)) filled[key] = need.otherwise;
   }
   return filled;
 }
@@ -224,7 +256,10 @@ export const ISSUE_GROUPS: { title: string; ids: string[] }[] = [
   { title: 'Sensors', ids: ['finger_sensor', 'face_sensor', 'proximity', 'heart_sensor', 'remote_sensor'] },
   { title: 'Buttons & controls', ids: ['power_button', 'volume_button', 'silent_button', 'buttons', 'crown', 'mode_dial'] },
   { title: 'Sound & vibration', ids: ['speaker', 'earpiece', 'microphone', 'audio_ic', 'vibrator', 'sound'] },
-  { title: 'Battery & charging', ids: ['battery', 'battery_health_low', 'battery_health_high', 'battery_low', 'charging_port'] },
+  { title: BATTERY_HEALTH, ids: ['battery_health_low', 'battery_health_high'] },
+  { title: 'Battery', ids: ['battery'] },
+  { title: 'Charging', ids: ['charging_port'] },
+  { title: 'Battery & charging', ids: ['battery_low'] },
   { title: 'Display & power', ids: ['display_flicker', 'power_fault'] },
   { title: 'Ports & slots', ids: ['ports', 'hdmi_usb', 'card_slot', 'mic_jack'] },
 ];

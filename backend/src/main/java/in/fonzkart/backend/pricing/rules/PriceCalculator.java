@@ -35,9 +35,15 @@ public final class PriceCalculator {
     static final double MAX_ANSWER_SHARE = 0.9;
     /** The most a several-choice question without a built-in cap can take (a question only an admin priced). */
     static final double OPEN_MULTI_CAP = 0.6;
-    /** The device age question; left unanswered it counts as over 11 months or out of warranty (answer "no"). */
+    /**
+     * The device age question; left unanswered it counts as over 11 months or out of warranty (answer "no"). It counts
+     * only with the original GST bill, the proof of the age: without the bill ticked under accessories the device is out
+     * of warranty whatever age was chosen (the website and the apps only ask the age once the bill is ticked).
+     */
     static final String DEVICE_AGE = "warranty";
     static final String OUT_OF_WARRANTY = "no";
+    static final String ACCESSORIES = "accessories";
+    static final String GST_BILL = "bill";
 
     private PriceCalculator() {
     }
@@ -102,13 +108,30 @@ public final class PriceCalculator {
         return kept;
     }
 
-    /** The customer's answer to a question; a device age left unanswered is "no" (over 11 months or out of warranty). */
+    /**
+     * The customer's answer to a question. A device age left unanswered, or given without the GST bill ticked, is "no"
+     * (over 11 months or out of warranty).
+     */
     public static JsonNode answerTo(JsonNode answers, String question) {
         JsonNode answer = answers == null ? MissingNode.getInstance() : answers.path(question);
-        if (DEVICE_AGE.equals(question) && (answer.isMissingNode() || answer.isNull() || answer.asText("").isBlank())) {
+        if (DEVICE_AGE.equals(question)
+                && (answer.isMissingNode() || answer.isNull() || answer.asText("").isBlank() || !hasGstBill(answers))) {
             return TextNode.valueOf(OUT_OF_WARRANTY);
         }
         return answer;
+    }
+
+    /** Whether the original GST bill is ticked under accessories. */
+    static boolean hasGstBill(JsonNode answers) {
+        JsonNode owned = answers == null ? MissingNode.getInstance() : answers.path(ACCESSORIES);
+        if (owned.isArray()) {
+            for (JsonNode item : owned) {
+                if (GST_BILL.equals(item.asText())) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /**

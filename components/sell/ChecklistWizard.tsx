@@ -12,8 +12,23 @@ import Image from 'next/image';
  * 85%): ticking one unticks the other. As in the apps (mobile/packages/core/src/questionnaire.ts).
  */
 const ONE_OF: string[][] = [['battery_health_low', 'battery_health_high']];
-/** Single choices the customer may skip, and what a skipped one counts as (device age: out of warranty). */
-const SKIPPABLE: Record<string, string> = { warranty: 'no' };
+/** The heading of an iPhone's battery health choice, apart from the charging port. */
+const BATTERY_HEALTH = 'Battery health';
+
+/**
+ * Questions asked only when a list has an option ticked: the device age (its warranty) only with the original GST bill.
+ * Without the bill it is hidden and counts as `otherwise` (out of warranty), as the server prices it; once shown it
+ * must be answered (it has a "No warranty" choice), under the one-line `hint`. As in the apps (SHOWN_WITH).
+ */
+const SHOWN_WITH: Record<string, { list: string; option: string; otherwise: string; hint: string }> = {
+    warranty: { list: 'accessories', option: 'bill', otherwise: 'no', hint: 'Warranty counts only with the original GST bill.' },
+};
+const isShown = (key: string, answers: Record<string, unknown>) => {
+    const need = SHOWN_WITH[key];
+    if (!need) return true;
+    const list = answers[need.list];
+    return Array.isArray(list) && list.includes(need.option);
+};
 
 type Opt = { id: string; label: string; description?: string; icon?: string; group?: string };
 const requiredGroups = (options: Opt[] | undefined) => ONE_OF.filter(g => g.every(id => (options ?? []).some(o => o.id === id)));
@@ -104,8 +119,8 @@ export default function ChecklistWizard({ deviceInfo, category, onComplete, onBa
                 const newOptions = step.options.flatMap((opt: any) => {
                     if (opt.id === 'battery') {
                         return [
-                            { id: 'battery_health_low', label: 'Battery Health < 85%', icon: 'Battery', group: opt.group },
-                            { id: 'battery_health_high', label: 'Battery Health > 85%', icon: 'Battery', group: opt.group }
+                            { id: 'battery_health_low', label: 'Battery Health < 85%', icon: 'Battery', group: BATTERY_HEALTH },
+                            { id: 'battery_health_high', label: 'Battery Health > 85%', icon: 'Battery', group: BATTERY_HEALTH }
                         ];
                     }
                     return opt;
@@ -119,7 +134,12 @@ export default function ChecklistWizard({ deviceInfo, category, onComplete, onBa
     const currentStep = steps[currentStepIndex];
 
     const handleAnswer = (key: string, value: unknown) => {
-        setAnswers(prev => ({ ...prev, [key]: value }));
+        setAnswers(prev => {
+            const next: Record<string, unknown> = { ...prev, [key]: value };
+            // Unticking the GST bill also clears the device age, which counts only with the bill.
+            for (const hidden of Object.keys(SHOWN_WITH)) if (hidden in next && !isShown(hidden, next)) delete next[hidden];
+            return next;
+        });
     };
 
     const handleBack = () => {
@@ -136,11 +156,11 @@ export default function ChecklistWizard({ deviceInfo, category, onComplete, onBa
             setCurrentStepIndex(prev => prev + 1);
             triggerScrollReset();
         } else {
-            // A skipped device age counts as out of warranty (the server prices it the same way).
+            // Without the GST bill the device age counts as out of warranty (the server prices it the same way).
             const filled = { ...answers };
             for (const step of steps) {
                 for (const key of [step.id, ...(step.sections ?? []).map((sec: Opt) => sec.id)]) {
-                    if (key in SKIPPABLE && !filled[key]) filled[key] = SKIPPABLE[key];
+                    if (SHOWN_WITH[key] && !isShown(key, filled)) filled[key] = SHOWN_WITH[key].otherwise;
                 }
             }
             onComplete(filled);
@@ -154,7 +174,7 @@ export default function ChecklistWizard({ deviceInfo, category, onComplete, onBa
         if (stopped) return false;
         // Require selection for single-select steps (Physical, Body, Warranty, Bill)
         if (currentStep.type === 'single-select') {
-            return !!answers[currentStep.id] || currentStep.id in SKIPPABLE;
+            return !!answers[currentStep.id] || !isShown(currentStep.id, answers);
         }
         // Boolean questions? (Tablets/etc) - Require all answered?
         if (currentStep.questions) {
@@ -166,7 +186,7 @@ export default function ChecklistWizard({ deviceInfo, category, onComplete, onBa
             // Assuming warranty and bill are required single-selects
             // We can check if all single-select sections have answers
             return currentStep.sections.every((sec: any) => {
-                if (sec.type === 'single-select') return !!answers[sec.id] || sec.id in SKIPPABLE;
+                if (sec.type === 'single-select') return !!answers[sec.id] || !isShown(sec.id, answers);
                 return listAnswered(sec.options, answers[sec.id]);
             });
         }
@@ -199,7 +219,7 @@ export default function ChecklistWizard({ deviceInfo, category, onComplete, onBa
         <div className="flex flex-col lg:flex-row gap-8">
             {/* Main Content Area */}
             <div className="flex-1 bg-card border rounded-2xl p-6 md:p-10 shadow-sm">
-                <h2 className="text-2xl font-bold mb-2">{currentStep.title}{currentStep.type === 'single-select' && !(currentStep.id in SKIPPABLE) ? <Required /> : null}</h2>
+                <h2 className="text-2xl font-bold mb-2">{currentStep.title}{currentStep.type === 'single-select' ? <Required /> : null}</h2>
                 <p className="text-muted-foreground mb-8">{currentStep.subtitle}</p>
 
                 <AnimatePresence mode="wait" onExitComplete={triggerScrollReset}>
@@ -298,13 +318,17 @@ export default function ChecklistWizard({ deviceInfo, category, onComplete, onBa
 
                         {currentStep.type === 'combined-step' && (
                             <div className="space-y-10">
-                                {currentStep.sections.map((section: any) => (
-                                    <div key={section.id} className="space-y-4">
+                                {/* The device age appears only once the GST bill is ticked (it counts only with the bill). */}
+                                {currentStep.sections.filter((section: any) => isShown(section.id, answers)).map((section: any) => (
+                                    <motion.div key={section.id} className="space-y-4"
+                                        initial={section.id in SHOWN_WITH ? { opacity: 0, y: -8 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
                                         <h3 className="font-semibold text-lg border-b pb-2">
                                             {section.title}
-                                            {(section.type === 'single-select' && !(section.id in SKIPPABLE)) || requiredGroups(section.options).length ? <Required /> : null}
+                                            {section.type === 'single-select' || requiredGroups(section.options).length ? <Required /> : null}
                                         </h3>
-                                        {section.id in SKIPPABLE ? <p className="-mt-2 text-sm text-muted-foreground">Leave empty if it is over 11 months old or out of warranty.</p> : null}
+                                        {SHOWN_WITH[section.id] ? (
+                                            <p className="-mt-2 text-[13px] text-muted-foreground sm:text-sm">{SHOWN_WITH[section.id].hint}</p>
+                                        ) : null}
                                         <div className={`grid gap-4 ${section.type === 'single-select' ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-2' : 'grid-cols-1 md:grid-cols-2'}`}>
                                             {section.options?.map((opt: { id: string; label: string; description?: string; icon?: string }) => {
                                                 const isMulti = section.type !== 'single-select';
@@ -318,8 +342,6 @@ export default function ChecklistWizard({ deviceInfo, category, onComplete, onBa
                                                         onClick={() => {
                                                             if (isMulti) {
                                                                 handleAnswer(section.id, toggle(answers[section.id], opt.id));
-                                                            } else if (section.id in SKIPPABLE && answers[section.id] === opt.id) {
-                                                                handleAnswer(section.id, undefined); // tap again to clear an optional choice
                                                             } else {
                                                                 handleAnswer(section.id, opt.id);
                                                             }
@@ -344,7 +366,7 @@ export default function ChecklistWizard({ deviceInfo, category, onComplete, onBa
                                                 );
                                             })}
                                         </div>
-                                    </div>
+                                    </motion.div>
                                 ))}
                             </div>
                         )}

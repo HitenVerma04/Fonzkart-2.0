@@ -299,8 +299,8 @@ export const questionnaireSteps = {
                 { id: 'microphone', label: 'Microphone', icon: 'Mic', group: 'Sound & vibration' },
                 { id: 'audio_ic', label: 'Audio IC', icon: 'Music', group: 'Sound & vibration' },
                 { id: 'vibrator', label: 'Vibrator', icon: 'Vibrate', group: 'Sound & vibration' },
-                { id: 'charging_port', label: 'Charging Port', icon: 'Plug', group: 'Battery & charging' },
-                { id: 'battery', label: 'Battery', icon: 'Battery', group: 'Battery & charging' },
+                { id: 'battery', label: 'Battery', icon: 'Battery', group: 'Battery' },
+                { id: 'charging_port', label: 'Charging Port', icon: 'Plug', group: 'Charging' },
             ]
         },
         {
@@ -336,6 +336,7 @@ export const questionnaireSteps = {
                         { id: '0_3_months', label: '0 - 3 Months', description: 'Bought less than 3 months ago', icon: 'Clock' },
                         { id: '3_6_months', label: '3 - 6 Months', description: 'Bought 3 to 6 months ago', icon: 'Clock' },
                         { id: '6_11_months', label: '6 - 11 Months', description: 'Bought 6 to 11 months ago', icon: 'Clock' },
+                        { id: 'no', label: 'No warranty', description: 'Over 11 months old or out of warranty', icon: 'ShieldOff' },
                     ]
                 }
             ]
@@ -390,8 +391,8 @@ export const questionnaireSteps = {
                 { id: 'volume_button', label: 'Volume Button', icon: 'Volume2', group: 'Buttons & controls' },
                 { id: 'speaker', label: 'Speaker', icon: 'Speaker', group: 'Sound & vibration' },
                 { id: 'microphone', label: 'Microphone', icon: 'Mic', group: 'Sound & vibration' },
-                { id: 'charging_port', label: 'Charging Port', icon: 'Plug', group: 'Battery & charging' },
-                { id: 'battery', label: 'Battery', icon: 'Battery', group: 'Battery & charging' },
+                { id: 'battery', label: 'Battery', icon: 'Battery', group: 'Battery' },
+                { id: 'charging_port', label: 'Charging Port', icon: 'Plug', group: 'Charging' },
             ]
         },
         {
@@ -427,6 +428,7 @@ export const questionnaireSteps = {
                         { id: '0_3_months', label: '0 - 3 Months', description: 'Bought less than 3 months ago', icon: 'Clock' },
                         { id: '3_6_months', label: '3 - 6 Months', description: 'Bought 3 to 6 months ago', icon: 'Clock' },
                         { id: '6_11_months', label: '6 - 11 Months', description: 'Bought 6 to 11 months ago', icon: 'Clock' },
+                        { id: 'no', label: 'No warranty', description: 'Over 11 months old or out of warranty', icon: 'ShieldOff' },
                     ]
                 }
             ]
@@ -516,6 +518,7 @@ export const questionnaireSteps = {
                         { id: '0_3_months', label: '0 - 3 Months', description: 'Bought less than 3 months ago', icon: 'Clock' },
                         { id: '3_6_months', label: '3 - 6 Months', description: 'Bought 3 to 6 months ago', icon: 'Clock' },
                         { id: '6_11_months', label: '6 - 11 Months', description: 'Bought 6 to 11 months ago', icon: 'Clock' },
+                        { id: 'no', label: 'No warranty', description: 'Over 11 months old or out of warranty', icon: 'ShieldOff' },
                     ]
                 }
             ]
@@ -618,6 +621,7 @@ export const questionnaireSteps = {
                         { id: '0_3_months', label: '0 - 3 Months', description: 'Bought less than 3 months ago', icon: 'Clock' },
                         { id: '3_6_months', label: '3 - 6 Months', description: 'Bought 3 to 6 months ago', icon: 'Clock' },
                         { id: '6_11_months', label: '6 - 11 Months', description: 'Bought 6 to 11 months ago', icon: 'Clock' },
+                        { id: 'no', label: 'No warranty', description: 'Over 11 months old or out of warranty', icon: 'ShieldOff' },
                     ]
                 }
             ]
@@ -743,6 +747,7 @@ export const questionnaireSteps = {
                         { id: '0_3_months', label: '0 - 3 Months', description: 'Bought less than 3 months ago', icon: 'Clock' },
                         { id: '3_6_months', label: '3 - 6 Months', description: 'Bought 3 to 6 months ago', icon: 'Clock' },
                         { id: '6_11_months', label: '6 - 11 Months', description: 'Bought 6 to 11 months ago', icon: 'Clock' },
+                        { id: 'no', label: 'No warranty', description: 'Over 11 months old or out of warranty', icon: 'ShieldOff' },
                     ]
                 }
             ]

@@ -2,9 +2,10 @@
 // QuestionStepView, which the Partner app keeps using), yes/no pairs, chips and a segmented control.
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring, ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withSpring, ZoomIn } from 'react-native-reanimated';
 import {
-  groupOptions, isMultiSelect, isRequired, requiredGroups, saleStoppedBy, SKIPPABLE, toggleOption, type Answers, type QuestionOption, type QuestionStep,
+  groupOptions, isMultiSelect, isRequired, isShown, requiredGroups, saleStoppedBy, SHOWN_WITH, toggleOption, type Answers, type QuestionOption,
+  type QuestionStep,
 } from '@fonzkart/core';
 import { makeStyles, useColors } from '@fonzkart/ui';
 import { Icon, type IconName } from './Icon';
@@ -85,7 +86,6 @@ export function QuestionStepView({ step, answers, onChange }: {
   const choices = (key: string, kind: string | undefined, options: QuestionOption[] | undefined) => {
     const multi = isMultiSelect(kind);
     const list = options ?? [];
-    const skippable = !multi && key in SKIPPABLE;
     // Tick-all-that-apply lists of short labels (functional problems, accessories) read faster as a two-column grid.
     const compact = multi && list.every(o => !o.description && o.label.length <= 28);
     const card = (option: QuestionOption) => {
@@ -99,8 +99,7 @@ export function QuestionStepView({ step, answers, onChange }: {
           multi={multi}
           compact={compact}
           selected={selected}
-          // An optional choice (device age) is cleared by tapping it again.
-          onPress={() => onChange(key, multi ? toggleOption(current, option.id) : skippable && selected ? '' : option.id)}
+          onPress={() => onChange(key, multi ? toggleOption(current, option.id) : option.id)}
         />
       );
     };
@@ -140,12 +139,18 @@ export function QuestionStepView({ step, answers, onChange }: {
           />
         ))}
         {step.type === 'combined-step'
-          ? step.sections?.map(section => (
-              <View key={section.id} style={styles.group}>
+          // The device age appears only once the GST bill is ticked (it counts only with the bill).
+          ? step.sections?.filter(section => isShown(section.id, answers)).map(section => (
+              <Animated.View key={section.id} entering={section.id in SHOWN_WITH ? FadeInDown.duration(220) : undefined} style={styles.group}>
                 <Text style={styles.groupTitle}>{section.title}{isRequired(section.id, section.type, section.options) ? star : null}</Text>
-                {section.id in SKIPPABLE ? <Text style={styles.groupHint}>Leave empty if it is over 11 months old or out of warranty.</Text> : null}
+                {SHOWN_WITH[section.id] ? (
+                  // One line, however narrow the phone: the font shrinks a little rather than wrap.
+                  <Text style={styles.groupHint} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                    {SHOWN_WITH[section.id]!.hint}
+                  </Text>
+                ) : null}
                 {choices(section.id, section.type, section.options)}
-              </View>
+              </Animated.View>
             ))
           : !step.questions && choices(step.id, step.type, step.options)}
       </View>
