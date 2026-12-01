@@ -3,7 +3,7 @@
 import { getSession } from '@/lib/session';
 import { prisma } from '@/lib/db';
 import { execSSH } from '@/lib/ssh';
-import { mailboxAddress, mailserverCommand, mailserverSshHost, reachableMailboxes, requireMailAdmin, requireMailbox } from '@/lib/mail-admin';
+import { createMissingMailbox, mailboxAddress, mailserverCommand, mailserverSshHost, reachableMailboxes, requireMailAdmin, requireMailbox } from '@/lib/mail-admin';
 import { revalidatePath } from 'next/cache';
 import { ImapFlow } from 'imapflow';
 import { simpleParser } from 'mailparser';
@@ -76,7 +76,18 @@ export async function syncImapEmails(targetAccount?: string) {
             await client.logout();
         } catch (e: any) {
             console.error(`IMAP sync failed for ${acc.email}: ${e}`);
-            results.push({ email: acc.email, status: 'failed', error: e.message });
+            // Login refused: a mailbox only on the email page is created on the mail server (not read again at once:
+            // the server takes a few seconds to load it, and refused logins count towards its fail2ban block).
+            const refused = e?.authenticationFailed || /auth/i.test(String(e?.message || '') + String(e?.responseText || ''));
+            const repaired = refused ? await createMissingMailbox(acc.email, acc.password) : null;
+            results.push({
+                email: acc.email, status: 'failed',
+                error: repaired === 'created'
+                    ? 'it was missing on the mail server and is now created there. Check mail again in a few seconds.'
+                    : repaired === 'exists'
+                        ? 'its password on the mail server is different from the one saved here. Use Change password under Mailboxes.'
+                        : e.message,
+            });
         }
     }
     return results;
@@ -198,6 +209,31 @@ export async function fetchEmailSetup() {
         // The mailbox the website's own emails (sign-in codes, orders) are sent from: its password is also in Coolify.
         systemMailbox: (process.env.SMTP_USER || '').trim().toLowerCase() || null,
     };
+}
+
+/**
+ * For administrators: creates on the mail server every mailbox of the email page that is missing there (added before
+ * the website was linked to the mail server), each with its saved password. Mailboxes already on the server are left
+ * as they are. Uses only the server link (SSH), never test logins, so the mail server's fail2ban is not involved.
+ */
+export async function createMissingMailboxesAction() {
+    try {
+        await requireMailAdmin();
+        if (!mailserverSshHost()) return { error: 'This website is not linked to the mail server (MAILSERVER_SSH_HOST is not set).' };
+        const accounts = await prisma.emailAccount.findMany({ select: { email: true, password: true }, orderBy: { email: 'asc' } });
+        const created: string[] = [];
+        const failed: string[] = [];
+        let existing = 0;
+        for (const a of accounts) {
+            const result = await createMissingMailbox(a.email, a.password);
+            if (result === 'created') created.push(a.email);
+            else if (result === 'exists') existing++;
+            else failed.push(a.email);
+        }
+        return { success: true, created, existing, failed };
+    } catch (e: any) {
+        return { error: e?.message || 'Could not check the mailboxes.' };
+    }
 }
 
 export async function fetchEmailById(id: string) {

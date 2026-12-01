@@ -6,7 +6,7 @@
 // or addresses: its fail2ban blocks an address after a few refusals, so new mail is fetched only for the one mailbox
 // chosen, when asked.
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { deleteEmailAccountAction, fetchEmailById, fetchEmailSetup, fetchRoleBasedEmails, syncImapEmails } from '@/actions/email-hub';
+import { createMissingMailboxesAction, deleteEmailAccountAction, fetchEmailById, fetchEmailSetup, fetchRoleBasedEmails, syncImapEmails } from '@/actions/email-hub';
 import {
     ArrowLeft, CircleCheck, Inbox, KeyRound, LoaderCircle, Mail, MailPlus, Paperclip, PenLine, RefreshCw, Reply, Search, Send,
     Trash2, TriangleAlert, X,
@@ -76,6 +76,7 @@ export default function EmailClient({ role, userEmail }: { role: string; userEma
     const [changing, setChanging] = useState<string | null>(null); // the mailbox whose password form is open
     const [changePassword, setChangePassword] = useState('');
     const [savingPassword, setSavingPassword] = useState(false);
+    const [repairing, setRepairing] = useState(false);
 
     const load = async (which: string) => {
         setLoading(true);
@@ -197,7 +198,8 @@ export default function EmailClient({ role, userEmail }: { role: string; userEma
             const res = await fetch('/api/email/send', { method: 'POST', body });
             const data = await res.json().catch(() => ({}));
             if (!res.ok) {
-                setNotice({ ok: false, text: data.message || `Could not send (error ${res.status}).` });
+                // 409: the mailbox was missing on the mail server and has just been created there; the draft is kept.
+                setNotice({ ok: res.status === 409, text: data.message || `Could not send (error ${res.status}).` });
                 return;
             }
             setNotice({ ok: true, text: data.warning ? `Sent to ${draft.to}, but it could not be saved under Sent.` : `Sent to ${draft.to}.` });
@@ -272,6 +274,28 @@ export default function EmailClient({ role, userEmail }: { role: string; userEma
             setNotice({ ok: false, text: 'Could not reach fonzkart.in. Check your internet connection.' });
         } finally {
             setSavingPassword(false);
+        }
+    };
+
+    const createMissing = async () => {
+        setRepairing(true);
+        setNotice(null);
+        try {
+            const res = await createMissingMailboxesAction();
+            if ('error' in res) {
+                setNotice({ ok: false, text: res.error || 'Could not check the mailboxes.' });
+                return;
+            }
+            const parts = [
+                res.created.length ? `Created on the mail server: ${res.created.join(', ')}. They can send and receive mail in a few seconds.` : 'No mailbox was missing on the mail server.',
+                res.existing ? `${res.existing} already there.` : '',
+                res.failed.length ? `Could not create: ${res.failed.join(', ')}.` : '',
+            ];
+            setNotice({ ok: !res.failed.length, text: parts.filter(Boolean).join(' ') });
+        } catch {
+            setNotice({ ok: false, text: 'Could not reach fonzkart.in. Check your internet connection.' });
+        } finally {
+            setRepairing(false);
         }
     };
 
@@ -539,6 +563,17 @@ export default function EmailClient({ role, userEmail }: { role: string; userEma
                             <h2 className="text-lg font-black">Mailboxes</h2>
                             <span className="text-sm text-muted-foreground">{accounts.length}</span>
                         </div>
+                        {setup?.mailServerLinked && accounts.length ? (
+                            <div className="mb-2 flex flex-col gap-2 rounded-xl border bg-muted/30 p-3 sm:flex-row sm:items-center sm:justify-between">
+                                <p className="text-xs text-muted-foreground">
+                                    Mailboxes added here before the website was linked to the mail server may be missing there, so their mail bounces.
+                                </p>
+                                <button type="button" className={`${plainBtn} shrink-0`} disabled={repairing} onClick={() => void createMissing()}>
+                                    {repairing ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+                                    {repairing ? 'Checking…' : 'Create missing ones'}
+                                </button>
+                            </div>
+                        ) : null}
                         {accounts.length === 0 ? <p className="py-6 text-sm text-muted-foreground">No mailboxes yet.</p> : (
                             <ul className="divide-y">
                                 {accounts.map(a => (

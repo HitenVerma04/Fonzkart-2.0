@@ -146,6 +146,32 @@ describe('email system: only the right people, and no shell injection', () => {
             await prisma.emailAccount.update({ where: { email: 'support@fonzkart.in' }, data: { password: 'x' } });
         }
     });
+
+    test('"create missing ones" only adds mailboxes (never changes a password), for administrators', async () => {
+        const g = globalThis as any;
+        try {
+            as('p1');
+            assert.match((await hub.createMissingMailboxesAction() as any).error, /Forbidden/);
+            as('admin');
+            assert.match((await hub.createMissingMailboxesAction() as any).error, /not linked/);
+
+            process.env.MAILSERVER_SSH_HOST = 'mail.test.invalid';
+            commands().length = 0;
+            g.__sshFail = { match: /setup email add support@/, output: "'support@fonzkart.in' already exists" };
+            const result = await hub.createMissingMailboxesAction() as any;
+            assert.equal(result.success, true);
+            assert.ok(!result.created.includes('support@fonzkart.in'));
+            assert.equal(result.existing, 1);
+            assert.deepEqual(result.failed, []);
+            assert.ok(commands().length >= 1 && commands().every(c => /setup email add /.test(c.cmd)), 'only "setup email add"');
+
+            delete g.__sshFail;
+            assert.ok((await hub.createMissingMailboxesAction() as any).created.includes('support@fonzkart.in'));
+        } finally {
+            delete g.__sshFail;
+            delete process.env.MAILSERVER_SSH_HOST;
+        }
+    });
 });
 
 describe('inbound email cannot reach the admin as code', () => {

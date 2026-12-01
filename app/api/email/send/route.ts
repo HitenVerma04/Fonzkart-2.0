@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import nodemailer from 'nodemailer';
-import { mailHttpStatus, requireMailbox } from '@/lib/mail-admin';
+import { createMissingMailbox, mailHttpStatus, requireMailbox } from '@/lib/mail-admin';
 
-// Sends from a Fonzkart mailbox: only one the signed-in staff member may use (lib/mail-admin.ts).
+// Sends from a Fonzkart mailbox: only one the signed-in staff member may use (lib/mail-admin.ts). When the mail server
+// refuses the mailbox's login because the mailbox is missing there, it is created with its saved password first.
 export async function POST(req: NextRequest) {
+  let account: { email: string; password: string } | null = null;
   try {
     const formData = await req.formData();
     const fromAccount = formData.get('fromAccount') as string;
@@ -35,7 +37,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const account = await prisma.emailAccount.findUnique({ where: { email: fromAccount } });
+    account = await prisma.emailAccount.findUnique({ where: { email: fromAccount } });
     if (!account) return NextResponse.json({ message: 'Account not found' }, { status: 404 });
 
     const transporter = nodemailer.createTransport({
@@ -87,6 +89,22 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: true, messageId: info.messageId });
   } catch (e: any) {
     console.error("SMTP Error:", e);
+    // Login refused: a mailbox that is only on the email page is created on the mail server now. The message is not
+    // sent again at once (the mail server takes a few seconds to load the new mailbox, and every refused login counts
+    // towards its fail2ban block).
+    if (e?.code === 'EAUTH' && account) {
+      const repaired = await createMissingMailbox(account.email, account.password);
+      if (repaired === 'created') {
+        return NextResponse.json({
+          message: `${account.email} was missing on the mail server, so its login was refused. It is now created there with the password saved here: wait a few seconds, then press Send again.`,
+        }, { status: 409 });
+      }
+      if (repaired === 'exists') {
+        return NextResponse.json({
+          message: `${account.email}'s password on the mail server is different from the one saved here. Open Mailboxes and use Change password on it to set one password for both, then send again.`,
+        }, { status: 500 });
+      }
+    }
     return NextResponse.json({ message: smtpProblem(e) }, { status: 500 });
   }
 }

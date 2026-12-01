@@ -37,6 +37,27 @@ export function mailserverCommand(action: 'add' | 'update' | 'del', email: strin
 /** The mail server host for SSH changes; unset (the default) means the mail server is never changed from here. */
 export const mailserverSshHost = () => process.env.MAILSERVER_SSH_HOST || null;
 
+/**
+ * Creates a mailbox on the mail server with the password saved on the email page, when it is missing there (one
+ * added on the page before the website was linked to the mail server, whose logins the mail server refuses). Only
+ * "setup email add", so a mailbox already on the server keeps its password. 'created', 'exists' (already there),
+ * 'failed', or null when the website is not linked to the mail server.
+ */
+export async function createMissingMailbox(email: string, password: string): Promise<'created' | 'exists' | 'failed' | null> {
+    const host = mailserverSshHost();
+    if (!host || !mailboxAddress(email) || !password) return null;
+    const { execSSH } = await import('@/lib/ssh');
+    try {
+        await execSSH(host, mailserverCommand('add', email, password));
+        return 'created';
+    } catch (e) {
+        const message = e instanceof Error ? e.message : String(e);
+        if (/already exists/i.test(message)) return 'exists';
+        console.warn(`Could not create ${email} on the mail server:`, message);
+        return 'failed';
+    }
+}
+
 /** Mailbox management (create, list, delete accounts) is for administrators only. */
 export const requireMailAdmin = () => requireStaffRole(ADMINS);
 
