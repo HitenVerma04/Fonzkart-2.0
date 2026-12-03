@@ -6,7 +6,11 @@
 // or addresses: its fail2ban blocks an address after a few refusals, so new mail is fetched only for the one mailbox
 // chosen, when asked.
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { createMissingMailboxesAction, deleteEmailAccountAction, fetchEmailById, fetchEmailSetup, fetchRoleBasedEmails, syncImapEmails } from '@/actions/email-hub';
+import {
+    createMissingMailboxesAction, deleteEmailAccountAction, fetchEmailAttachments, fetchEmailById, fetchEmailSetup, fetchRoleBasedEmails,
+    syncImapEmails,
+} from '@/actions/email-hub';
+import type { AttachmentInfo } from '@/lib/mail-attachments';
 import {
     ArrowLeft, CircleCheck, Inbox, KeyRound, LoaderCircle, Mail, MailPlus, Paperclip, PenLine, RefreshCw, Reply, Search, Send,
     Trash2, TriangleAlert, X,
@@ -36,6 +40,12 @@ function shortDate(value: string | Date) {
         : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 }
 
+function fileSize(bytes: number) {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+    return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
 function fullDate(value: string | Date) {
     const d = new Date(value);
     return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
@@ -60,6 +70,8 @@ export default function EmailClient({ role, userEmail }: { role: string; userEma
     const [setup, setSetup] = useState<Setup>(null);
     const [query, setQuery] = useState('');
     const [open, setOpen] = useState<Message | null>(null);
+    // The open message's attachments: null while they are read from the mail server.
+    const [received, setReceived] = useState<{ id: string; items: AttachmentInfo[] | null }>({ id: '', items: [] });
 
     // Writing
     const [from, setFrom] = useState('');
@@ -162,6 +174,7 @@ export default function EmailClient({ role, userEmail }: { role: string; userEma
 
     const openMessage = async (m: Message) => {
         setOpen(m);
+        setReceived({ id: m.id, items: null });
         document.querySelector('main')?.scrollTo({ top: 0 });
         try {
             const full: any = await fetchEmailById(m.id);
@@ -169,6 +182,9 @@ export default function EmailClient({ role, userEmail }: { role: string; userEma
         } catch {
             // The list already has the text.
         }
+        // Received mail: its attachments are read from the mail server (messages are saved without them).
+        const items = m.isOutbound ? [] : await fetchEmailAttachments(m.id).catch(() => []);
+        setReceived(f => (f.id === m.id ? { id: m.id, items } : f));
     };
 
     const reply = (m: Message) => {
@@ -456,6 +472,27 @@ export default function EmailClient({ role, userEmail }: { role: string; userEma
                                                 srcDoc={`<base target="_blank">${open.bodyHtml}`} className="h-[65vh] w-full rounded-xl border-0 bg-white" />
                                             : <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{open.text || 'No text'}</p>}
                                     </div>
+                                    {!open.isOutbound && received.id === open.id ? (
+                                        received.items === null ? (
+                                            <p className="mt-4 flex items-center gap-2 text-xs text-muted-foreground"><LoaderCircle className="h-3.5 w-3.5 animate-spin" /> Looking for attachments…</p>
+                                        ) : received.items.length ? (
+                                            <div className="mt-5 border-t pt-4">
+                                                <p className={label}>Attachments ({received.items.length})</p>
+                                                <ul className="flex flex-wrap gap-2">
+                                                    {received.items.map(f => (
+                                                        <li key={f.index} className="min-w-0 max-w-full">
+                                                            <a href={`/api/email/attachment?id=${encodeURIComponent(open.id)}&n=${f.index}`} target="_blank" rel="noopener noreferrer"
+                                                                className="flex min-w-0 items-center gap-2 rounded-xl border bg-muted/40 px-3 py-2 text-sm font-semibold hover:bg-muted">
+                                                                <Paperclip className="h-4 w-4 shrink-0" />
+                                                                <span className="truncate">{f.filename}</span>
+                                                                <span className="shrink-0 text-xs font-normal text-muted-foreground">{fileSize(f.size)}</span>
+                                                            </a>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+                                        ) : null
+                                    ) : null}
                                 </article>
                             </>
                         ) : (

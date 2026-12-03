@@ -5,6 +5,7 @@ import { prisma } from '@/lib/db';
 import { execSSH } from '@/lib/ssh';
 import { createMissingMailbox, mailboxAddress, mailserverCommand, mailserverSshHost, reachableMailboxes, requireMailAdmin, requireMailbox } from '@/lib/mail-admin';
 import { revalidatePath } from 'next/cache';
+import { describeAttachments, readAttachments, type AttachmentInfo } from '@/lib/mail-attachments';
 import { ImapFlow } from 'imapflow';
 import { simpleParser } from 'mailparser';
 
@@ -233,6 +234,17 @@ export async function createMissingMailboxesAction() {
         return { success: true, created, existing, failed };
     } catch (e: any) {
         return { error: e?.message || 'Could not check the mailboxes.' };
+    }
+}
+
+/** The files attached to a received message (read from the mail server); [] when none or not readable. */
+export async function fetchEmailAttachments(id: string): Promise<AttachmentInfo[]> {
+    try {
+        const files = await readAttachments(id);
+        return files ? describeAttachments(files) : [];
+    } catch (e) {
+        console.warn('Could not read attachments:', e instanceof Error ? e.message : e);
+        return [];
     }
 }
 
