@@ -39,7 +39,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 /**
  * Behavioural parity with the website (Next.js) implementation.
  * <p>
- * golden/auth-scenario.json (72 steps: sign-up, OTP verification, sign-in by email/phone, invalid credentials,
+ * golden/auth-scenario.json (84 steps: sign-up, a new sign-up taking over one never confirmed, OTP verification, sign-in by email/phone, invalid credentials,
  * password reset, quick register/login, profile, logout, sessions, role grants/revocations, authorization
  * failures, identity overrides) was executed by scripts/security-tests/run.sh golden against the website's server
  * actions — actions/auth.ts, actions/inlineAuth.ts, actions/profile.ts, actions/admin.ts and lib/session.ts with
@@ -103,7 +103,7 @@ class AuthScenarioParityTest {
             }
             i++;
         }
-        assertThat(i).isEqualTo(expected.get("steps").size()).isEqualTo(72);
+        assertThat(i).isEqualTo(expected.get("steps").size()).isEqualTo(84);
         assertThat(mismatches).as("steps differing from the website implementation").isEmpty();
 
         // Final database state

@@ -89,6 +89,11 @@ case "$MODE" in
     reset_db 02-catalog-data.sql
     run_node scripts/security-tests/catalog-ref.ts "$G/catalog-api-expected.json" /golden/catalog-api-expected.json
     ;;
+  golden-auth)
+    reset_db
+    start_mail
+    run_node scripts/security-tests/auth-ref.ts "$G/auth-scenario.json" /golden/auth-scenario-expected.json
+    ;;
   golden-orders)
     reset_db 02-catalog-data.sql 03-staff-seed.sql 04-pricing-rules-seed.sql
     run_node scripts/security-tests/order-ref.ts "$G/order-scenario.json" /golden/order-scenario-expected.json
@@ -115,7 +120,7 @@ case "$MODE" in
     run_node scripts/security-tests/token-fixture.ts /golden/executive-token-fixture.json
     ;;
   *)
-    echo "usage: $0 [test|originals|golden|golden-catalog|golden-orders|golden-content]" >&2
+    echo "usage: $0 [test|originals|golden|golden-catalog|golden-auth|golden-orders|golden-content]" >&2
     exit 2
     ;;
 esac

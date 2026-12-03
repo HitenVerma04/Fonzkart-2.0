@@ -108,6 +108,22 @@ public interface UserRepository extends JpaRepository<User, String> {
     int updateProfileByEmail(@Param("email") String email, @Param("name") String name, @Param("phone") String phone,
                              @Param("now") LocalDateTime now);
 
+    // ---- A sign-up taking over an account never confirmed with its email code (AuthService.claimForSignup). Both
+    // ---- only touch an UNVERIFIED account: 0 rows when it was confirmed or removed meanwhile.
+
+    @Transactional
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE User u SET u.name = :name, u.email = :email, u.phone = :phone, u.passwordHash = :hash, u.role = :role, "
+            + "u.resetToken = NULL, u.resetTokenExpiry = NULL, u.updatedAt = :now WHERE u.id = :id AND u.role = 'UNVERIFIED'")
+    int takeOverUnconfirmed(@Param("id") String id, @Param("name") String name, @Param("email") String email,
+                            @Param("phone") String phone, @Param("hash") String passwordHash, @Param("role") String role,
+                            @Param("now") LocalDateTime now);
+
+    @Transactional
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE User u SET u.phone = NULL, u.updatedAt = :now WHERE u.id = :id AND u.role = 'UNVERIFIED'")
+    int releaseUnconfirmedPhone(@Param("id") String id, @Param("now") LocalDateTime now);
+
     // ---- Updates keyed by id, like prisma.user.update({ where: { id } }).
 
     @Transactional

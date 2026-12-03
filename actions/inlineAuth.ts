@@ -4,9 +4,9 @@
 import { db } from '@/lib/store';
 import { login } from '@/lib/session';
 import bcrypt from 'bcryptjs';
-import { prisma } from '@/lib/db';
 import { backendAction, usesApi } from '@/lib/backend';
 import * as attempts from '@/lib/attempt-limits';
+import { claimForSignup, takeOverUnconfirmed } from '@/lib/signup-claim';
 
 // With USE_API_AUTH=1 these are done by the backend (as the apps), which sets the session cookie.
 const fields = (formData: FormData, ...names: string[]) => Object.fromEntries(names.map(n => [n, formData.get(n)]));
@@ -22,12 +22,13 @@ export async function quickRegister(formData: FormData) {
         return { error: 'Please fill name, email and password' };
     }
 
-    const existingUser = await db.findUserByEmail(email);
-    if (existingUser) {
+    // A sign-up never confirmed with its email code holding this email or phone is taken over (lib/signup-claim.ts).
+    const claim = await claimForSignup(email, phone || null);
+    if (claim.emailTaken) {
         return { error: 'Email already registered. Please sign in instead.' };
     }
 
-    const id = crypto.randomUUID();
+    let id: string = crypto.randomUUID();
     const passwordHash = await bcrypt.hash(password, 10);
 
     const newUser = {
@@ -39,15 +40,13 @@ export async function quickRegister(formData: FormData) {
         role: 'USER'
     };
 
-    if (phone) {
-        const existingPhoneUser = await prisma.user.findUnique({ where: { phone } });
-        if (existingPhoneUser) {
-            return { error: 'Phone number already registered' };
-        }
+    if (claim.phoneTaken) {
+        return { error: 'Phone number already registered' };
     }
 
     try {
-        await db.addUser(newUser);
+        if (claim.reuseId) id = await takeOverUnconfirmed(claim, newUser);
+        else await db.addUser(newUser);
     } catch (error: any) {
         if (error.code === 'P2002') {
             return { error: 'Phone number or email already registered' };

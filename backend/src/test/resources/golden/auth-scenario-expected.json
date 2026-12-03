@@ -28,27 +28,7 @@
   {
    "step": "anon:signup",
    "outcome": {
-    "returned": {
-     "error": "Email already registered"
-    }
-   },
-   "cookieUser": null
-  },
-  {
-   "step": "anon:signup",
-   "outcome": {
-    "returned": {
-     "error": "Phone number already registered"
-    }
-   },
-   "cookieUser": null
-  },
-  {
-   "step": "anon:signup",
-   "outcome": {
-    "returned": {
-     "error": "Email already registered"
-    }
+    "redirect": "/verify-email?email=alice%40example.test"
    },
    "cookieUser": null
   },
@@ -88,6 +68,24 @@
     "name": "Alice",
     "role": "USER"
    }
+  },
+  {
+   "step": "anon:signup",
+   "outcome": {
+    "returned": {
+     "error": "Phone number already registered"
+    }
+   },
+   "cookieUser": null
+  },
+  {
+   "step": "anon:signup",
+   "outcome": {
+    "returned": {
+     "error": "Email already registered"
+    }
+   },
+   "cookieUser": null
   },
   {
    "step": "alice:session",
@@ -870,6 +868,144 @@
     "name": "Carol",
     "role": "USER"
    }
+  },
+  {
+   "step": "erin:signup",
+   "outcome": {
+    "redirect": "/verify-email?email=made-up%40example.test"
+   },
+   "cookieUser": null
+  },
+  {
+   "step": "erin:signup",
+   "outcome": {
+    "redirect": "/verify-email?email=erin%40example.test"
+   },
+   "cookieUser": null
+  },
+  {
+   "step": "erin:signin",
+   "outcome": {
+    "returned": {
+     "error": "Invalid email/phone or password"
+    }
+   },
+   "cookieUser": null
+  },
+  {
+   "step": "erin:verifyEmail",
+   "outcome": {
+    "redirect": "/"
+   },
+   "cookieUser": {
+    "id": "<id:erin@example.test>",
+    "email": "erin@example.test",
+    "name": "Erin",
+    "role": "USER"
+   }
+  },
+  {
+   "step": "erin:session",
+   "outcome": {
+    "returned": {
+     "user": {
+      "id": "<id:erin@example.test>",
+      "email": "erin@example.test",
+      "name": "Erin",
+      "role": "USER"
+     }
+    }
+   },
+   "cookieUser": {
+    "id": "<id:erin@example.test>",
+    "email": "erin@example.test",
+    "name": "Erin",
+    "role": "USER"
+   }
+  },
+  {
+   "step": "anon:signup",
+   "outcome": {
+    "returned": {
+     "error": "Phone number already registered"
+    }
+   },
+   "cookieUser": null
+  },
+  {
+   "step": "anon:signup",
+   "outcome": {
+    "returned": {
+     "error": "Email already registered"
+    }
+   },
+   "cookieUser": null
+  },
+  {
+   "step": "anon:signup",
+   "outcome": {
+    "redirect": "/verify-email?email=gina-typo%40example.test"
+   },
+   "cookieUser": null
+  },
+  {
+   "step": "anon:signup",
+   "outcome": {
+    "redirect": "/verify-email?email=gina%40example.test"
+   },
+   "cookieUser": null
+  },
+  {
+   "step": "gina:quickRegister",
+   "outcome": {
+    "returned": {
+     "success": true,
+     "user": {
+      "id": "<id:gina@example.test>",
+      "email": "gina@example.test",
+      "name": "Gina",
+      "role": "USER",
+      "phone": "+919444440002"
+     }
+    }
+   },
+   "cookieUser": {
+    "id": "<id:gina@example.test>",
+    "email": "gina@example.test",
+    "name": "Gina",
+    "role": "USER"
+   }
+  },
+  {
+   "step": "gina:session",
+   "outcome": {
+    "returned": {
+     "user": {
+      "id": "<id:gina@example.test>",
+      "email": "gina@example.test",
+      "name": "Gina",
+      "role": "USER"
+     }
+    }
+   },
+   "cookieUser": {
+    "id": "<id:gina@example.test>",
+    "email": "gina@example.test",
+    "name": "Gina",
+    "role": "USER"
+   }
+  },
+  {
+   "step": "gina:signin",
+   "outcome": {
+    "redirect": "/"
+   },
+   "cookieUser": {
+    "id": "<id:gina@example.test>",
+    "email": "gina@example.test",
+    "name": "Gina",
+    "role": "USER"
+   }
   }
  ],
  "users": [
@@ -914,6 +1050,36 @@
    "hasResetToken": false
   },
   {
+   "email": "erin@example.test",
+   "name": "Erin",
+   "role": "USER",
+   "phone": "+919444440001",
+   "cityId": null,
+   "managerId": null,
+   "pincodes": [],
+   "hasResetToken": false
+  },
+  {
+   "email": "gina@example.test",
+   "name": "Gina",
+   "role": "USER",
+   "phone": "+919444440002",
+   "cityId": null,
+   "managerId": null,
+   "pincodes": [],
+   "hasResetToken": false
+  },
+  {
+   "email": "gina-typo@example.test",
+   "name": "Gina",
+   "role": "UNVERIFIED",
+   "phone": null,
+   "cityId": null,
+   "managerId": null,
+   "pincodes": [],
+   "hasResetToken": true
+  },
+  {
    "email": "mobilesouls.in@gmail.com",
    "name": "MS",
    "role": "USER",
@@ -927,9 +1093,15 @@
  "mails": [
   "alice@example.test|Verify your Fonzkart Account",
   "alice@example.test|Verify your Fonzkart Account",
+  "alice@example.test|Verify your Fonzkart Account",
   "alice@example.test|Welcome to Fonzkart! 🚀",
   "alice@example.test|Your Password Reset OTP - Fonzkart",
   "carol@example.test|Verify your Fonzkart Account",
-  "carol@example.test|Welcome to Fonzkart! 🚀"
+  "carol@example.test|Welcome to Fonzkart! 🚀",
+  "erin@example.test|Verify your Fonzkart Account",
+  "erin@example.test|Welcome to Fonzkart! 🚀",
+  "gina-typo@example.test|Verify your Fonzkart Account",
+  "gina@example.test|Verify your Fonzkart Account",
+  "made-up@example.test|Verify your Fonzkart Account"
  ]
 }

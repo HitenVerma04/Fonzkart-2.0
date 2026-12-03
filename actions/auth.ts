@@ -13,6 +13,7 @@ import { sendSystemEmail } from '@/lib/email';
 import { SUPER_ADMIN_EMAILS } from '@/lib/auth-utils';
 import { backendAction, usesApi } from '@/lib/backend';
 import * as attempts from '@/lib/attempt-limits';
+import { claimForSignup, takeOverUnconfirmed } from '@/lib/signup-claim';
 const prisma = new PrismaClient();
 
 // With USE_API_AUTH=1 sign-up, sign-in, email verification and password reset are done by the backend (the same
@@ -42,26 +43,25 @@ export async function signup(prevState: { error?: string } | null, formData: For
         phone = `+91${phone}`;
     }
 
-    const existingUser = await db.findUserByEmail(email);
-    if (existingUser) {
+    // A sign-up never confirmed with its email code holding this email or phone is taken over (lib/signup-claim.ts).
+    const claim = await claimForSignup(email, phone);
+    if (claim.emailTaken) {
         return { error: 'Email already registered' };
     }
 
-    // A real UUID would be better but simple random string works for mock
-    const id = crypto.randomUUID();
+    let id: string = crypto.randomUUID();
     const passwordHash = await bcrypt.hash(password, 10);
 
-    if (phone) {
-        const existingPhoneUser = await prisma.user.findUnique({ where: { phone } });
-        if (existingPhoneUser) {
-            return { error: 'Phone number already registered' };
-        }
+    if (claim.phoneTaken) {
+        return { error: 'Phone number already registered' };
     }
 
     const isSuperAdminEmail = SUPER_ADMIN_EMAILS.includes(email.toLowerCase());
 
     try {
-        await db.addUser({ id, email, phone, passwordHash, name, role: isSuperAdminEmail ? 'SUPER_ADMIN' : 'UNVERIFIED' });
+        const role = isSuperAdminEmail ? 'SUPER_ADMIN' : 'UNVERIFIED';
+        if (claim.reuseId) id = await takeOverUnconfirmed(claim, { name, email, phone, passwordHash, role });
+        else await db.addUser({ id, email, phone, passwordHash, name, role });
     } catch (error: any) {
         if (error.code === 'P2002') {
             return { error: 'Phone number or email already registered' };

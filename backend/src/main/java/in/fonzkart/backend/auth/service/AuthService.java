@@ -72,20 +72,24 @@ public class AuthService {
         }
         phone = PhoneNumbers.withIndiaPrefix(phone);
 
-        if (users.findUserByEmail(email).isPresent()) {
+        // A sign-up never confirmed with its email code holding this email or phone is taken over (claimForSignup).
+        SignupClaim claim = claimForSignup(email, phone);
+        if (claim.emailTaken()) {
             return error("Email already registered");
         }
 
-        String id = UUID.randomUUID().toString();
+        String id = claim.reuse().map(User::getId).orElse(UUID.randomUUID().toString());
         String passwordHash = passwords.hash(password);
 
-        if (truthy(phone) && users.findByPhone(phone).isPresent()) {
+        if (claim.phoneTaken()) {
             return error("Phone number already registered");
         }
 
         boolean isSuperAdminEmail = access.isSuperAdminEmail(email);
-        Optional<ActionResponse> createError = createUser(id, name, email, phone, passwordHash,
-                isSuperAdminEmail ? Roles.SUPER_ADMIN : Roles.UNVERIFIED);
+        String role = isSuperAdminEmail ? Roles.SUPER_ADMIN : Roles.UNVERIFIED;
+        Optional<ActionResponse> createError = claim.reuse().isPresent()
+                ? takeOver(claim, name, email, phone, passwordHash, role)
+                : createUser(id, name, email, phone, passwordHash, role);
         if (createError.isPresent()) {
             return createError.get();
         }
@@ -256,19 +260,21 @@ public class AuthService {
         if (!truthy(email) || !truthy(password) || !truthy(name)) {
             return error("Please fill name, email and password");
         }
-        if (users.findUserByEmail(email).isPresent()) {
+        SignupClaim claim = claimForSignup(email, phone);
+        if (claim.emailTaken()) {
             return error("Email already registered. Please sign in instead.");
         }
 
-        String id = UUID.randomUUID().toString();
+        String id = claim.reuse().map(User::getId).orElse(UUID.randomUUID().toString());
         String passwordHash = passwords.hash(password);
 
-        if (truthy(phone) && users.findByPhone(phone).isPresent()) {
+        if (claim.phoneTaken()) {
             return error("Phone number already registered");
         }
 
-        Optional<ActionResponse> createError = createUser(id, name, email, truthy(phone) ? phone : null, passwordHash,
-                Roles.USER);
+        Optional<ActionResponse> createError = claim.reuse().isPresent()
+                ? takeOver(claim, name, email, truthy(phone) ? phone : null, passwordHash, Roles.USER)
+                : createUser(id, name, email, truthy(phone) ? phone : null, passwordHash, Roles.USER);
         if (createError.isPresent()) {
             return createError.get();
         }
@@ -301,6 +307,51 @@ public class AuthService {
     }
 
     // ------------------------------------------------------------------------------------------- helpers
+
+    /**
+     * What a new sign-up meets. A sign-up saves the account straight away as UNVERIFIED and emails a code; one abandoned
+     * before the code (a mistyped or made-up email, say) used to keep its email and phone number for good, so the next
+     * attempt was refused with "Phone number already registered". A never-confirmed account holding the email (else
+     * the phone) is now taken over; confirmed accounts stay protected. The website does the same (lib/signup-claim.ts).
+     *
+     * @param reuse        the never-confirmed account to take over
+     * @param releasePhone a second never-confirmed account holding the phone, which gives it up
+     */
+    private record SignupClaim(boolean emailTaken, boolean phoneTaken, Optional<User> reuse, Optional<User> releasePhone) {
+    }
+
+    private SignupClaim claimForSignup(String email, String phone) {
+        Optional<User> byEmail = users.findUserByEmail(email);
+        Optional<User> byPhone = truthy(phone) ? users.findByPhone(phone) : Optional.empty();
+        Optional<User> reuse = byEmail.filter(AuthService::unconfirmed).or(() -> byPhone.filter(AuthService::unconfirmed));
+        Optional<User> releasePhone = byPhone.filter(AuthService::unconfirmed)
+                .filter(p -> reuse.isPresent() && !p.getId().equals(reuse.get().getId()));
+        return new SignupClaim(byEmail.filter(u -> !unconfirmed(u)).isPresent(),
+                byPhone.filter(u -> !unconfirmed(u)).isPresent(), reuse, releasePhone);
+    }
+
+    private static boolean unconfirmed(User u) {
+        return Roles.UNVERIFIED.equals(u.getRole());
+    }
+
+    /** Gives the never-confirmed account the new details (no code yet); as createUser, an error response or empty. */
+    private Optional<ActionResponse> takeOver(SignupClaim claim, String name, String email, String phone,
+                                              String passwordHash, String role) {
+        try {
+            LocalDateTime now = JsDates.nowUtc();
+            claim.releasePhone().ifPresent(p -> users.releaseUnconfirmedPhone(p.getId(), now));
+            if (users.takeOverUnconfirmed(claim.reuse().orElseThrow().getId(), name, email, phone, passwordHash, role, now) == 0) {
+                return Optional.of(error("Phone number or email already registered")); // confirmed or removed meanwhile
+            }
+            return Optional.empty();
+        } catch (RuntimeException e) {
+            if (Constraints.isUniqueViolation(e)) {
+                return Optional.of(error("Phone number or email already registered"));
+            }
+            log.error("User registration failed", e);
+            return Optional.of(error("An error occurred during registration"));
+        }
+    }
 
     /** db.addUser(...) with the original P2002 handling. Returns an error response, or empty on success. */
     private Optional<ActionResponse> createUser(String id, String name, String email, String phone,
