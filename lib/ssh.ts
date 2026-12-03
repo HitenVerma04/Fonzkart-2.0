@@ -3,11 +3,18 @@ import { Client } from 'ssh2';
 // Runs one command on the mail server over SSH. Only called with commands built by lib/mail-admin.ts
 // (mailserverCommand: validated mailbox, base64 password) and only when MAILSERVER_SSH_HOST is set.
 
-/** The private key from MAILSERVER_SSH_KEY (a key pasted on one line with "\n" for its line breaks also works). */
-function sshKey(): string | null {
-  const raw = (process.env.MAILSERVER_SSH_KEY || '').trim();
+/**
+ * The private key from MAILSERVER_SSH_KEY. A key saved in a one-line field loses its line breaks (or has them as
+ * "\n" or spaces), which SSH libraries refuse, so the key is rebuilt: its BEGIN line, its base64 body in lines of 64,
+ * its END line.
+ */
+export function sshKey(): string | null {
+  const raw = (process.env.MAILSERVER_SSH_KEY || '').replace(/\\n/g, '\n').trim();
   if (!raw) return null;
-  return raw.includes('\n') ? raw : raw.replace(/\\n/g, '\n');
+  const pem = raw.match(/-----BEGIN ([A-Z0-9 ]+)-----([\s\S]*?)-----END \1-----/);
+  if (!pem) return raw;
+  const body = pem[2].replace(/\s+/g, '');
+  return `-----BEGIN ${pem[1]}-----\n${(body.match(/.{1,64}/g) ?? []).join('\n')}\n-----END ${pem[1]}-----\n`;
 }
 
 export async function execSSH(host: string, cmd: string): Promise<string> {
