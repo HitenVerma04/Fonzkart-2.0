@@ -943,7 +943,7 @@ function CategoryCard({ card, index, badge, caption, onClick }: {
             <span aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(150deg,rgba(255,255,255,0.7)_0%,rgba(255,255,255,0)_40%)] dark:bg-[linear-gradient(150deg,rgba(255,255,255,0.1)_0%,rgba(255,255,255,0)_40%)]" />
             {badge ? (
                 <span className="absolute z-20 rounded-full bg-[#16a34a] font-black leading-none text-white shadow"
-                    style={{ top: '5.4cqw', right: '5.4cqw', fontSize: '7.6cqw', padding: '1.8cqw 5.4cqw', letterSpacing: '0.04em' }}>
+                    style={{ top: '26cqw', right: '5.4cqw', fontSize: '7.6cqw', padding: '1.8cqw 5.4cqw', letterSpacing: '0.04em' }}>
                     {badge}
                 </span>
             ) : null}
