@@ -1,6 +1,6 @@
 'use client';
 
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { useFlyRouter } from '@/components/nav/nav-events';
 import { useServicesOpen } from '@/components/nav/useServicesOpen';
 
@@ -879,111 +879,110 @@ const BulkOrdersGraphic = () => (
 );
 
 // --- Data ---
-const categories = [
-    {
-        id: 'smartphone',
-        name: 'Smartphones',
-        subtext: 'Instant payment for your phone',
-        component: <SmartphoneGraphic />,
-        bgColors: 'bg-blue-50 dark:bg-white/[0.03] dark:backdrop-blur-xl dark:border-white/10 dark:border dark:hover:bg-white/[0.06] dark:hover:shadow-[0_0_30px_rgba(19,226,91,0.2)]',
-        textColor: 'text-blue-900 dark:text-blue-100'
-    },
-    {
-        id: 'tablet',
-        name: 'Tablets',
-        subtext: 'Instant payment for your tablet',
-        component: <TabletGraphic />,
-        bgColors: 'bg-purple-50 dark:bg-white/[0.03] dark:backdrop-blur-xl dark:border-white/10 dark:border dark:hover:bg-white/[0.06] dark:hover:shadow-[0_0_30px_rgba(19,226,91,0.2)]',
-        textColor: 'text-purple-900 dark:text-purple-100'
-    },
-    {
-        id: 'camera',
-        name: 'Cameras',
-        subtext: 'Premium value for your gear',
-        component: <CameraGraphic />,
-        bgColors: 'bg-rose-50 dark:bg-white/[0.03] dark:backdrop-blur-xl dark:border-white/10 dark:border dark:hover:bg-white/[0.06] dark:hover:shadow-[0_0_30px_rgba(19,226,91,0.2)]',
-        textColor: 'text-rose-900 dark:text-rose-100'
-    },
-    {
-        id: 'laptop',
-        name: 'Laptops',
-        subtext: 'Upgrade today, highest payouts',
-        component: <LaptopGraphic />,
-        bgColors: 'bg-cyan-50 dark:bg-white/[0.03] dark:backdrop-blur-xl dark:border-white/10 dark:border dark:hover:bg-white/[0.06] dark:hover:shadow-[0_0_30px_rgba(19,226,91,0.2)]',
-        textColor: 'text-cyan-900 dark:text-cyan-100'
-    },
-    {
-        id: 'watch',
-        name: 'Smartwatches',
-        subtext: 'Top market prices guaranteed',
-        component: <WatchGraphic />,
-        bgColors: 'bg-orange-50 dark:bg-white/[0.03] dark:backdrop-blur-xl dark:border-white/10 dark:border dark:hover:bg-white/[0.06] dark:hover:shadow-[0_0_30px_rgba(19,226,91,0.2)]',
-        textColor: 'text-orange-900 dark:text-orange-100'
-    },
-    {
-        id: 'smarttv',
-        name: 'Smart TVs',
-        subtext: 'Best value for your television',
-        component: <TvGraphic />,
-        bgColors: 'bg-emerald-50 dark:bg-white/[0.03] dark:backdrop-blur-xl dark:border-white/10 dark:border dark:hover:bg-white/[0.06] dark:hover:shadow-[0_0_30px_rgba(19,226,91,0.2)]',
-        textColor: 'text-emerald-900 dark:text-emerald-100'
-    },
-    {
-        id: 'console',
-        name: 'Consoles',
-        subtext: 'Instant payment for your console',
-        component: <ConsoleGraphic />,
-        bgColors: 'bg-indigo-50 dark:bg-white/[0.03] dark:backdrop-blur-xl dark:border-white/10 dark:border dark:hover:bg-white/[0.06] dark:hover:shadow-[0_0_30px_rgba(19,226,91,0.2)]',
-        textColor: 'text-indigo-900 dark:text-indigo-100'
-    },
-    {
-        id: 'desktop',
-        name: 'Desktops',
-        subtext: 'SELL YOUR OLD PC, GET PAID INSTANTLY',
-        component: <DesktopGraphic />,
-        bgColors: 'bg-[#f0fdf4] dark:bg-white/[0.03] dark:backdrop-blur-xl dark:border-white/10 dark:border dark:hover:bg-white/[0.06] dark:hover:shadow-[0_0_30px_rgba(19,226,91,0.2)]',
-        textColor: 'text-[#064e3b] dark:text-emerald-300'
-    },
-    {
-        id: 'earbuds',
-        name: 'Earbuds',
-        subtext: 'INSTANT QUOTE AND FAST MONEY',
-        component: <EarbudsGraphic />,
-        bgColors: 'bg-[#fdf4ff] dark:bg-white/[0.03] dark:backdrop-blur-xl dark:border-white/10 dark:border dark:hover:bg-white/[0.06] dark:hover:shadow-[0_0_30px_rgba(19,226,91,0.2)]',
-        textColor: 'text-[#701a75] dark:text-fuchsia-300'
-    },
-    {
-        id: 'repair',
-        name: 'Repair',
-        subtext: 'Quick, reliable, affordable',
-        component: <RepairGraphic />,
-        bgColors: 'bg-red-50 dark:bg-white/[0.03] dark:backdrop-blur-xl dark:border-white/10 dark:border dark:hover:bg-white/[0.06] dark:hover:shadow-[0_0_30px_rgba(19,226,91,0.2)]',
-        textColor: 'text-red-900 dark:text-red-100'
-    },
-    {
-        id: 'unbreakable-screenguard',
-        name: 'Screen Guard',
-        subtext: 'DOORSTEP FITTING • COMING SOON',
-        component: <ScreenGuardGraphic />,
-        bgColors: 'bg-[#f0fdfa] dark:bg-white/[0.03] dark:backdrop-blur-xl dark:border-white/10 dark:border dark:hover:bg-white/[0.06] dark:hover:shadow-[0_0_30px_rgba(19,226,91,0.2)]',
-        textColor: 'text-[#083344] dark:text-cyan-300'
-    },
-    {
-        id: 'bulk-orders',
-        name: 'Bulk Orders',
-        subtext: 'FOR BUSINESSES • SELL IT ASSETS IN BULK',
-        component: <BulkOrdersGraphic />,
-        bgColors: 'bg-[#ecfdf5] dark:bg-white/[0.03] dark:backdrop-blur-xl dark:border-white/10 dark:border dark:hover:bg-white/[0.06] dark:hover:shadow-[0_0_30px_rgba(16,185,129,0.2)]',
-        textColor: 'text-[#064e3b] dark:text-emerald-300'
-    },
+// The cards as the customer app draws them (mobile/apps/customer/src/categoryArt/CategoryCard.tsx): a portrait card
+// (height 1.4 × width) with the name at the top, the drawing in the middle and a small caption at the bottom, pastel
+// in light mode and a deep shade of the same hue in dark mode, with a glossy highlight. Everything scales with the
+// card's width (container units), as the app scales from its 112 dp reference card.
+type Card = {
+    id: string;
+    name: string;
+    caption: string;
+    art: React.ReactNode;
+    light: { bg: string; text: string };
+    dark: { bg: string; text: string };
+};
+
+const SELL: Card[] = [
+    { id: 'smartphone', name: 'Smartphones', caption: 'Instant payment for your phone', art: <SmartphoneGraphic />, light: { bg: '#eff6ff', text: '#1e3a8a' }, dark: { bg: '#0f1d3a', text: '#bfdbfe' } },
+    { id: 'tablet', name: 'Tablets', caption: 'Instant payment for your tablet', art: <TabletGraphic />, light: { bg: '#faf5ff', text: '#581c87' }, dark: { bg: '#22123a', text: '#e9d5ff' } },
+    { id: 'camera', name: 'Cameras', caption: 'Premium value for your gear', art: <CameraGraphic />, light: { bg: '#fff1f2', text: '#881337' }, dark: { bg: '#2d1018', text: '#fecdd3' } },
+    { id: 'laptop', name: 'Laptops', caption: 'Upgrade today, highest payouts', art: <LaptopGraphic />, light: { bg: '#ecfeff', text: '#164e63' }, dark: { bg: '#0b2630', text: '#a5f3fc' } },
+    { id: 'watch', name: 'Smartwatches', caption: 'Top market prices guaranteed', art: <WatchGraphic />, light: { bg: '#fff7ed', text: '#7c2d12' }, dark: { bg: '#2e1a0c', text: '#fed7aa' } },
+    { id: 'smarttv', name: 'Smart TVs', caption: 'Best value for your television', art: <TvGraphic />, light: { bg: '#ecfdf5', text: '#064e3b' }, dark: { bg: '#0a2a1f', text: '#a7f3d0' } },
+    { id: 'console', name: 'Consoles', caption: 'Instant payment for your console', art: <ConsoleGraphic />, light: { bg: '#eef2ff', text: '#312e81' }, dark: { bg: '#171a3d', text: '#c7d2fe' } },
+    { id: 'desktop', name: 'Desktops', caption: 'Sell your old PC, get paid instantly', art: <DesktopGraphic />, light: { bg: '#f0fdf4', text: '#064e3b' }, dark: { bg: '#0c2416', text: '#bbf7d0' } },
+    { id: 'earbuds', name: 'Earbuds', caption: 'Instant quote and fast money', art: <EarbudsGraphic />, light: { bg: '#fdf4ff', text: '#701a75' }, dark: { bg: '#2a1030', text: '#f5d0fe' } },
 ];
 
+const PROTECT: Card[] = [
+    { id: 'repair', name: 'Repair', caption: 'Quick, reliable, affordable', art: <RepairGraphic />, light: { bg: '#fef2f2', text: '#7f1d1d' }, dark: { bg: '#2e1111', text: '#fecaca' } },
+    { id: 'unbreakable-screenguard', name: 'Screen Guard', caption: 'Doorstep fitting · coming soon', art: <ScreenGuardGraphic />, light: { bg: '#f0fdfa', text: '#083344' }, dark: { bg: '#082a28', text: '#99f6e4' } },
+    { id: 'bulk-orders', name: 'Bulk Orders', caption: 'For businesses · sell IT assets in bulk', art: <BulkOrdersGraphic />, light: { bg: '#fff8eb', text: '#78350f' }, dark: { bg: '#2e1f08', text: '#fde68a' } },
+];
+
+// The app's grid: three cards a row on phones, more on wider screens.
+const GRID = 'grid grid-cols-3 gap-2.5 sm:grid-cols-4 sm:gap-4 lg:grid-cols-6';
+
+function CategoryCard({ card, index, badge, caption, onClick }: {
+    card: Card;
+    index: number;
+    badge?: string;
+    caption?: string;
+    onClick: () => void;
+}) {
+    const reduceMotion = useReducedMotion();
+    const colors = {
+        '--card-bg': card.light.bg, '--card-text': card.light.text,
+        '--card-bg-dark': card.dark.bg, '--card-text-dark': card.dark.text,
+    } as React.CSSProperties;
+    return (
+        <motion.button
+            type="button"
+            onClick={onClick}
+            aria-label={card.name}
+            initial={{ opacity: 0, scale: 0.95 }}
+            whileInView={{ opacity: 1, scale: 1 }}
+            viewport={{ once: true }}
+            transition={{ delay: (index % 6) * 0.08, duration: 0.4 }}
+            whileHover={reduceMotion ? undefined : { y: -4 }}
+            whileTap={{ scale: 0.95 }}
+            style={colors}
+            className="group relative flex aspect-[1/1.4] w-full flex-col overflow-hidden rounded-2xl border border-black/[0.08] bg-[var(--card-bg)] text-left text-[var(--card-text)] shadow-sm transition-shadow [container-type:inline-size] hover:shadow-xl dark:border-white/10 dark:bg-[var(--card-bg-dark)] dark:text-[var(--card-text-dark)]"
+        >
+            {/* Glossy highlight, as on the app. */}
+            <span aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(150deg,rgba(255,255,255,0.7)_0%,rgba(255,255,255,0)_40%)] dark:bg-[linear-gradient(150deg,rgba(255,255,255,0.1)_0%,rgba(255,255,255,0)_40%)]" />
+            {badge ? (
+                <span className="absolute z-20 rounded-full bg-[#16a34a] font-black leading-none text-white shadow"
+                    style={{ top: '5.4cqw', right: '5.4cqw', fontSize: '7.6cqw', padding: '1.8cqw 5.4cqw', letterSpacing: '0.04em' }}>
+                    {badge}
+                </span>
+            ) : null}
+            <span className="relative z-10 block w-full truncate font-black"
+                style={{ height: '25cqw', padding: '7.1cqw 7.1cqw 0', fontSize: card.name.length > 10 ? '12cqw' : '13.4cqw', lineHeight: '17.9cqw', letterSpacing: '-0.02em' }}>
+                {card.name}
+            </span>
+            {/* The drawing fills the space between name and caption; it tilts slowly in 3D, as on the app. */}
+            <span aria-hidden className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden [perspective:600px]">
+                <motion.span
+                    className="block w-full"
+                    style={{ aspectRatio: '4 / 3', rotateX: 6 }}
+                    animate={reduceMotion ? undefined : { rotateY: [-9, 9, -9] }}
+                    transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut', delay: (index % 3) * 0.6 }}
+                >
+                    {card.art}
+                </motion.span>
+            </span>
+            <span className="relative z-10 line-clamp-2 block w-full text-center font-bold uppercase opacity-80"
+                style={{ height: '25cqw', padding: '1.8cqw 7.1cqw 0', fontSize: '7.1cqw', lineHeight: '8.9cqw', letterSpacing: '0.05em' }}>
+                {caption ?? card.caption}
+            </span>
+        </motion.button>
+    );
+}
+
+function SectionHeader({ title, subtitle }: { title: string; subtitle: string }) {
+    return (
+        <div className="mb-3 sm:mb-4">
+            <h3 className="text-xl font-black tracking-tight dark:text-white sm:text-2xl">{title}</h3>
+            <p className="text-sm text-muted-foreground dark:text-slate-400">{subtitle}</p>
+        </div>
+    );
+}
 
 export default function CategorySelector({ onSelect }: CategorySelectorProps) {
     const router = useFlyRouter();
     // Repair reads "coming soon" (like Screen Guard) until the admin switches it on.
     const repairOpen = useServicesOpen().repair;
-    const soon = (id: string) => id === 'unbreakable-screenguard' || (id === 'repair' && !repairOpen);
 
     const handleClick = (id: string) => {
         if (id === 'bulk-orders') {
@@ -995,48 +994,31 @@ export default function CategorySelector({ onSelect }: CategorySelectorProps) {
 
     return (
         <div className="space-y-8">
-            <div className="text-center space-y-2 mb-12">
-                <h2 className="text-3xl md:text-5xl font-bold dark:text-white tracking-tight">What would you like to sell?</h2>
-                <p className="text-muted-foreground dark:text-slate-400 text-lg">Select a category to proceed</p>
+            <div className="mb-8 space-y-2 text-center sm:mb-10">
+                <h2 className="text-3xl font-bold tracking-tight dark:text-white md:text-5xl">What would you like to sell?</h2>
+                <p className="text-lg text-muted-foreground dark:text-slate-400">Select a category to proceed</p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 container px-4 mx-auto">
-                {categories.map((cat, index) => (
-                    <motion.button
-                        key={cat.id}
-                        initial={{ opacity: 0, scale: 0.95 }}
-                        whileInView={{ opacity: 1, scale: 1 }}
-                        transition={{ delay: index * 0.1, duration: 0.4 }}
-                        viewport={{ once: true }}
-                        onClick={() => handleClick(cat.id)}
-                        className={`
-                            relative h-60 md:h-72 w-full rounded-[2rem] overflow-hidden text-left
-                            border transition-all duration-300 group
-                            ${cat.bgColors} hover:shadow-xl hover:-translate-y-1
-                            border-transparent hover:border-black/5 dark:hover:border-white/10
-                        `}
-                    >
-                        {soon(cat.id) && (
-                            <span className="absolute right-5 top-5 z-30 rounded-full bg-emerald-600 px-3 py-1 text-[10px] font-black tracking-[0.15em] text-white shadow-lg animate-pulse">
-                                SOON
-                            </span>
-                        )}
-                        {/* Text Content */}
-                        <div className="absolute top-6 left-6 md:top-8 md:left-8 z-20 w-3/4">
-                            <p className={`text-[10px] md:text-xs font-bold uppercase tracking-wider opacity-70 mb-2 ${cat.textColor}`}>
-                                {cat.id === 'repair' && !repairOpen ? 'REPAIRS • COMING SOON' : cat.subtext}
-                            </p>
-                            <h3 className={`text-3xl md:text-4xl font-bold tracking-tight ${cat.textColor} leading-none`}>
-                                {cat.name}
-                            </h3>
-                        </div>
+            <div className="container mx-auto max-w-6xl space-y-8 px-4">
+                <section>
+                    <SectionHeader title="Sell Your Device" subtitle="Choose a category to see your price" />
+                    <div className={GRID}>
+                        {SELL.map((card, index) => (
+                            <CategoryCard key={card.id} card={card} index={index} onClick={() => handleClick(card.id)} />
+                        ))}
+                    </div>
+                </section>
 
-                        {/* Graphic */}
-                        <div className="absolute bottom-3 right-3 md:bottom-2 md:right-2 w-48 h-38 md:w-72 md:h-54 transform group-hover:scale-110 transition-transform duration-500 ease-out origin-bottom-right z-10">
-                            {cat.component}
-                        </div>
-                    </motion.button>
-                ))}
+                <section>
+                    <SectionHeader title="Repair & Protect" subtitle="Fix, guard or extend your device life" />
+                    <div className={GRID}>
+                        {PROTECT.map((card, index) => (
+                            <CategoryCard key={card.id} card={card} index={index} onClick={() => handleClick(card.id)}
+                                {...(card.id === 'unbreakable-screenguard' ? { badge: 'SOON' } : {})}
+                                {...(card.id === 'repair' && !repairOpen ? { badge: 'SOON', caption: 'Doorstep repairs · coming soon' } : {})} />
+                        ))}
+                    </div>
+                </section>
             </div>
         </div>
     );
