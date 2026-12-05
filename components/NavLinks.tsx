@@ -34,7 +34,7 @@ export function NavLinks({ session, isAdminUser }: { session: { user?: NavLinksS
     // Buy and Repair say "Soon" until they take orders (their admin switches).
     const open = useServicesOpen();
     const primaryLinks: { href: string; label: string; badge?: string; badgePulse?: boolean }[] = [
-        { href: '/sell', label: 'Check Price' },
+        { href: '/sell', label: 'Sell' },
         { href: '/buy', label: 'Buy', ...(open.buy ? {} : { badge: 'Soon' }) },
         { href: '/repair', label: 'Repair', ...(open.repair ? {} : { badge: 'Soon' }) },
         { href: '/screen-guard', label: 'Screen Guards' },

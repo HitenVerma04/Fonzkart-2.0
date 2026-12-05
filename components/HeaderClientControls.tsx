@@ -73,7 +73,7 @@ export function HeaderClientControls({ session, isAdminUser }: HeaderClientContr
                 <Link
                     href="/sell"
                     className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-gradient-to-r from-emerald-600 to-green-600 text-white font-bold text-xs shadow-xs hover:shadow-md transition-all active:scale-95"
-                    aria-label="Sell Gadget / Check Price"
+                    aria-label="Sell"
                 >
                     <Smartphone className="h-3.5 w-3.5" />
                     <span>Sell</span>

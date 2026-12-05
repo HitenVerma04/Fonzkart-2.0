@@ -895,18 +895,21 @@ type Card = {
 const SELL: Card[] = [
     { id: 'smartphone', name: 'Smartphones', caption: 'Instant payment for your phone', art: <SmartphoneGraphic />, light: { bg: '#eff6ff', text: '#1e3a8a' }, dark: { bg: '#0f1d3a', text: '#bfdbfe' } },
     { id: 'tablet', name: 'Tablets', caption: 'Instant payment for your tablet', art: <TabletGraphic />, light: { bg: '#faf5ff', text: '#581c87' }, dark: { bg: '#22123a', text: '#e9d5ff' } },
-    { id: 'camera', name: 'Cameras', caption: 'Premium value for your gear', art: <CameraGraphic />, light: { bg: '#fff1f2', text: '#881337' }, dark: { bg: '#2d1018', text: '#fecdd3' } },
     { id: 'laptop', name: 'Laptops', caption: 'Upgrade today, highest payouts', art: <LaptopGraphic />, light: { bg: '#ecfeff', text: '#164e63' }, dark: { bg: '#0b2630', text: '#a5f3fc' } },
-    { id: 'watch', name: 'Smartwatches', caption: 'Top market prices guaranteed', art: <WatchGraphic />, light: { bg: '#fff7ed', text: '#7c2d12' }, dark: { bg: '#2e1a0c', text: '#fed7aa' } },
     { id: 'smarttv', name: 'Smart TVs', caption: 'Best value for your television', art: <TvGraphic />, light: { bg: '#ecfdf5', text: '#064e3b' }, dark: { bg: '#0a2a1f', text: '#a7f3d0' } },
-    { id: 'console', name: 'Consoles', caption: 'Instant payment for your console', art: <ConsoleGraphic />, light: { bg: '#eef2ff', text: '#312e81' }, dark: { bg: '#171a3d', text: '#c7d2fe' } },
     { id: 'desktop', name: 'Desktops', caption: 'Sell your old PC, get paid instantly', art: <DesktopGraphic />, light: { bg: '#f0fdf4', text: '#064e3b' }, dark: { bg: '#0c2416', text: '#bbf7d0' } },
+    { id: 'console', name: 'Consoles', caption: 'Instant payment for your console', art: <ConsoleGraphic />, light: { bg: '#eef2ff', text: '#312e81' }, dark: { bg: '#171a3d', text: '#c7d2fe' } },
     { id: 'earbuds', name: 'Earbuds', caption: 'Instant quote and fast money', art: <EarbudsGraphic />, light: { bg: '#fdf4ff', text: '#701a75' }, dark: { bg: '#2a1030', text: '#f5d0fe' } },
+    { id: 'watch', name: 'Smartwatches', caption: 'Top market prices guaranteed', art: <WatchGraphic />, light: { bg: '#fff7ed', text: '#7c2d12' }, dark: { bg: '#2e1a0c', text: '#fed7aa' } },
+    { id: 'camera', name: 'Cameras', caption: 'Premium value for your gear', art: <CameraGraphic />, light: { bg: '#fff1f2', text: '#881337' }, dark: { bg: '#2d1018', text: '#fecdd3' } },
 ];
 
 const PROTECT: Card[] = [
     { id: 'repair', name: 'Repair', caption: 'Quick, reliable, affordable', art: <RepairGraphic />, light: { bg: '#fef2f2', text: '#7f1d1d' }, dark: { bg: '#2e1111', text: '#fecaca' } },
     { id: 'unbreakable-screenguard', name: 'Screen Guard', caption: 'Doorstep fitting · coming soon', art: <ScreenGuardGraphic />, light: { bg: '#f0fdfa', text: '#083344' }, dark: { bg: '#082a28', text: '#99f6e4' } },
+];
+
+const BULK: Card[] = [
     { id: 'bulk-orders', name: 'Bulk Orders', caption: 'For businesses · sell IT assets in bulk', art: <BulkOrdersGraphic />, light: { bg: '#fff8eb', text: '#78350f' }, dark: { bg: '#2e1f08', text: '#fde68a' } },
 ];
 
@@ -1004,6 +1007,15 @@ export default function CategorySelector({ onSelect }: CategorySelectorProps) {
                     <SectionHeader title="Sell Your Device" subtitle="Choose a category to see your price" />
                     <div className={GRID}>
                         {SELL.map((card, index) => (
+                            <CategoryCard key={card.id} card={card} index={index} onClick={() => handleClick(card.id)} />
+                        ))}
+                    </div>
+                </section>
+
+                <section>
+                    <SectionHeader title="Bulk Orders" subtitle="For businesses: sell your company's devices in bulk" />
+                    <div className={GRID}>
+                        {BULK.map((card, index) => (
                             <CategoryCard key={card.id} card={card} index={index} onClick={() => handleClick(card.id)} />
                         ))}
                     </div>

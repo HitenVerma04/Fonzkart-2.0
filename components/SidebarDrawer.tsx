@@ -236,7 +236,7 @@ export function SidebarDrawer({ isOpen, onClose, session, isAdminUser }: Sidebar
                             }`}
                         >
                             <Smartphone className="h-4 w-4 text-muted-foreground" />
-                            Sell Smartphone / Check Price
+                            Sell
                         </Link>
                         <Link
                             href="/orders"
