@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<!-- Plays the Customer app's launch animation in a phone-sized frame, from the app's web build. Copy this file into the
+     web build (web-dist/customer) and open /launch-preview.html. Replay reloads the app; Light and Dark switch its
+     appearance (the app keeps the choice in localStorage, as on the website). -->
+<html><head><meta charset="utf-8"><title>Fonzkart · launch animation preview</title>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; align-items: center; justify-content: center; gap: 36px; background: #0b1210; color: #e2e8f0;
+    font: 500 14px/1.45 system-ui, 'Segoe UI', sans-serif; }
+  .phone { width: 390px; height: 844px; padding: 12px; border-radius: 54px; background: #1d2321;
+    box-shadow: 0 0 0 2px #2c3431 inset, 0 30px 70px -20px rgba(0,0,0,0.8); flex: none; }
+  iframe { width: 390px; height: 844px; border: 0; border-radius: 44px; background: #fff; display: block; }
+  .side { width: 220px; }
+  h1 { font-size: 18px; margin: 0 0 6px; color: #fff; }
+  p { margin: 0 0 18px; color: #94a3b8; }
+  button { display: block; width: 100%; margin: 0 0 10px; padding: 11px 14px; border-radius: 12px; border: 1px solid #2c3431;
+    background: #141b18; color: #e2e8f0; font: 700 14px system-ui, 'Segoe UI', sans-serif; cursor: pointer; text-align: left; }
+  button:hover { border-color: #22c55e; }
+  button.on { background: #16a34a; border-color: #16a34a; color: #fff; }
+  @media (max-height: 900px) { .phone { transform: scale(0.86); transform-origin: center; margin: -60px -27px; } }
+</style></head>
+<body>
+  <div class="phone"><iframe id="app" src="/" title="Customer app"></iframe></div>
+  <div class="side">
+    <h1>Launch animation</h1>
+    <p>Customer app, web build. It plays once each time the app starts.</p>
+    <button id="replay">▶ Replay</button>
+    <button data-look="light">Light</button>
+    <button data-look="dark">Dark</button>
+  </div>
+<script>
+  const KEY = 'fonzkart.appearance';
+  const app = document.getElementById('app');
+  const replay = () => { app.src = '/?t=' + Date.now(); };
+  const mark = () => document.querySelectorAll('[data-look]').forEach(b => b.classList.toggle('on', localStorage.getItem(KEY) === b.dataset.look));
+  document.getElementById('replay').onclick = replay;
+  document.querySelectorAll('[data-look]').forEach(b => b.onclick = () => { localStorage.setItem(KEY, b.dataset.look); mark(); replay(); });
+  if (!localStorage.getItem(KEY)) localStorage.setItem(KEY, 'dark');
+  mark();
+</script>
+</body></html>

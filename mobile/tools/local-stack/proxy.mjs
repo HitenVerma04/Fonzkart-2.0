@@ -10,7 +10,7 @@ const target = new URL(backend);
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.ttf': 'font/ttf',
-  '.woff2': 'font/woff2', '.webp': 'image/webp',
+  '.woff2': 'font/woff2', '.webp': 'image/webp', '.wasm': 'application/wasm',
 };
 
 createServer((req, res) => {
