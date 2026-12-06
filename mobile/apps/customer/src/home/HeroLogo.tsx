@@ -76,7 +76,10 @@ export function HeroLogo({ onDark, accent = '#22c55e' }: { onDark: boolean; acce
         </Animated.View>
       </View>
       <Animated.View style={[styles.text, textStyle]}>
-        <Text style={[styles.name, { color: nameColor }]} numberOfLines={1}>Fonzkart</Text>
+        {/* "Fonz" in ink (white on a dark header) and "kart" in the brand green, as in the logo. */}
+        <Text style={[styles.name, { color: nameColor }]} numberOfLines={1}>
+          Fonz<Text style={{ color: onDark ? '#4ade80' : '#159c4f' }}>kart</Text>
+        </Text>
         <Text style={[styles.tagline, { color: taglineColor }]} numberOfLines={1}>
           {TAGLINE.map((word, i) => (
             <Text key={word}>{i ? <Text style={{ color: accent }}>{'  •  '}</Text> : null}{word}</Text>

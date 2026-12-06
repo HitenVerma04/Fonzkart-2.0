@@ -910,7 +910,7 @@ const PROTECT: Card[] = [
 ];
 
 const BULK: Card[] = [
-    { id: 'bulk-orders', name: 'Bulk Orders', caption: 'For businesses · sell IT assets in bulk', art: <BulkOrdersGraphic />, light: { bg: '#fff8eb', text: '#78350f' }, dark: { bg: '#2e1f08', text: '#fde68a' } },
+    { id: 'bulk-orders', name: 'Bulk Orders', caption: 'Sell business devices in bulk', art: <BulkOrdersGraphic />, light: { bg: '#fff8eb', text: '#78350f' }, dark: { bg: '#2e1f08', text: '#fde68a' } },
 ];
 
 // The app's grid: three cards a row on phones, more on wider screens.

@@ -139,16 +139,17 @@ cart += [wheel(591.5, 526.25), wheel(914, 526.25)]
 
 # ---- Wordmark: F phone, ONZKA, rupee, T
 word = [phone(9, 664, 182, 991, 11, 4.5, 26, (53.5, 762.5, 139, 894))]
-D = "#0f172a"
+D = "#0f172a"  # O, N, Z in ink
+G = "#159c4f"  # K, A, rupee, T in the brand green ("Fonz" ink, "kart" green)
 word.append(f'<path fill="{D}" fill-rule="evenodd" d="M238,831.75a90.25,83.75 0 1,0 180.5,0a90.25,83.75 0 1,0 -180.5,0Z'
             f'M292.5,831.75a36,39.75 0 1,0 72,0a36,39.75 0 1,0 -72,0Z"/>')
 word.append(f'<path fill="{D}" d="M429,752V911.5H481.5V840L542,911.5H586.5V752H534V823L473,752Z"/>')                    # N
 word.append(f'<path fill="{D}" d="M599,752V793H668.5L598.5,877V911.5H744V869H669L740,785V752Z"/>')                       # Z
-word.append(f'<path fill="{D}" d="M751,752V911.5H803.5V873L815,859L855,911.5H920L851,822L914,752H855L803.5,808V752Z"/>') # K
-word.append(f'<path fill="{D}" fill-rule="evenodd" d="M960,752L890.3,911.5H945L957,883H1015L1027,911.5H1083.5L1013,752Z'
+word.append(f'<path fill="{G}" d="M751,752V911.5H803.5V873L815,859L855,911.5H920L851,822L914,752H855L803.5,808V752Z"/>') # K
+word.append(f'<path fill="{G}" fill-rule="evenodd" d="M960,752L890.3,911.5H945L957,883H1015L1027,911.5H1083.5L1013,752Z'
             f'M986.5,806L1000.5,845H972Z"/>')                                                                            # A
 word.append('<path fill="#159c4f" d="M1095,752H1236.5V777H1214L1215.5,783H1236.5V808.5H1222C1221,833 1207,849 1189,855L1224,911.5H1167L1135,862H1095V821H1149C1158,821 1164,815 1164.5,808.5H1095V782.5H1159.5Q1157,777 1148,777H1095Z"/>')  # rupee
-word.append(f'<path fill="{D}" d="M1251,752V793.5H1298V911.5H1352V793.5H1399V752Z"/>')                                    # T
+word.append(f'<path fill="{G}" d="M1251,752V793.5H1298V911.5H1352V793.5H1399V752Z"/>')                                    # T
 
 # ---- Layout: the cart body (midpoint between the wheels) on the wordmark's centre line
 word_l, word_r = 9, 1399
@@ -182,3 +183,14 @@ print("centres: wordmark", word_c, "cart body", cart_body_c + dx)
 cmp_svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1408 1001" width="1408" height="1001">'
            f'<rect width="1408" height="1001" fill="#fff"/>{"".join(cart)}{"".join(word)}</svg>')
 open("out/compare.svg", "w").write(cmp_svg)
+
+# The cart on its own, for the website (public/brand/fonzkart_cart.svg): same drawing, tight box.
+cart_svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="351 8 706 570" width="706" height="570">'
+            f'<title>Fonzkart</title>{"".join(cart)}</svg>')
+open("out/fonzkart_cart.svg", "w").write(cart_svg)
+
+# The empty cart (frame, basket and wheels, no devices), for the website's launch animation
+# (public/brand/fonzkart_cart_empty.svg): the service icons jump into it there.
+empty = [cart[0]] + cart[-4:]
+open("out/fonzkart_cart_empty.svg", "w").write(
+    f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="351 8 706 570" width="706" height="570"><title>Fonzkart</title>{"".join(empty)}</svg>')

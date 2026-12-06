@@ -35,7 +35,7 @@ const LOOK: Record<HomeTileId, { background: string; text: string; caption: stri
   earbuds: { background: '#fdf4ff', text: '#701a75', caption: 'Instant quote and fast money' },
   repair: { background: '#fef2f2', text: '#7f1d1d', caption: 'Quick, reliable, affordable' },
   screenguard: { background: '#f0fdfa', text: '#083344', caption: 'Doorstep fitting · coming soon' },
-  bulk: { background: '#fff8eb', text: '#78350f', caption: 'For businesses · sell IT assets in bulk' },
+  bulk: { background: '#fff8eb', text: '#78350f', caption: 'Sell business devices in bulk' },
 };
 
 /** Dark mode: the same hue, deep instead of pastel, with light text. */

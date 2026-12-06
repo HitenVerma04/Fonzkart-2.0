@@ -148,7 +148,7 @@ export default function AdminSidebar({ role = 'SUPER_ADMIN' }: { role?: string }
                         <div className="relative w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500/15 to-emerald-600/5 dark:from-emerald-500/20 dark:to-transparent border border-emerald-500/25 flex items-center justify-center p-1.5 shadow-xs group-hover:scale-105 group-hover:border-emerald-500/50 transition-all duration-200">
                             {/* Official FonzKart Cart Logo */}
                             <Image 
-                                src="/cart.svg" 
+                                src="/brand/fonzkart_cart.svg" 
                                 alt="FonzKart Cart" 
                                 width={32} 
                                 height={32} 

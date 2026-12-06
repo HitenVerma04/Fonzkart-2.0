@@ -2,11 +2,13 @@
 
 import React from 'react';
 import { motion } from 'framer-motion';
-import { MultiGadgetComposition } from '@/components/icons/DeviceIcons';
+
+/** The brand cart's width : height (public/brand/fonzkart_cart.svg, drawn from mobile/brand/print/make_print_logo.py). */
+export const CART_RATIO = 706 / 570;
 
 /**
- * Fonzkart Cart Logo:
- * Multi-gadgets (Phone, Laptop, TV, Camera, Watch) sitting inside the shopping cart.
+ * The Fonzkart cart: the brand cart full of devices, the same picture as in the apps (mobile/brand/fonzkart_cart_icon.png)
+ * and the print logo. `size` is its width in pixels; with `animate` it bobs gently.
  */
 export const FCartLogo = ({
     className = '',
@@ -17,145 +19,27 @@ export const FCartLogo = ({
     size?: number;
     animate?: boolean;
 }) => {
-    // Scale factors relative to size
-    const cartW = size;
-    const cartH = size * 0.85;
-
-    const MotionOrDiv = animate ? motion.div : 'div';
-    const MotionOrSvg = animate ? motion.svg : 'svg';
-
-    const cartAnimation = animate
-        ? { animate: { y: [0, -2, 0] }, transition: { duration: 3, repeat: Infinity, ease: 'easeInOut' as const } }
-        : {};
-
-    const glowAnimation = animate
-        ? { animate: { opacity: [0, 0.6, 0] }, transition: { duration: 2.5, repeat: Infinity, ease: 'easeInOut' as const } }
-        : {};
-
-    const wheelPulse = animate
-        ? { animate: { scale: [1, 1.15, 1] }, transition: { duration: 1.5, repeat: Infinity, ease: 'easeInOut' as const } }
-        : {};
-
+    const height = Math.round(size / CART_RATIO);
+    const img = (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src="/brand/fonzkart_cart.svg" alt="" width={size} height={height} draggable={false} className="block h-full w-full" />
+    );
     return (
         <div
-            className={`relative inline-flex items-center justify-center select-none ${className}`}
-            style={{ width: cartW, height: cartH }}
+            className={`relative inline-flex select-none items-center justify-center ${className}`}
+            style={{ width: size, height }}
+            role="img"
             aria-label="Fonzkart"
         >
-            <MotionOrDiv
-                className="relative w-full h-full"
-                {...cartAnimation}
-            >
-                {/* Cart SVG */}
-                <MotionOrSvg
-                    width="100%"
-                    height="100%"
-                    viewBox="0 0 100 85"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                    className="drop-shadow-[0_0_15px_rgba(34,197,94,0.4)]"
-                    style={{ overflow: 'visible' }}
-                >
-                    {/* Glow fill inside cart basket */}
-                    <polygon
-                        points="22,55 33,60 82,60 90,38 24,38"
-                        className="fill-green-500/10 dark:fill-green-400/15"
-                    />
-
-                    {/* Speed trails */}
-                    {animate && (
-                        <>
-                            <motion.line
-                                x1="-5" y1="55" x2="10" y2="55"
-                                strokeWidth="2"
-                                className="stroke-emerald-500/50"
-                                strokeLinecap="round"
-                                animate={{ x: [-6, 6, -6], opacity: [0, 0.8, 0] }}
-                                transition={{ duration: 1.5, repeat: Infinity }}
-                            />
-                            <motion.line
-                                x1="0" y1="42" x2="12" y2="42"
-                                strokeWidth="1.5"
-                                className="stroke-teal-500/40"
-                                strokeLinecap="round"
-                                animate={{ x: [-4, 8, -4], opacity: [0, 0.7, 0] }}
-                                transition={{ duration: 2, repeat: Infinity, delay: 0.5 }}
-                            />
-                        </>
-                    )}
-
-                    {/* Cart body */}
-                    <path
-                        d="M5 5H16L24 54C24.7 57.3 27.6 59.5 31 59.5H80C83.2 59.5 85.9 57.5 86.8 54.5L95 33"
-                        className="stroke-green-600 dark:stroke-green-400"
-                        strokeWidth="4"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                    />
-
-                    {/* Cart accent glow line */}
-                    <motion.path
-                        d="M31 59.5H80C83.2 59.5 85.9 57.5 86.8 54.5L95 33"
-                        className="stroke-lime-400"
-                        strokeWidth="3"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        initial={{ opacity: 0 }}
-                        {...glowAnimation}
-                    />
-
-                    {/* Wheels */}
-                    <circle cx="35" cy="72" r="5" className="stroke-green-600 dark:stroke-green-400" strokeWidth="3.5" fill="none" />
-                    <circle cx="78" cy="72" r="5" className="stroke-green-600 dark:stroke-green-400" strokeWidth="3.5" fill="none" />
-
-                    {/* Wheel inner dots */}
-                    <motion.circle
-                        cx="35" cy="72" r="1.5"
-                        className="fill-green-400 dark:fill-green-300"
-                        {...wheelPulse}
-                    />
-                    <motion.circle
-                        cx="78" cy="72" r="1.5"
-                        className="fill-green-400 dark:fill-green-300"
-                        {...(animate ? { animate: { scale: [1, 1.15, 1] }, transition: { duration: 1.5, repeat: Infinity, ease: 'easeInOut' as const, delay: 0.3 } } : {})}
-                    />
-
-                    {/* Floating particles */}
-                    {animate && (
-                        <>
-                            <motion.circle
-                                cx="90" cy="15" r="2"
-                                className="fill-emerald-400"
-                                animate={{ y: [0, -8, 0], opacity: [0, 1, 0] }}
-                                transition={{ duration: 2.5, repeat: Infinity }}
-                            />
-                            <motion.circle
-                                cx="80" cy="22" r="1.5"
-                                className="fill-lime-400"
-                                animate={{ y: [0, -6, 0], opacity: [0, 1, 0] }}
-                                transition={{ duration: 2, repeat: Infinity, delay: 0.8 }}
-                            />
-                        </>
-                    )}
-                </MotionOrSvg>
-
-                {/* Multi-Gadget Composition — Centered inside the cart basket */}
-                <div
-                    className="absolute flex items-center justify-center pointer-events-none"
-                    style={{
-                        left: '54%',
-                        top: '40%',
-                        width: '62%',
-                        height: '50%',
-                        transform: 'translate(-50%, -50%)',
-                    }}
-                >
-                    <MultiGadgetComposition className="w-full h-full" />
-                </div>
-            </MotionOrDiv>
+            {animate ? (
+                <motion.div className="h-full w-full" animate={{ y: [0, -2, 0] }} transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}>
+                    {img}
+                </motion.div>
+            ) : (
+                img
+            )}
         </div>
     );
 };
 
 export default FCartLogo;
-

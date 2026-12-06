@@ -486,7 +486,7 @@ html[data-festive='christmas'].dark {
 .fac-puff { animation: fac-puff 4.67s linear infinite; }
 .fac-flow { animation: fac-flow 2s linear infinite; animation-direction: var(--d, normal); }
 
-/* The launch animation (components/ui/InitialLoader.tsx). The script in the head of the page adds fz-booted when it has
+/* The website's launch animation (components/ui/InitialLoader.tsx). The script in the head of the page adds fz-booted when it has
    already played in this tab, on staff pages, and for people who ask for less motion. */
 .fz-booted .fz-boot { display: none; }
 @keyframes fz-boot-failsafe { to { opacity: 0; visibility: hidden; } }
@@ -497,7 +497,9 @@ html[data-festive='christmas'].dark {
 @keyframes fz-halo { from { opacity: 0.5; transform: scale(0.97); } to { opacity: 0.72; transform: scale(1.04); } }
 .fz-boot {
   --fz-r: min(36.5vw, 180px, 29vh);
-  --fz-h: min(46px, 12.3vw);
+  --fz-cart-w: min(300px, 64vw);
+  --fz-cart-h: calc(var(--fz-cart-w) * 0.8074);
+  --fz-disc: calc(var(--fz-cart-w) * 0.17);
   position: fixed; inset: 0; z-index: 9999; overflow: hidden; cursor: pointer;
   animation: fz-boot-failsafe 0.3s 9s forwards;
 }
@@ -511,32 +513,19 @@ html[data-festive='christmas'].dark {
 .fz-boot-device { position: absolute; color: hsl(var(--primary)); opacity: 0.3; animation: fz-device 5s ease-in-out infinite alternate; }
 .fz-boot-center { position: absolute; left: 50%; top: 46%; width: 0; height: 0; }
 .fz-boot-halo { position: absolute; left: calc(var(--fz-r) * -1); top: calc(var(--fz-r) * -1); width: calc(var(--fz-r) * 2); height: calc(var(--fz-r) * 2); border-radius: 50%; background: radial-gradient(circle, rgba(var(--glow-a), 0.42) 0%, rgba(var(--glow-a), 0.14) 42%, rgba(var(--glow-a), 0) 70%); animation: fz-halo 2.4s ease-in-out infinite alternate; }
-.fz-boot-ring { position: absolute; left: calc(var(--fz-r) * -1); top: calc(var(--fz-r) * -1); width: calc(var(--fz-r) * 2); height: calc(var(--fz-r) * 2); border-radius: 50%; border: 1px solid hsl(var(--primary) / 0.35); transform: rotate(-0.1rad) scaleY(1.34); opacity: 0; }
-.fz-boot-shock { position: absolute; left: -70px; top: -70px; width: 140px; height: 140px; border-radius: 50%; border: 1px solid hsl(var(--primary)); opacity: 0; }
-.fz-boot-stack { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; width: calc(var(--fz-h) * 4.07); transform: translate(-50%, -50%); opacity: 0; will-change: transform, opacity; }
-.fz-boot-mark { height: calc(var(--fz-h) * 1.75); aspect-ratio: 450 / 675; }
-.fz-boot-mark img { width: 100%; height: 100%; object-fit: contain; }
-html[data-festive] .fz-boot-mark { background: hsl(var(--primary)); -webkit-mask: url(/brand/fonzkart_f_mark.png) center / contain no-repeat; mask: url(/brand/fonzkart_f_mark.png) center / contain no-repeat; }
-html[data-festive] .fz-boot-mark img { opacity: 0; }
-.fz-boot-window { width: 100%; height: var(--fz-h); overflow: hidden; }
-.fz-boot-window > div { width: 100%; height: 100%; overflow: hidden; }
-.fz-boot-letters { position: relative; width: 100%; height: 100%; }
-.fz-boot-letters img { width: 100%; height: 100%; object-fit: contain; }
-.fz-boot-light { position: absolute; left: 0; top: 0; width: 28%; height: 100%; opacity: 0; background: linear-gradient(100deg, transparent 0%, rgba(255, 255, 255, 0.75) 50%, transparent 100%); }
-.fz-boot-words { position: relative; width: 100%; height: 22px; color: hsl(var(--primary)); }
-.fz-boot-words span { position: absolute; inset: 0; text-align: center; font-size: 15px; line-height: 22px; font-weight: 800; letter-spacing: 3.5px; text-transform: uppercase; white-space: nowrap; opacity: 0; }
 .fz-boot-greeting { font-size: 15px; line-height: 20px; font-weight: 800; color: hsl(var(--primary)); white-space: nowrap; }
-.fz-boot-tile { position: absolute; left: -28px; top: -28px; width: 56px; height: 56px; opacity: 0; will-change: transform, opacity; }
-.fz-boot-aura { position: absolute; left: -42px; top: -42px; width: 140px; height: 140px; border-radius: 50%; opacity: 0; background: radial-gradient(circle, rgba(var(--glow-a), 0.55) 0%, rgba(var(--glow-a), 0.16) 45%, rgba(var(--glow-a), 0) 70%); }
-.fz-boot-pulse { position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid hsl(var(--primary)); opacity: 0; }
 .fz-boot-disc { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 50%; border: 1px solid hsl(var(--primary) / 0.3); background: hsl(var(--card)); color: hsl(var(--primary)); }
 .fz-boot-disc::before { content: ""; position: absolute; inset: 0 0 45% 0; background: linear-gradient(180deg, hsl(var(--primary) / 0.08) 0%, transparent 100%); }
-.fz-boot-disc.lit { opacity: 0; background: var(--lit); color: var(--on-lit); border-color: rgba(255, 255, 255, 0.4); }
-.fz-boot-disc.lit::before { background: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, transparent 100%); }
 .fz-boot-disc svg { position: relative; }
-.fz-boot-smear { position: absolute; left: -28px; top: -28px; width: 56px; height: 56px; border-radius: 50%; background: hsl(var(--primary)); opacity: 0; will-change: transform, opacity; }
-.fz-boot-trail { position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: hsl(var(--primary)); opacity: 0; }
-.fz-boot-wave { position: absolute; left: -32px; top: -32px; width: 64px; height: 64px; border-radius: 50%; border: 2px solid hsl(var(--primary)); opacity: 0; }
+.fz-launch-rig { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; transform-origin: 0 calc(var(--fz-cart-h) * 0.5); will-change: transform, opacity; }
+.fz-launch-cart { position: absolute; left: calc(var(--fz-cart-w) * -0.5); top: calc(var(--fz-cart-h) * -0.5); width: var(--fz-cart-w); height: var(--fz-cart-h); max-width: none; }
+.fz-launch-disc { left: calc(var(--fz-disc) * -0.5); top: calc(var(--fz-disc) * -0.5); right: auto; bottom: auto; width: var(--fz-disc); height: var(--fz-disc); opacity: 0; background: hsl(var(--primary)); color: #ffffff; border: 2px solid rgba(255, 255, 255, 0.85); box-shadow: 0 8px 18px -6px rgba(var(--glow-a), 0.75); will-change: transform, opacity; }
+.fz-launch-disc::before { background: linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, transparent 100%); }
+.fz-launch-disc svg { width: 54%; height: 54%; }
+.fz-launch-wave { position: absolute; left: calc(var(--fz-disc) * -0.6); top: calc(var(--fz-disc) * -0.6); width: calc(var(--fz-disc) * 1.2); height: calc(var(--fz-disc) * 1.2); border-radius: 50%; border: 2px solid hsl(var(--primary)); opacity: 0; }
+.fz-launch-streak { position: absolute; left: 0; width: calc(var(--fz-cart-w) * 0.6); height: 3px; border-radius: 3px; opacity: 0; transform-origin: 100% 50%; background: linear-gradient(90deg, transparent, hsl(var(--primary))); }
+.fz-launch-name { position: absolute; left: 0; top: calc(var(--fz-cart-h) * 0.5 + 22px); width: min(270px, 62vw); display: flex; flex-direction: column; align-items: center; gap: 8px; opacity: 0; transform: translate(-50%, 10px); }
+.fz-launch-name img { width: 100%; height: auto; }
 
 @media (prefers-reduced-motion: reduce) {
   .fz-sway, .fz-twinkle, .fz-turn, .fz-flame, .fz-bob, .fz-fall, .guard-float, .guard-drift, .guard-glint,

@@ -4,7 +4,7 @@
 # generate the Prisma client and run the Next.js dev server.
 set -e
 cd /work
-tar --exclude=./node_modules --exclude=./.next --exclude=./backend --exclude=./public --exclude=./order-flow \
+tar --exclude=./node_modules --exclude=./.next --exclude=./backend --exclude=./mobile --exclude=./public --exclude=./order-flow \
     --exclude=./security-hardening --exclude=./notifications-fix --exclude=./deploy/originals -cf - . | tar -C /app -xf -
 cd /app
 if ! cmp -s package-lock.json node_modules/.fonzkart-lock 2>/dev/null; then
