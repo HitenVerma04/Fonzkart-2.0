@@ -3,13 +3,13 @@
 export const SELL_CATEGORIES = [
   { id: 'smartphone', name: 'Smartphones' },
   { id: 'tablet', name: 'Tablets' },
-  { id: 'camera', name: 'Cameras' },
   { id: 'laptop', name: 'Laptops' },
-  { id: 'watch', name: 'Smartwatches' },
   { id: 'smarttv', name: 'Smart TVs' },
-  { id: 'console', name: 'Consoles' },
   { id: 'desktop', name: 'Desktops' },
+  { id: 'console', name: 'Consoles' },
   { id: 'earbuds', name: 'Earbuds' },
+  { id: 'watch', name: 'Smartwatches' },
+  { id: 'camera', name: 'Cameras' },
 ] as const;
 
 export type SellCategoryId = (typeof SELL_CATEGORIES)[number]['id'];

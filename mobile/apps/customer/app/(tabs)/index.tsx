@@ -208,6 +208,13 @@ export default function Home() {
         </Appear>
 
         <Appear index={2} style={styles.block}>
+          <SectionHeader big title="Bulk Orders" subtitle="For businesses: sell your company's devices in bulk" />
+          <View style={styles.grid}>
+            <CategoryCard id="bulk" name="Bulk Orders" width={categoryWidth} index={0} onPress={() => router.push('/bulk')} />
+          </View>
+        </Appear>
+
+        <Appear index={2} style={styles.block}>
           <SectionHeader big title="Repair & Protect" subtitle="Fix, guard or extend your device life"
             action={{ label: 'See all', onPress: () => router.navigate('/repair') }} />
           <View style={styles.grid}>
@@ -216,7 +223,6 @@ export default function Home() {
             <View ref={launchTarget('screenguard')} collapsable={false}>
               <CategoryCard id="screenguard" name="Screen Guard" badge="SOON" width={categoryWidth} index={1} onPress={() => router.push('/screen-guard')} />
             </View>
-            <CategoryCard id="bulk" name="Bulk Orders" width={categoryWidth} index={2} onPress={() => router.push('/bulk')} />
           </View>
         </Appear>
         </View>
