@@ -1,4 +1,5 @@
-# Redraws the Fonzkart stacked logo as clean vector art for large prints (A1).
+# Redraws the Fonzkart stacked logo as clean vector art for large prints (A1): the cart over "Fonzkart" lettered
+# as in the website header. Run from mobile/brand: python print/make_print_logo.py (writes out/).
 # Coordinates are in the pixel space of mobile/brand/fonzkart_lockup_stacked.png (1408 x 1001).
 # Letters, devices and wheels are exact geometry measured from that file; the free-form curves
 # (cart frame, lime stripe, F leaves) are taken from the image's edges at sub-pixel precision and
@@ -137,22 +138,20 @@ cart.append(f'<path fill="none" stroke="#16a34a" stroke-width="29.8" stroke-line
 cart.append(f'<path fill="none" stroke="#a3e635" stroke-width="18.7" stroke-linecap="round" stroke-linejoin="round" d="{lime_path}"/>')
 cart += [wheel(591.5, 526.25), wheel(914, 526.25)]
 
-# ---- Wordmark: F phone, ONZKA, rupee, T
-word = [phone(9, 664, 182, 991, 11, 4.5, 26, (53.5, 762.5, 139, 894))]
-D = "#0f172a"  # O, N, Z in ink
-G = "#159c4f"  # K, A, rupee, T in the brand green ("Fonz" ink, "kart" green)
-word.append(f'<path fill="{D}" fill-rule="evenodd" d="M238,831.75a90.25,83.75 0 1,0 180.5,0a90.25,83.75 0 1,0 -180.5,0Z'
-            f'M292.5,831.75a36,39.75 0 1,0 72,0a36,39.75 0 1,0 -72,0Z"/>')
-word.append(f'<path fill="{D}" d="M429,752V911.5H481.5V840L542,911.5H586.5V752H534V823L473,752Z"/>')                    # N
-word.append(f'<path fill="{D}" d="M599,752V793H668.5L598.5,877V911.5H744V869H669L740,785V752Z"/>')                       # Z
-word.append(f'<path fill="{G}" d="M751,752V911.5H803.5V873L815,859L855,911.5H920L851,822L914,752H855L803.5,808V752Z"/>') # K
-word.append(f'<path fill="{G}" fill-rule="evenodd" d="M960,752L890.3,911.5H945L957,883H1015L1027,911.5H1083.5L1013,752Z'
-            f'M986.5,806L1000.5,845H972Z"/>')                                                                            # A
-word.append('<path fill="#159c4f" d="M1095,752H1236.5V777H1214L1215.5,783H1236.5V808.5H1222C1221,833 1207,849 1189,855L1224,911.5H1167L1135,862H1095V821H1149C1158,821 1164,815 1164.5,808.5H1095V782.5H1159.5Q1157,777 1148,777H1095Z"/>')  # rupee
-word.append(f'<path fill="{G}" d="M1251,752V793.5H1298V911.5H1352V793.5H1399V752Z"/>')                                    # T
+# ---- Wordmark: "Fonzkart" as the website header writes it (Geist, weight 900, letter-spacing -0.035em), "Fonz" in
+# ink and "kart" in the website's green. No F-phone and no rupee. Outlines from print/wordmark_from_geist.py.
+import json
+WM = json.load(open("print/wordmark_geist.json"))
+INK, GREEN = "#111827", "#16a34a"  # app/globals.css: .fz-fonz and --primary
+word_l, word_r = 114, 1294         # about 1.7 times the cart's width, centred where the old wordmark was
+CAP_TOP = 664                      # about 0.45 of a capital's height below the wheels
+s = (word_r - word_l) / (WM["right"] - WM["left"])
+tx, ty = word_l - WM["left"] * s, CAP_TOP - WM["top"] * s
+word = [f'<g transform="matrix({s:.6f} 0 0 {s:.6f} {tx:.3f} {ty:.3f})">'
+        f'<path fill="{INK}" d="{WM["fonz"]}"/><path fill="{GREEN}" d="{WM["kart"]}"/></g>']
+word_bottom = ty + WM["bottom"] * s
 
 # ---- Layout: the cart body (midpoint between the wheels) on the wordmark's centre line
-word_l, word_r = 9, 1399
 word_c = (word_l + word_r) / 2
 cart_body_c = (591.5 + 914) / 2
 dx = word_c - cart_body_c
@@ -160,7 +159,7 @@ cart_l, cart_r = 352 + dx, 1055 + dx
 margin = 60
 L = min(word_l, cart_l) - margin
 Rr = max(word_r, cart_r) + margin
-T, B = 9 - margin, 991 + margin
+T, B = 9 - margin, word_bottom + margin
 W, H = Rr - L, B - T
 
 def svg(width_attr, height_attr, bg=None):
@@ -207,3 +206,11 @@ flat = flat.replace(bar, '<clipPath id="tabup"><path d="M733.5,215.5 H929 V263.5
 assert "opacity" not in flat
 import cairosvg
 cairosvg.svg2eps(bytestring=flat.encode(), write_to="out/fonzkart_logo_A1.eps")
+
+# PDF, and 300 dpi pictures: see-through PNG, PNG and JPG on white.
+cairosvg.svg2pdf(bytestring=svg(f"{mm_w}mm", f"{mm_h:.1f}mm").encode(), write_to="out/fonzkart_logo_A1.pdf")
+px = round(mm_w / 25.4 * 300)
+for name, bg in (("fonzkart_logo_A1_300dpi.png", None), ("fonzkart_logo_A1_300dpi_white.png", "#ffffff")):
+    cairosvg.svg2png(bytestring=svg(W, H, bg).encode(), output_width=px, write_to="out/" + name)
+    Image.open("out/" + name).save("out/" + name, dpi=(300, 300), optimize=True)
+Image.open("out/fonzkart_logo_A1_300dpi_white.png").convert("RGB").save("out/fonzkart_logo_A1_300dpi.jpg", quality=93, dpi=(300, 300))
