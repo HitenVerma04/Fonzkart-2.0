@@ -194,3 +194,16 @@ open("out/fonzkart_cart.svg", "w").write(cart_svg)
 empty = [cart[0]] + cart[-4:]
 open("out/fonzkart_cart_empty.svg", "w").write(
     f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="351 8 706 570" width="706" height="570"><title>Fonzkart</title>{"".join(empty)}</svg>')
+
+# EPS for printers. PostScript has no transparency, so this copy uses the solid colours the see-through parts
+# make on white: the basket's light green, and the tablet's highlight bar over the two blues of its screen.
+flat = svg(f"{mm_w}mm", f"{mm_h:.1f}mm", "#ffffff")
+flat = flat.replace('<path fill="#20c55a" fill-opacity="0.12"', '<path fill="#e4f8eb"')
+bar = '<rect x="733.5" y="272" width="181.50" height="12.50" rx="6" fill="#ffffff" fill-opacity="0.25"/>'
+assert bar in flat
+flat = flat.replace(bar, '<clipPath id="tabup"><path d="M733.5,215.5 H929 V263.5 L733.5,297 Z"/></clipPath>'
+                         '<rect x="733.5" y="272" width="181.50" height="12.50" rx="6" fill="#41a3d5"/>'
+                         '<rect x="733.5" y="272" width="181.50" height="12.50" rx="6" fill="#54acda" clip-path="url(#tabup)"/>')
+assert "opacity" not in flat
+import cairosvg
+cairosvg.svg2eps(bytestring=flat.encode(), write_to="out/fonzkart_logo_A1.eps")
