@@ -1,110 +1,97 @@
-// The launch animation, played once per app start over the first screen. On a themed sky of drifting aurora lights,
-// rising stardust and floating devices, the F logo appears and the ONZKA₹T lettering is unveiled under it, while
-// Fonzkart's services (Sell, Buy, Repair, Screen Guard, Refurbish) turn around them like a precision dial: small round
-// icons on one faint line snap round a position at a time, smearing as they surge. Each stop is one service's moment:
-// it pops forward, large and glowing, with a pulse ring, the others dim, and its name appears under the logo. When the
-// app has loaded, the sky fades away and each icon flies to its real button with a trail of stardust, landing with
-// a ripple: Sell, Buy and Repair on the tab bar (Refurbish with Buy), Screen Guard on its card further down home.
+// The launch animation, played once per app start over the first screen. On the themed sky (drifting aurora lights and
+// stardust), the things people sell with us (phone, laptop, console, TV, watch, tablet, earbuds, camera, desktop) pop up
+// scattered across the screen, then hop one after another into the empty Fonzkart cart, which dips as each lands.
+// Meanwhile the name builds itself under the cart in a film-studio style: the F-phone and each letter of ONZKA₹T zoom
+// in from large, turning in from the side, and as each settles it sheds streaks of green light that fall away. "Fonz"
+// is ink and "kart" green, as on the website. A light sweeps across the name; once the app has loaded, the full cart
+// winds back and launches off to the right, and the sky fades to the home screen.
 //
-// Smoothness rules, as this is the app's first impression: only transforms and opacity animate (never width, zIndex or
-// shadows, which redo layout or repainting every frame); two clocks drive everything that loops (`angle` the sky, `spin`
-// the dial); groups of stars move as one view; the home screen's drawings wait (launchCovering); and nothing starts
-// until the first screen has been mounted.
+// Smoothness rules, as this is the app's first impression: only transforms and opacity animate (never sizes or
+// shadows); one clock drives the opening, so every piece is a pure function of time; the letters are static drawings
+// inside moving views; the home screen's drawings wait (launchCovering); and nothing starts until the first screen has
+// been mounted.
 import { useEffect, useMemo, useState } from 'react';
-import { Image, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Image, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
-  cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming, type SharedValue,
+  cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming, type SharedValue,
 } from 'react-native-reanimated';
+import Svg, { Path } from 'react-native-svg';
 import * as SplashScreen from 'expo-splash-screen';
 import { useIsFetching } from '@tanstack/react-query';
 import { useColors, useTheme } from '@fonzkart/ui';
 import { festiveGreeting, Icon, type IconName, useDesign } from './design';
-import { ServiceGlyph, type ServiceGlyphName } from './launchGlyphs';
-import { launchCovering, measureLaunchTarget } from './launchTargets';
+import { launchCovering } from './launchTargets';
+import { INK, KART_GREEN, LETTERS, letterViewBox, PHONE_BOX, WORDMARK_SIZE, type Letter } from './launch/letters';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
-const MARK = require('../../../brand/fonzkart_f_mark.png');
-const MARK_RATIO = 450 / 675; // the F's width / height
-const WORDMARK = require('../../../brand/fonzkart_wordmark.png');
-const WORDMARK_DARK = require('../../../brand/fonzkart_wordmark_dark.png');
-const RATIO = 1408 / 346; // wordmark width / height
-const PHONE = 190 / 1408; // share of the wordmark's width taken by the F-phone
-
-// In the order the dial shows them.
-const SERVICES: { id: ServiceGlyphName; word: string; target: string }[] = [
-  { id: 'sell', word: 'Sell', target: 'sell' },
-  { id: 'buy', word: 'Buy', target: 'buy' },
-  { id: 'repair', word: 'Repair', target: 'repair' },
-  { id: 'guard', word: 'Screen Guard', target: 'screenguard' },
-  { id: 'refurbish', word: 'Refurbish', target: 'buy' },
+const CART = require('../../../brand/fonzkart_cart_empty.png');
+const PHONE = require('../../../brand/fonzkart_f_icon.png');
+// The cart picture's box in its drawing's units (mobile/brand/print/make_print_logo.py), and where each device comes to
+// rest in the basket: five along the bottom, then four on top of them, a little uneven like a real load.
+const VIEW = { x: 351, y: 8, w: 706, h: 570 };
+const SLOTS: [number, number][] = [
+  [585, 355], [671, 349], [757, 356], [843, 349], [925, 353],
+  [628, 282], [714, 274], [800, 281], [886, 275],
 ];
-const COUNT = SERVICES.length;
-
-// The faint devices floating at the edges: icon, share of the screen across and down, size, phase.
-const DEVICES: [IconName, number, number, number, number][] = [
-  ['auto', 0.1, 0.1, 34, 0], ['laptop', 0.82, 0.08, 38, 1.3], ['watch', 0.08, 0.86, 30, 2.4], ['tablet', 0.84, 0.88, 36, 3.6], ['headphones', 0.5, 0.92, 30, 4.8],
+// The devices, in the order they jump, with where each waits (share of the screen across and down).
+const DEVICES: [IconName, number, number][] = [
+  ['auto', 0.16, 0.12], ['laptop', 0.84, 0.1], ['gamepad', 0.5, 0.075], ['tv', 0.11, 0.35], ['watch', 0.89, 0.37],
+  ['tablet', 0.14, 0.79], ['headphones', 0.86, 0.8], ['camera', 0.33, 0.9], ['monitor', 0.67, 0.91],
 ];
+const DISC = 0.145; // a device's disc in the basket, as a share of the cart's width
+const WAITING_SCALE = 1.35; // how much larger the discs are while scattered
 
-const TILE = 56;
-const LANDING_SCALE = 0.72; // a tile's size on arrival: about the size of the tab bar's icons
-const TILT = 1.34; // the orbit's height against its width: a tall ring, which keeps the logo in the middle clear
-const LEAN = -0.1; // the orbit's slant, in radians
-const SKY_SECONDS = 14; // one slow cycle of the sky
-const BEAT = 700; // one click of the dial, in milliseconds
-const MOVE = 0.6; // the share of a beat spent moving; the rest is the service's moment
-const SPOTLIGHT = 0.5; // how much larger the lit service grows
-const FRONT = Math.PI / 2; // the lit position: the bottom of the ring, nearest the viewer
-const WORD_HEIGHT = 22;
-const MIN_SHOW = 4500; // one full round of the dial
-const MAX_SHOW = 6500; // never held longer, however slow the network
-const STAGGER = 95;
-const FLIGHT = 780;
-const LANDED = 460; // the ripple after the last landing
-const TAU = Math.PI * 2;
-// The light along the top of a disc.
-const GLOSS_DARK = 'linear-gradient(180deg, rgba(255,255,255,0.17) 0%, rgba(255,255,255,0) 100%)';
-const GLOSS_LIGHT = 'linear-gradient(180deg, rgba(22,163,74,0.07) 0%, rgba(22,163,74,0) 100%)';
-const GLOSS_LIT = 'linear-gradient(180deg, rgba(255,255,255,0.34) 0%, rgba(255,255,255,0) 100%)';
+// Timings of the opening, in milliseconds on one clock.
+const SKY_IN = 450;
+const POP_AT = 80; // the first device appears
+const POP_STAGGER = 45;
+const POP = 320;
+const CART_AT = 200; // the cart rolls in
+const CART_IN = 450;
+const HOP_AT = 800; // the first device jumps
+const HOP_STAGGER = 115;
+const HOP = 430;
+const LETTERS_AT = 500; // the F-phone zooms in
+const LETTER_STAGGER = 85;
+const LETTER = 700;
+const SWEEP_AT = 1880;
+const SWEEP = 480;
+const OPENING = 2400; // the whole opening; the cart launches after it, once the app has loaded
+// After the opening.
+const WIND = 170; // the cart pulls back
+const GO = 450; // and shoots off
+const EXIT_DELAY = 300;
+const EXIT = 480; // the sky and the name fade
+const MAX_WAIT = 6000; // the cart never waits longer than this from the start, however slow the network
+const RIBBONS = [0.22, 0.5, 0.78]; // where the streaks of light leave each letter, across its width
+const RIBBON_COLORS = ['#22c55e', '#a3e635', '#159c4f'];
+const GLOSS = 'linear-gradient(180deg, rgba(255,255,255,0.34) 0%, rgba(255,255,255,0) 100%)';
 
-type Spot = { x: number; y: number };
-type Orbit = { cx: number; cy: number; radius: number; spin: SharedValue<number> };
-
-function place(angle: number, radius: number) {
+const clamp = (x: number) => {
   'worklet';
-  const x = Math.cos(angle) * radius;
-  const y = Math.sin(angle) * radius * TILT;
-  return { x: x * Math.cos(LEAN) - y * Math.sin(LEAN), y: x * Math.sin(LEAN) + y * Math.cos(LEAN), depth: Math.sin(angle) };
-}
-
-/** How far through the current click: 0 at a stop, surging to 1 at the next one. */
-function click(spin: number) {
+  return Math.min(1, Math.max(0, x));
+};
+const outCubic = (t: number) => {
   'worklet';
-  const beats = spin * COUNT;
-  const t = Math.min(1, (beats - Math.floor(beats)) / MOVE);
-  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-}
-
-/** The dial's turn for `spin` (0 to 1 is one round at a steady speed), moving in clicks. */
-function dial(spin: number) {
+  return 1 - (1 - t) ** 3;
+};
+const outQuart = (t: number) => {
   'worklet';
-  return (-(Math.floor(spin * COUNT) + click(spin)) / COUNT) * TAU;
-}
-
-/** 1 while the service at `offset` is at the lit position, fading to 0 half a click away. */
-function lit(spin: number, offset: number) {
+  return 1 - (1 - t) ** 4;
+};
+const inCubic = (t: number) => {
   'worklet';
-  const a = dial(spin) + offset;
-  const c = Math.max(0, 1 - Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) / (Math.PI / COUNT));
-  return c * c * (3 - 2 * c);
-}
-
-/** How long ago (in beats) the service at `index` reached the lit position. */
-function since(spin: number, index: number) {
+  return t * t * t;
+};
+const inOutQuad = (t: number) => {
   'worklet';
-  const u = (spin * COUNT - index + 1 - MOVE) % COUNT;
-  return u < 0 ? u + COUNT : u;
-}
+  return t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+};
+const backOut = (t: number) => {
+  'worklet';
+  return 1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2;
+};
 
 /** Same numbers on every launch, so the sky is designed rather than random. */
 function scatter(seed: number) {
@@ -112,160 +99,383 @@ function scatter(seed: number) {
   return x - Math.floor(x);
 }
 
+type Clocks = { clock: SharedValue<number>; launch: SharedValue<number>; exit: SharedValue<number> };
+
 export function LaunchIntro() {
   const colors = useColors();
   const d = useDesign();
   const { scheme } = useTheme();
+  const reduce = useReducedMotion();
   const greeting = festiveGreeting(d.festive);
   const { width: screen, height: tall } = useWindowDimensions();
   const fetching = useIsFetching();
   const [started, setStarted] = useState(false);
-  const [spots, setSpots] = useState<(Spot | null)[] | null>(null);
-  const [waited, setWaited] = useState(false);
+  const [opened, setOpened] = useState(false);
   const [gaveUp, setGaveUp] = useState(false);
+  const [launched, setLaunched] = useState(false);
   const [done, setDone] = useState(false);
 
-  const height = Math.min(46, (screen * 0.5) / RATIO);
-  const full = height * RATIO;
-  const phone = full * PHONE;
-  const markHeight = height * 1.75;
-  const radius = Math.min(screen * 0.365, 180);
+  // Sizes follow the screen.
+  const cartWidth = Math.min(screen * 0.64, 290);
+  const cartHeight = (cartWidth * VIEW.h) / VIEW.w;
   const cx = screen / 2;
-  const cy = tall * 0.46;
+  const cy = tall * 0.4;
+  const nameWidth = Math.min(screen * 0.8, 330);
+  const nameHeight = (nameWidth * WORDMARK_SIZE.height) / WORDMARK_SIZE.width;
+  const nameTop = cy + cartHeight / 2 + 34;
 
-  const angle = useSharedValue(-Math.PI / 2); // the sky's slow clock
-  const spin = useSharedValue(0); // the dial's clock
-  const sky = useSharedValue(0);
-  const logo = useSharedValue(0);
-  const hidden = useSharedValue(full - phone); // how much of the wordmark is still covered
-  const burst = useSharedValue(0);
-  const sweep = useSharedValue(0);
+  const clock = useSharedValue(0);
+  const launch = useSharedValue(0);
   const exit = useSharedValue(0);
+  const angle = useSharedValue(-Math.PI / 2); // the sky's slow drift
+  const skyIn = useSharedValue(0); // the aurora and stars fading in
+  const clocks = { clock, launch, exit };
+  const skyFade = { sky: skyIn, exit };
 
   // Wait two frames, so the first screen has been mounted and nothing competes with the opening.
   useEffect(() => {
     let frame = requestAnimationFrame(() => {
       frame = requestAnimationFrame(() => {
         SplashScreen.hide();
+        if (reduce) {
+          launchCovering.value = false;
+          setDone(true);
+          return;
+        }
         setStarted(true);
-        const out = Easing.bezier(0.22, 1, 0.36, 1);
-        sky.value = withTiming(1, { duration: 520, easing: Easing.out(Easing.quad) });
-        logo.value = withDelay(120, withTiming(1, { duration: 760, easing: Easing.bezier(0.2, 1.25, 0.35, 1) }));
-        burst.value = withDelay(220, withTiming(1, { duration: 1050, easing: out }));
-        hidden.value = withDelay(460, withTiming(0, { duration: 680, easing: out }));
-        sweep.value = withDelay(1180, withTiming(1, { duration: 720, easing: Easing.inOut(Easing.quad) }));
-        angle.value = withRepeat(withTiming(angle.value + TAU, { duration: SKY_SECONDS * 1000, easing: Easing.linear }), -1, false);
-        spin.value = withDelay(1000, withRepeat(withTiming(1, { duration: BEAT * COUNT, easing: Easing.linear }), -1, false));
+        clock.value = withTiming(OPENING, { duration: OPENING, easing: Easing.linear });
+        skyIn.value = withTiming(1, { duration: SKY_IN, easing: Easing.out(Easing.quad) });
+        angle.value = withRepeat(withTiming(angle.value + Math.PI * 2, { duration: 14000, easing: Easing.linear }), -1, false);
       });
     });
     return () => {
       cancelAnimationFrame(frame);
       cancelAnimation(angle);
-      cancelAnimation(spin);
     };
-  }, [sky, logo, burst, hidden, sweep, angle, spin]);
+  }, [reduce, clock, angle, skyIn]);
 
   useEffect(() => {
     if (!started) return undefined;
-    const finish = () => {
+    const open = setTimeout(() => setOpened(true), OPENING);
+    const max = setTimeout(() => setGaveUp(true), MAX_WAIT);
+    const last = setTimeout(() => { // whatever happens, the app is never left behind this
       launchCovering.value = false;
       setDone(true);
-    };
-    const min = setTimeout(() => setWaited(true), MIN_SHOW);
-    const max = setTimeout(() => setGaveUp(true), MAX_SHOW);
-    const last = setTimeout(finish, MAX_SHOW + 3000); // whatever happens, the app is never left behind this
+    }, MAX_WAIT + 3000);
     return () => {
-      clearTimeout(min);
+      clearTimeout(open);
       clearTimeout(max);
       clearTimeout(last);
     };
   }, [started]);
 
-  // Loaded: find the real buttons, then let the icons go.
+  // Opened and loaded: the cart launches, then the sky fades.
   useEffect(() => {
-    if (spots || !(gaveUp || (waited && fetching === 0))) return;
-    void Promise.all(SERVICES.map(s => measureLaunchTarget(s.target))).then(found => {
-      setSpots(found.map(spot => (spot ? { x: spot.x + spot.width / 2, y: Math.min(spot.y + spot.height / 2, tall + TILE) } : null)));
-      exit.value = withTiming(1, { duration: 620, easing: Easing.inOut(Easing.quad) });
-      // The dial finishes its click and stops.
-      const next = (Math.floor(spin.value * COUNT) + 1) / COUNT;
-      spin.value = withTiming(next, { duration: (next - spin.value) * BEAT * COUNT, easing: Easing.linear });
-      setTimeout(() => {
-        launchCovering.value = false;
-        setDone(true);
-      }, STAGGER * (COUNT - 1) + FLIGHT + LANDED);
-    });
-  }, [spots, gaveUp, waited, fetching, tall, exit, spin]);
+    if (launched || !opened || !(fetching === 0 || gaveUp)) return undefined;
+    setLaunched(true);
+    launch.value = withTiming(1, { duration: WIND + GO, easing: Easing.linear });
+    exit.value = withDelay(EXIT_DELAY, withTiming(1, { duration: EXIT, easing: Easing.inOut(Easing.quad) }));
+    const uncover = setTimeout(() => {
+      launchCovering.value = false;
+    }, EXIT_DELAY);
+    const end = setTimeout(() => setDone(true), EXIT_DELAY + EXIT + 40);
+    return () => {
+      clearTimeout(uncover);
+      clearTimeout(end);
+    };
+  }, [launched, opened, fetching, gaveUp, launch, exit]);
 
   const [glowA, glowB] = d.launchGlow;
   const base = useAnimatedStyle(() => ({ opacity: 1 - exit.value }));
-  const gradient = useAnimatedStyle(() => ({ opacity: sky.value * (1 - exit.value) }));
-  const stack = useAnimatedStyle(() => ({
-    opacity: Math.min(logo.value, 1) * (1 - exit.value),
-    transform: [{ scale: (0.72 + logo.value * 0.28) * (1 + Math.sin(click(spin.value) * Math.PI) * 0.014) * (1 + exit.value * 0.3) }],
+  const sky = useAnimatedStyle(() => ({ opacity: clamp(clock.value / SKY_IN) * (1 - exit.value) }));
+  const halo = useAnimatedStyle(() => ({
+    opacity: clamp(clock.value / SKY_IN) * (0.55 + Math.sin(angle.value * 3) * 0.1) * (1 - exit.value),
+    transform: [{ scale: 1 + Math.sin(angle.value * 3) * 0.04 }],
   }));
-  // The window slides left and the lettering right by the same amount: it stays put while being uncovered.
-  const reveal = useAnimatedStyle(() => ({ transform: [{ translateX: -hidden.value }] }));
-  const lettering = useAnimatedStyle(() => ({ transform: [{ translateX: hidden.value }] }));
-  const light = useAnimatedStyle(() => ({ transform: [{ translateX: -full * 0.4 + sweep.value * full * 1.4 }], opacity: sweep.value < 1 ? 1 : 0 }));
-  const halo = useAnimatedStyle(() => ({ opacity: (0.6 + Math.sin(angle.value * 3) * 0.12) * sky.value * (1 - exit.value), transform: [{ scale: 1 + Math.sin(angle.value * 3) * 0.04 + exit.value * 1.6 }] }));
-  const ring = useAnimatedStyle(() => ({ opacity: logo.value * 0.55 * (1 - exit.value) }));
-  const shock = useAnimatedStyle(() => ({ opacity: burst.value > 0 ? (1 - burst.value) * 0.35 : 0, transform: [{ scale: 0.4 + burst.value * 1.5 }] }));
 
   if (done) return null;
-  const orbit = { cx, cy, radius, spin };
+  const s = cartWidth / VIEW.w;
+  const disc = Math.round(cartWidth * DISC);
+  const ink = scheme === 'dark' ? INK.dark : INK.light;
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.root]} accessibilityLabel="Fonzkart">
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }, base]} />
-      <Animated.View style={[StyleSheet.absoluteFill, { backgroundImage: d.launchGradient }, gradient]} />
-
-      <Aurora angle={angle} sky={sky} exit={exit} size={screen * 1.35} x={screen * 0.12} y={tall * 0.2} reach={screen * 0.16} phase={0} color={glowA} />
-      <Aurora angle={angle} sky={sky} exit={exit} size={screen * 1.2} x={screen * 0.88} y={tall * 0.74} reach={screen * 0.18} phase={2.2} color={glowB} />
-
-      {DEVICES.map(([icon, x, y, s, phase]) => (
-        <Drifter key={icon} icon={icon} left={screen * x - s / 2} top={tall * y - s / 2} size={s} phase={phase} angle={angle} sky={sky} exit={exit} color={colors.green} />
-      ))}
-      {[0, 1, 2].map(layer => <Stardust key={layer} layer={layer} width={screen} height={tall} angle={angle} sky={sky} exit={exit} color={d.scheme === 'dark' ? '#ffffff' : colors.green} />)}
-
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundImage: d.launchGradient }, sky]} />
+      <Aurora angle={angle} sky={skyFade} size={screen * 1.35} x={screen * 0.12} y={tall * 0.2} reach={screen * 0.16} phase={0} color={glowA} />
+      <Aurora angle={angle} sky={skyFade} size={screen * 1.2} x={screen * 0.88} y={tall * 0.74} reach={screen * 0.18} phase={2.2} color={glowB} />
+      {[0, 1, 2].map(layer => <Stardust key={layer} layer={layer} width={screen} height={tall} angle={angle} sky={skyFade} color={d.scheme === 'dark' ? '#ffffff' : colors.green} />)}
       <Animated.View style={[styles.place, {
-        left: cx - radius, top: cy - radius, width: radius * 2, height: radius * 2, borderRadius: radius,
-        backgroundImage: `radial-gradient(circle, rgba(${glowA},0.42) 0%, rgba(${glowA},0.14) 42%, rgba(${glowA},0) 70%)`,
+        left: cx - cartWidth, top: cy - cartWidth, width: cartWidth * 2, height: cartWidth * 2, borderRadius: cartWidth,
+        backgroundImage: `radial-gradient(circle, rgba(${glowA},0.4) 0%, rgba(${glowA},0.12) 42%, rgba(${glowA},0) 70%)`,
       }, halo]} />
-      <Animated.View style={[styles.ring, {
-        left: cx - radius, top: cy - radius, width: radius * 2, height: radius * 2, borderRadius: radius, borderColor: colors.greenBorder,
-        transform: [{ rotate: `${LEAN}rad` }, { scaleY: TILT }],
-      }, ring]} />
 
-      <Animated.View style={[styles.shock, { left: cx - 70, top: cy - 70, borderColor: colors.green }, shock]} />
-      <Animated.View style={[styles.stack, { left: cx - full / 2, top: cy - (markHeight + height + WORD_HEIGHT + 24) / 2, width: full }, stack]}>
-        <Image source={MARK} style={[{ height: markHeight, width: markHeight * MARK_RATIO }, greeting ? { tintColor: colors.green } : null]} resizeMode="contain" />
-        <View style={{ height, width: full, overflow: 'hidden' }}>
-          <Animated.View style={[{ height, width: full, overflow: 'hidden' }, reveal]}>
-            <Animated.View style={lettering}>
-              <Image source={scheme === 'dark' ? WORDMARK_DARK : WORDMARK} style={{ width: full, height }} resizeMode="contain" />
-              <Animated.View style={[styles.light, { height, width: full * 0.28 }, light]} />
-            </Animated.View>
-          </Animated.View>
-        </View>
-        <View style={styles.words}>
-          {SERVICES.map((service, index) => <ServiceWord key={service.id} word={service.word} offset={(index / COUNT) * TAU} spin={spin} color={colors.greenDark} />)}
-        </View>
-        {greeting ? <Text style={[styles.greeting, { color: colors.green }]} numberOfLines={1}>{greeting}</Text> : null}
-      </Animated.View>
-
-      {started ? SERVICES.map((service, index) => (
-        <OrbitTile key={service.id} glyph={service.id} index={index} orbit={orbit}
-          flying={!!spots} spot={spots?.[index] ?? { x: cx, y: tall + TILE }} />
-      )) : null}
+      {started ? (
+        <>
+          {[0, 1, 2].map(n => (
+            <Streak key={n} index={n} clocks={clocks} left={cx} top={cy - cartHeight * 0.28 + n * cartHeight * 0.22} cartWidth={cartWidth} screen={screen} color={colors.green} />
+          ))}
+          <Rig clocks={clocks} left={cx} top={cy} cartWidth={cartWidth} cartHeight={cartHeight} screen={screen}>
+            <CartPicture clock={clock} width={cartWidth} height={cartHeight} />
+            {DEVICES.map(([icon, fx, fy], i) => {
+              const [sx, sy] = SLOTS[i]!;
+              return (
+                <Device key={icon} icon={icon} index={i} clock={clock} size={disc} cartWidth={cartWidth}
+                  from={{ x: fx * screen - cx, y: fy * tall - cy }}
+                  to={{ x: (sx - VIEW.x - VIEW.w / 2) * s, y: (sy - VIEW.y - VIEW.h / 2) * s }}
+                  color={colors.green} onGreen={d.onGreen} gradient={d.greenGradient} />
+              );
+            })}
+          </Rig>
+          <Name clocks={clocks} left={cx - nameWidth / 2} top={nameTop} width={nameWidth} height={nameHeight} ink={ink} />
+          {greeting ? <Animated.Text style={[styles.greeting, { top: nameTop + nameHeight + 14, color: colors.green }, base]} numberOfLines={1}>{greeting}</Animated.Text> : null}
+        </>
+      ) : null}
     </View>
   );
 }
 
+/** The sky's fade: in with the opening, out with the exit. */
+type SkyFade = { sky: SharedValue<number>; exit: SharedValue<number> };
+
+/** Everything that travels with the cart: it dips as devices land, winds back and launches. */
+function Rig({ clocks, left, top, cartWidth, cartHeight, screen, children }: {
+  clocks: Clocks;
+  left: number;
+  top: number;
+  cartWidth: number;
+  cartHeight: number;
+  screen: number;
+  children: React.ReactNode;
+}) {
+  const { clock, launch } = clocks;
+  const rig = useAnimatedStyle(() => {
+    const t = clock.value;
+    let dip = 0;
+    for (let i = 0; i < SLOTS.length; i += 1) {
+      const k = (t - (HOP_AT + i * HOP_STAGGER + HOP)) / 220;
+      if (k > 0 && k < 1) dip += Math.sin(k * Math.PI) * (1 - k) * 0.05;
+    }
+    const ms = launch.value * (WIND + GO);
+    const wind = outCubic(clamp(ms / WIND));
+    const go = inCubic(clamp((ms - WIND) / GO));
+    return {
+      transform: [
+        { translateX: -wind * (1 - go) * cartWidth * 0.08 + go * (screen / 2 + cartWidth * 1.3) },
+        { translateY: dip * cartHeight },
+        { rotate: `${-wind * (1 - go) * 4 + go * 3}deg` },
+      ],
+    };
+  });
+  return <Animated.View style={[styles.rig, { left, top }, rig]}>{children}</Animated.View>;
+}
+
+/** The empty cart rolling in from the left. */
+function CartPicture({ clock, width, height }: { clock: SharedValue<number>; width: number; height: number }) {
+  const style = useAnimatedStyle(() => {
+    const k = outCubic(clamp((clock.value - CART_AT) / CART_IN));
+    return { opacity: k, transform: [{ translateX: -(1 - k) * width * 0.6 }, { scale: 0.9 + k * 0.1 }] };
+  });
+  return <Animated.Image source={CART} style={[styles.place, { left: -width / 2, top: -height / 2, width, height }, style]} resizeMode="contain" />;
+}
+
+/** One device: pops up where it waits, bobs, then hops into its place in the basket and rides along. */
+function Device({ icon, index, clock, size, cartWidth, from, to, color, onGreen, gradient }: {
+  icon: IconName;
+  index: number;
+  clock: SharedValue<number>;
+  size: number;
+  cartWidth: number;
+  from: { x: number; y: number };
+  to: { x: number; y: number };
+  color: string;
+  onGreen: string;
+  gradient: string;
+}) {
+  const side = index % 2 ? 1 : -1;
+  const disc = useAnimatedStyle(() => {
+    const t = clock.value;
+    const pop = backOut(clamp((t - (POP_AT + index * POP_STAGGER)) / POP));
+    const start = HOP_AT + index * HOP_STAGGER;
+    const h = clamp((t - start) / HOP);
+    const e = inOutQuad(h);
+    const bob = Math.sin(t / 260 + index * 1.7) * 5 * (1 - e);
+    const landed = clamp((t - start - HOP) / 180);
+    const squash = landed > 0 && landed < 1 ? Math.sin(landed * Math.PI) * 0.14 : 0;
+    const scale = Math.max(0, pop) * (WAITING_SCALE - (WAITING_SCALE - 1) * e);
+    return {
+      opacity: clamp(pop * 1.5),
+      transform: [
+        { translateX: from.x + (to.x - from.x) * e },
+        { translateY: from.y + (to.y - from.y) * e - Math.sin(h * Math.PI) * cartWidth * 0.42 + bob },
+        { rotate: `${side * (1 - e) * 22 + side * Math.sin(h * Math.PI) * 30}deg` },
+        { scaleX: scale * (1 + squash) },
+        { scaleY: scale * (1 - squash) },
+      ],
+    };
+  });
+  const ripple = useAnimatedStyle(() => {
+    const r = clamp((clock.value - (HOP_AT + index * HOP_STAGGER + HOP - 40)) / 340);
+    return {
+      opacity: r > 0 && r < 1 ? (1 - r) * 0.7 : 0,
+      transform: [{ translateX: to.x }, { translateY: to.y }, { scale: 0.5 + outCubic(r) * 1.1 }],
+    };
+  });
+  return (
+    <>
+      <Animated.View style={[styles.ripple, { left: -size * 0.6, top: -size * 0.6, width: size * 1.2, height: size * 1.2, borderRadius: size * 0.6, borderColor: color }, ripple]} />
+      <Animated.View style={[styles.disc, { left: -size / 2, top: -size / 2, width: size, height: size, borderRadius: size / 2, backgroundImage: gradient }, disc]}>
+        <View style={[styles.gloss, { height: size * 0.55 }]} />
+        <Icon name={icon} color={onGreen} size={size * 0.56} strokeWidth={1.8} />
+      </Animated.View>
+    </>
+  );
+}
+
+/** Light trailing the cart as it launches. */
+function Streak({ index, clocks, left, top, cartWidth, screen, color }: {
+  index: number;
+  clocks: Clocks;
+  left: number;
+  top: number;
+  cartWidth: number;
+  screen: number;
+  color: string;
+}) {
+  const { launch } = clocks;
+  const style = useAnimatedStyle(() => {
+    const ms = launch.value * (WIND + GO) - WIND - index * 40;
+    const k = clamp(ms / (GO * 0.9));
+    const go = inCubic(clamp((launch.value * (WIND + GO) - WIND) / GO));
+    const x = go * (screen / 2 + cartWidth * 1.3);
+    return {
+      opacity: k > 0 && k < 1 ? Math.sin(k * Math.PI) * 0.8 : 0,
+      transform: [{ translateX: x - cartWidth * 0.55 - cartWidth * 0.6 - k * cartWidth * 0.4 }, { scaleX: 0.4 + k * 1.2 }],
+    };
+  });
+  return (
+    <Animated.View style={[styles.streak, {
+      left, top, width: cartWidth * 0.6, backgroundImage: `linear-gradient(90deg, transparent, ${color})`,
+    }, style]} />
+  );
+}
+
+/** The name: the F-phone and each letter zoom in from large in turn, then a light sweeps across. */
+function Name({ clocks, left, top, width, height, ink }: {
+  clocks: Clocks;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  ink: string;
+}) {
+  const { clock, exit } = clocks;
+  const k = width / WORDMARK_SIZE.width;
+  const whole = useAnimatedStyle(() => ({ opacity: 1 - exit.value, transform: [{ scale: 1 + exit.value * 0.06 }] }));
+  const sweep = useAnimatedStyle(() => {
+    const p = inOutQuad(clamp((clock.value - SWEEP_AT) / SWEEP));
+    return { opacity: p > 0 && p < 1 ? 1 : 0, transform: [{ translateX: -width * 0.4 + p * width * 1.4 }, { skewX: '-18deg' }] };
+  });
+  return (
+    <Animated.View style={[styles.place, { left, top, width, height }, whole]}>
+      <Glyph index={0} clock={clock} k={k} box={[PHONE_BOX.x, PHONE_BOX.y, PHONE_BOX.width, PHONE_BOX.height]}>
+        <Image source={PHONE} style={{ width: PHONE_BOX.width * k, height: PHONE_BOX.height * k }} resizeMode="contain" />
+      </Glyph>
+      {LETTERS.map((letter, i) => (
+        <Glyph key={letter.id} index={i + 1} clock={clock} k={k} box={letter.box}>
+          <LetterShape letter={letter} k={k} color={letter.kart ? KART_GREEN : ink} />
+        </Glyph>
+      ))}
+      <View style={[StyleSheet.absoluteFill, styles.clip]}>
+        <Animated.View style={[styles.sweep, { height, width: width * 0.22 }, sweep]} />
+      </View>
+    </Animated.View>
+  );
+}
+
+function LetterShape({ letter, k, color }: { letter: Letter; k: number; color: string }) {
+  const [, , w, h] = letter.box;
+  return (
+    <Svg width={w * k} height={h * k} viewBox={letterViewBox(letter)}>
+      <Path d={letter.d} fill={color} fillRule="evenodd" />
+    </Svg>
+  );
+}
+
+/**
+ * One character of the name, in the film-studio style: it zooms in from large and turns in from its side of the name
+ * (the outer letters the most, like a curved title card), flashes as it lands, and sheds three streaks of light.
+ */
+function Glyph({ index, clock, k, box, children }: {
+  index: number;
+  clock: SharedValue<number>;
+  k: number;
+  box: [number, number, number, number];
+  children: React.ReactNode;
+}) {
+  const [x, y, w, h] = box;
+  const side = ((x + w / 2) / WORDMARK_SIZE.width - 0.5) * 2; // -1 at the left end, 1 at the right
+  const start = LETTERS_AT + index * LETTER_STAGGER;
+  const glyph = useAnimatedStyle(() => {
+    const p = clamp((clock.value - start) / LETTER);
+    const e = outQuart(p);
+    return {
+      opacity: clamp(p * 4),
+      transform: [
+        { perspective: 700 },
+        { translateY: -(1 - e) * h * k * 0.35 },
+        { rotateY: `${side * 55 * (1 - e)}deg` },
+        { scale: 1 + 1.8 * (1 - e) },
+      ],
+    };
+  });
+  const flash = useAnimatedStyle(() => {
+    const p = clamp((clock.value - start - LETTER * 0.35) / (LETTER * 0.5));
+    return { opacity: p > 0 && p < 1 ? Math.sin(p * Math.PI) * 0.85 : 0, transform: [{ scale: 0.6 + p * 0.8 }] };
+  });
+  const size = Math.max(w, h) * k * 1.6;
+  return (
+    <View style={[styles.place, { left: x * k, top: y * k, width: w * k, height: h * k }]}>
+      <Animated.View style={[styles.place, {
+        left: (w * k - size) / 2, top: (h * k - size) / 2, width: size, height: size, borderRadius: size / 2,
+        backgroundImage: 'radial-gradient(circle, rgba(34,197,94,0.55) 0%, rgba(34,197,94,0.18) 40%, rgba(34,197,94,0) 70%)',
+      }, flash]} />
+      {RIBBONS.map((at, n) => (
+        <Ribbon key={at} n={n} at={at} clock={clock} start={start} width={w * k} height={h * k} />
+      ))}
+      <Animated.View style={glyph}>{children}</Animated.View>
+    </View>
+  );
+}
+
+/** A streak of light falling away from a letter as it lands. */
+function Ribbon({ n, at, clock, start, width, height }: {
+  n: number;
+  at: number;
+  clock: SharedValue<number>;
+  start: number;
+  width: number;
+  height: number;
+}) {
+  const style = useAnimatedStyle(() => {
+    const q = clamp((clock.value - start - LETTER * (0.32 + n * 0.06)) / (LETTER * 0.62));
+    return {
+      opacity: q > 0 && q < 1 ? Math.sin(q * Math.PI) * 0.75 : 0,
+      transform: [{ translateY: outCubic(q) * height * 1.7 }, { scaleY: 1 + q * 2.2 }],
+    };
+  });
+  const bar = Math.max(2, width * 0.11);
+  return (
+    <Animated.View style={[styles.place, {
+      left: width * at - bar / 2, top: 0, width: bar, height, borderRadius: bar / 2,
+      backgroundImage: `linear-gradient(180deg, ${RIBBON_COLORS[n]} 0%, rgba(34,197,94,0) 100%)`,
+    }, style]} />
+  );
+}
+
 /** A huge soft light drifting on a slow circle. */
-function Aurora({ angle, sky, exit, size, x, y, reach, phase, color }: {
+function Aurora({ angle, sky, size, x, y, reach, phase, color }: {
   angle: SharedValue<number>;
-  sky: SharedValue<number>;
-  exit: SharedValue<number>;
+  sky: SkyFade;
   size: number;
   x: number;
   y: number;
@@ -274,7 +484,7 @@ function Aurora({ angle, sky, exit, size, x, y, reach, phase, color }: {
   color: string;
 }) {
   const drift = useAnimatedStyle(() => ({
-    opacity: sky.value * (1 - exit.value),
+    opacity: sky.sky.value * (1 - sky.exit.value),
     transform: [{ translateX: Math.cos(angle.value + phase) * reach }, { translateY: Math.sin(angle.value + phase) * reach * 0.8 }, { scale: 1 + Math.sin(angle.value * 2 + phase) * 0.08 }],
   }));
   return (
@@ -285,33 +495,13 @@ function Aurora({ angle, sky, exit, size, x, y, reach, phase, color }: {
   );
 }
 
-/** A faint device bobbing at the edge of the sky. */
-function Drifter({ icon, left, top, size, phase, angle, sky, exit, color }: {
-  icon: IconName;
-  left: number;
-  top: number;
-  size: number;
-  phase: number;
-  angle: SharedValue<number>;
-  sky: SharedValue<number>;
-  exit: SharedValue<number>;
-  color: string;
-}) {
-  const bob = useAnimatedStyle(() => ({
-    opacity: sky.value * 0.3 * (1 - exit.value),
-    transform: [{ translateY: Math.sin(angle.value + phase) * 13 }, { rotate: `${Math.sin(angle.value * 2 + phase) * 9}deg` }],
-  }));
-  return <Animated.View renderToHardwareTextureAndroid style={[styles.place, { left, top }, bob]}><Icon name={icon} color={color} size={size} strokeWidth={1.3} /></Animated.View>;
-}
-
 /** One layer of stars: the whole layer twinkles and rises as a single view. */
-function Stardust({ layer, width, height, angle, sky, exit, color }: {
+function Stardust({ layer, width, height, angle, sky, color }: {
   layer: number;
   width: number;
   height: number;
   angle: SharedValue<number>;
-  sky: SharedValue<number>;
-  exit: SharedValue<number>;
+  sky: SkyFade;
   color: string;
 }) {
   const stars = useMemo(() => Array.from({ length: 10 }, (_, i) => {
@@ -320,7 +510,7 @@ function Stardust({ layer, width, height, angle, sky, exit, color }: {
   }), [layer, width, height]);
   const phase = layer * 2.1;
   const twinkle = useAnimatedStyle(() => ({
-    opacity: (0.32 + (Math.sin(angle.value * 4 + phase) + 1) * 0.3) * sky.value * (1 - exit.value),
+    opacity: (0.32 + (Math.sin(angle.value * 4 + phase) + 1) * 0.3) * sky.sky.value * (1 - sky.exit.value),
     transform: [{ translateY: Math.sin(angle.value + phase) * (10 + layer * 7) }],
   }));
   return (
@@ -330,162 +520,15 @@ function Stardust({ layer, width, height, angle, sky, exit, color }: {
   );
 }
 
-/** The name of the service at the lit position, rising in as it arrives. */
-function ServiceWord({ word, offset, spin, color }: { word: string; offset: number; spin: SharedValue<number>; color: string }) {
-  const style = useAnimatedStyle(() => {
-    const on = lit(spin.value, offset);
-    return { opacity: on, transform: [{ translateY: (1 - on) * 7 }] };
-  });
-  return <Animated.Text style={[styles.word, { color }, style]} numberOfLines={1}>{word}</Animated.Text>;
-}
-
-/** One service: fades in on the dial, clicks round the logo, and once `flying`, leaves for `spot`. */
-function OrbitTile({ glyph, index, orbit, flying, spot }: {
-  glyph: ServiceGlyphName;
-  index: number;
-  orbit: Orbit;
-  flying: boolean;
-  spot: Spot;
-}) {
-  const colors = useColors();
-  const d = useDesign();
-  const { cx, cy, radius, spin } = orbit;
-  const offset = (index / COUNT) * TAU;
-  const spread = useSharedValue(0);
-  const flight = useSharedValue(0);
-  const ripple = useSharedValue(0);
-  const targetX = spot.x - cx;
-  const targetY = spot.y - cy;
-
-  useEffect(() => {
-    spread.value = withDelay(180 + index * 70, withTiming(1, { duration: 720, easing: Easing.bezier(0.22, 1, 0.36, 1) }));
-  }, [index, spread]);
-
-  useEffect(() => {
-    if (!flying) return;
-    const delay = index * STAGGER;
-    flight.value = withDelay(delay, withTiming(1, { duration: FLIGHT, easing: Easing.bezier(0.5, 0, 0.15, 1) }));
-    ripple.value = withDelay(delay + FLIGHT - 60, withTiming(1, { duration: LANDED, easing: Easing.out(Easing.quad) }));
-  }, [flying, index, flight, ripple]);
-
-  const tile = useAnimatedStyle(() => {
-    const s = spread.value;
-    const on = lit(spin.value, offset);
-    const at = place(FRONT + dial(spin.value) + offset - (1 - s) * 0.5, radius * (0.82 + s * 0.18 + on * 0.08));
-    const near = (at.depth + 1) / 2;
-    const f = flight.value;
-    const age = since(spin.value, index);
-    const pop = spin.value > 0 && age < 0.55 ? Math.sin((age / 0.55) * Math.PI) * 0.1 : 0;
-    return {
-      opacity: s * (0.5 + near * 0.22 + on * 0.28) * (1 - f) + f * (f > 0.93 ? (1 - f) / 0.07 : 1),
-      transform: [
-        { translateX: at.x * (1 - f) + targetX * f },
-        { translateY: at.y * (1 - f) + targetY * f - Math.sin(f * Math.PI) * 54 },
-        { scale: (0.74 + near * 0.2 + on * SPOTLIGHT + pop) * (1 - f) + LANDING_SCALE * f },
-      ],
-    };
-  });
-  const fill = useAnimatedStyle(() => ({ opacity: lit(spin.value, offset) * Math.max(0, 1 - flight.value * 4) }));
-  const pulse = useAnimatedStyle(() => {
-    const p = since(spin.value, index) / 0.95;
-    const on = spin.value > 0 && p < 1 && flight.value === 0;
-    return { opacity: on ? (1 - p) * 0.7 : 0, transform: [{ scale: 1 + p * 0.85 }] };
-  });
-  const wave = useAnimatedStyle(() => ({
-    opacity: ripple.value > 0 ? (1 - ripple.value) * 0.85 : 0,
-    transform: [{ translateX: targetX }, { translateY: targetY }, { scale: 0.3 + ripple.value * 1.15 }],
-  }));
-
-  return (
-    <>
-      <Animated.View style={[styles.wave, { left: cx - 32, top: cy - 32, borderColor: colors.green }, wave]} />
-      {[0.05, 0.1, 0.16].map(lag => (
-        <TrailStar key={lag} lag={lag} flight={flight} orbit={orbit} offset={offset} targetX={targetX} targetY={targetY} color={colors.green} />
-      ))}
-      {[[0.009, 0.04], [0.006, 0.065], [0.003, 0.09]].map(([lag, strength]) => (
-        <Smear key={lag} lag={lag!} strength={strength!} offset={offset} orbit={orbit} spread={spread} flight={flight} color={colors.green} />
-      ))}
-      <Animated.View style={[styles.tile, { left: cx - TILE / 2, top: cy - TILE / 2 }, tile]}>
-        <Animated.View style={[styles.aura, { backgroundImage: `radial-gradient(circle, rgba(${d.launchGlow[0]},0.55) 0%, rgba(${d.launchGlow[0]},0.16) 45%, rgba(${d.launchGlow[0]},0) 70%)` }, fill]} />
-        <Animated.View style={[styles.pulse, { borderColor: colors.green }, pulse]} />
-        <View style={[styles.disc, { backgroundColor: colors.surface, borderColor: colors.greenBorder }]}>
-          <View style={[styles.gloss, { backgroundImage: d.scheme === 'dark' ? GLOSS_DARK : GLOSS_LIGHT }]} />
-          <ServiceGlyph name={glyph} color={colors.green} size={28} />
-        </View>
-        <Animated.View style={[styles.disc, styles.litDisc, { backgroundImage: d.greenGradient }, fill]}>
-          <View style={[styles.gloss, { backgroundImage: GLOSS_LIT }]} />
-          <ServiceGlyph name={glyph} color={d.onGreen} size={28} />
-        </Animated.View>
-      </Animated.View>
-    </>
-  );
-}
-
-/** Motion blur: a faint copy of the tile a moment behind it. It stretches away as the dial surges and closes up at each stop. */
-function Smear({ lag, strength, offset, orbit, spread, flight, color }: {
-  lag: number;
-  strength: number;
-  offset: number;
-  orbit: Orbit;
-  spread: SharedValue<number>;
-  flight: SharedValue<number>;
-  color: string;
-}) {
-  const { cx, cy, radius, spin } = orbit;
-  const smear = useAnimatedStyle(() => {
-    const s = spread.value;
-    const at = place(FRONT + dial(spin.value + 1 - lag) + offset - (1 - s) * 0.5, radius * (0.82 + s * 0.18));
-    return {
-      opacity: strength * s * Math.max(0, 1 - flight.value * 6),
-      transform: [{ translateX: at.x }, { translateY: at.y }, { scale: 0.78 + ((at.depth + 1) / 2) * 0.26 }],
-    };
-  });
-  return <Animated.View style={[styles.smear, { left: cx - TILE / 2, top: cy - TILE / 2, backgroundColor: color }, smear]} />;
-}
-
-/** Stardust following a flying tile: the tile's own path, a moment behind. */
-function TrailStar({ lag, flight, orbit, offset, targetX, targetY, color }: {
-  lag: number;
-  flight: SharedValue<number>;
-  orbit: Orbit;
-  offset: number;
-  targetX: number;
-  targetY: number;
-  color: string;
-}) {
-  const { cx, cy, radius, spin } = orbit;
-  const dust = useAnimatedStyle(() => {
-    const f = Math.max(0, flight.value - lag);
-    const at = place(FRONT + dial(spin.value) + offset, radius);
-    return {
-      opacity: f > 0 && f < 0.97 ? Math.sin(f * Math.PI) * (1 - lag * 3.5) : 0,
-      transform: [
-        { translateX: at.x * (1 - f) + targetX * f },
-        { translateY: at.y * (1 - f) + targetY * f - Math.sin(f * Math.PI) * 54 },
-        { scale: 1 - lag * 3 },
-      ],
-    };
-  });
-  return <Animated.View style={[styles.trail, { left: cx - 5, top: cy - 5, backgroundColor: color }, dust]} />;
-}
-
 const styles = StyleSheet.create({
   root: { zIndex: 100, overflow: 'hidden' },
   place: { position: 'absolute' },
-  ring: { position: 'absolute', borderWidth: StyleSheet.hairlineWidth },
-  shock: { position: 'absolute', width: 140, height: 140, borderRadius: 70, borderWidth: 1 },
-  stack: { position: 'absolute', alignItems: 'center', gap: 12 },
-  light: { position: 'absolute', top: 0, left: 0, backgroundImage: 'linear-gradient(100deg, transparent 0%, rgba(255,255,255,0.75) 50%, transparent 100%)' },
-  tile: { position: 'absolute', width: TILE, height: TILE },
-  disc: { position: 'absolute', top: 0, left: 0, width: TILE, height: TILE, borderRadius: TILE / 2, borderWidth: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  litDisc: { borderColor: 'rgba(255,255,255,0.4)' },
-  gloss: { position: 'absolute', top: 0, left: 0, right: 0, height: TILE * 0.55 },
-  aura: { position: 'absolute', top: -TILE * 0.75, left: -TILE * 0.75, width: TILE * 2.5, height: TILE * 2.5, borderRadius: TILE * 1.25 },
-  pulse: { position: 'absolute', top: 0, left: 0, width: TILE, height: TILE, borderRadius: TILE / 2, borderWidth: 1.5 },
-  smear: { position: 'absolute', width: TILE, height: TILE, borderRadius: TILE / 2 },
-  words: { height: WORD_HEIGHT, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
-  word: { position: 'absolute', fontSize: 15, lineHeight: WORD_HEIGHT, fontWeight: '800', letterSpacing: 3.5, textTransform: 'uppercase' },
-  greeting: { fontSize: 15, lineHeight: 20, fontWeight: '800', letterSpacing: -0.2 },
-  wave: { position: 'absolute', width: 64, height: 64, borderRadius: 32, borderWidth: 2 },
-  trail: { position: 'absolute', width: 10, height: 10, borderRadius: 5 },
+  rig: { position: 'absolute', width: 0, height: 0 },
+  disc: { position: 'absolute', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.75)' },
+  gloss: { position: 'absolute', top: 0, left: 0, right: 0, backgroundImage: GLOSS },
+  ripple: { position: 'absolute', borderWidth: 2 },
+  streak: { position: 'absolute', height: 3, borderRadius: 2, transformOrigin: 'right' },
+  clip: { overflow: 'hidden' },
+  sweep: { position: 'absolute', top: 0, left: 0, backgroundImage: 'linear-gradient(100deg, transparent 0%, rgba(255,255,255,0.7) 50%, transparent 100%)' },
+  greeting: { position: 'absolute', left: 0, right: 0, textAlign: 'center', fontSize: 15, lineHeight: 20, fontWeight: '800', letterSpacing: -0.2 },
 });
