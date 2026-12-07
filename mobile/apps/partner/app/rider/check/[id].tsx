@@ -1,5 +1,6 @@
 // The executive's device check at pickup (the website's VerificationModal): the customer's answers re-checked with the
-// same questionnaire, photos, IMEI, and the price the server gives for the checked answers. The quoted price
+// same questionnaire, photos, IMEI (a serial number for laptops and other devices, plus a laptop's battery charge
+// cycles), and the price the server gives for the checked answers. The quoted price
 // stands: picked up. A different price: it waits for the partner's or Fonzkart's approval before the device is taken.
 import { useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -7,7 +8,10 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useQueryClient } from '@tanstack/react-query';
 import { executiveApi, executiveKeys, uploadImage, useExecutiveOrder, usePriceSheet, useQuestionnaire, useQuote } from '@fonzkart/api';
-import { formatInr, imageUrl, parseAnswers, priceFromSheet, splitDevice, stepsForDevice, type Answers } from '@fonzkart/core';
+import {
+  batteryCycleBand, cleanSerial, deviceIdKind, formatInr, imageUrl, parseAnswers, priceFromSheet, serialProblem, splitDevice,
+  stepsForDevice, type Answers,
+} from '@fonzkart/core';
 import { Button, Card, EmptyState, ErrorState, Loading, Notice, QuestionStepView, TextField, colors, font, radius, spacing } from '@fonzkart/ui';
 import { ImeiScanner } from '../../../src/ImeiScanner';
 
@@ -31,6 +35,8 @@ export default function DeviceCheck() {
   const [imei, setImei] = useState('');
   const [imei2, setImei2] = useState('');
   const [scanning, setScanning] = useState<'imei' | 'imei2' | null>(null);
+  const [serial, setSerial] = useState('');
+  const [cycles, setCycles] = useState('');
   const [notes, setNotes] = useState('');
   const [offer, setOffer] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -83,7 +89,10 @@ export default function DeviceCheck() {
         status: declined ? 'failed' : undefined,
         offeredPrice: offered ?? o.price,
         verificationImages: photos,
-        riderAnswers: { notes, imei, imei2, verifiedAt: new Date().toISOString(), answers: current },
+        riderAnswers: {
+          notes, imei, imei2, ...(serial ? { serial } : {}), ...(cycles ? { batteryCycles: Number(cycles) } : {}),
+          verifiedAt: new Date().toISOString(), answers: current,
+        },
       });
       await client.invalidateQueries({ queryKey: executiveKeys.orders });
       // Back to the pickup: it now shows the next step (pay and deliver, or wait for the price approval).
@@ -96,6 +105,15 @@ export default function DeviceCheck() {
   };
 
   const changed = typeof offered === 'number' && offered !== o.price;
+  // Phones by IMEI; laptops and every other device by the serial number on their label.
+  const bySerial = deviceIdKind(category) === 'serial';
+  const laptop = category === 'laptop';
+  // The cycle count read off the laptop picks the "Battery Charge Cycles" answer, so the price follows it.
+  const onCycles = (text: string) => {
+    const digits = text.replace(/\D/g, '').slice(0, 5);
+    setCycles(digits);
+    if (digits) set('battery_cycles', batteryCycleBand(Number(digits)));
+  };
 
   return (
     <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
@@ -125,13 +143,27 @@ export default function DeviceCheck() {
         <Text style={styles.muted}>Front, back, screen on, and any damage. Long-press a photo to remove it.</Text>
       </Card>
 
-      <Card title="IMEI">
-        <TextField label="IMEI 1" value={imei} onChangeText={t => setImei(t.replace(/\D/g, '').slice(0, 15))} keyboardType="number-pad"
-          hint="Dial *#06# on the phone, or scan the box label." />
-        <Button title="Scan IMEI 1" variant="link" onPress={() => setScanning('imei')} />
-        <TextField label="IMEI 2 (dual SIM)" value={imei2} onChangeText={t => setImei2(t.replace(/\D/g, '').slice(0, 15))} keyboardType="number-pad" />
-        <Button title="Scan IMEI 2" variant="link" onPress={() => setScanning('imei2')} />
-      </Card>
+      {bySerial ? (
+        <Card title={laptop ? 'Serial number and battery' : 'Serial number'}>
+          <TextField label="Serial number" value={serial} onChangeText={t => setSerial(cleanSerial(t))} autoCapitalize="characters"
+            autoCorrect={false} error={serialProblem(serial, { required: false })}
+            hint={laptop
+              ? 'On the label under the laptop. Mac: Apple menu > About This Mac. Windows: Settings > System > About.'
+              : 'On the label on the device or its box.'} />
+          {laptop ? (
+            <TextField label="Battery charge cycles" value={cycles} onChangeText={onCycles} keyboardType="number-pad"
+              hint={'Mac: Apple menu > About This Mac > More Info > System Report > Power > Cycle Count. Windows: run "powercfg /batteryreport" and open the report. This sets the battery answer above.'} />
+          ) : null}
+        </Card>
+      ) : (
+        <Card title="IMEI">
+          <TextField label="IMEI 1" value={imei} onChangeText={t => setImei(t.replace(/\D/g, '').slice(0, 15))} keyboardType="number-pad"
+            hint="Dial *#06# on the phone, or scan the box label." />
+          <Button title="Scan IMEI 1" variant="link" onPress={() => setScanning('imei')} />
+          <TextField label="IMEI 2 (dual SIM)" value={imei2} onChangeText={t => setImei2(t.replace(/\D/g, '').slice(0, 15))} keyboardType="number-pad" />
+          <Button title="Scan IMEI 2" variant="link" onPress={() => setScanning('imei2')} />
+        </Card>
+      )}
 
       <Card title="Price">
         {quote.isPending && instant === undefined ? <Loading label="Calculating…" /> : null}

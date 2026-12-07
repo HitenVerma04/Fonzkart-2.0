@@ -202,6 +202,7 @@ public final class PartCatalog {
                 .add("physical_condition", "screen_damage", DISPLAY, 1)
                 .add("physical_condition", "body_damage", BACK_PANEL, 1)
                 .add("physical_condition", "battery_dead", BATTERY, 1)
+                .add("battery_cycles", "1000_plus", BATTERY, 1)
                 .add("physical_condition", "keys_missing", KEYBOARD, 0.6)
                 .build());
         all.put("camera", new Uses()

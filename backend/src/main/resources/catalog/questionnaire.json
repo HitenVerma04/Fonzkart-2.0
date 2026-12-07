@@ -1175,9 +1175,47 @@
       ]
     },
     {
+      "id": "battery_cycles",
+      "title": "Battery Charge Cycles",
+      "subtitle": "How many charge cycles does the battery show? On a Mac: Apple menu > About This Mac > More Info > System Report > Power. On Windows: run \"powercfg /batteryreport\" and open the report.",
+      "type": "single-select",
+      "options": [
+        {
+          "id": "under_300",
+          "label": "Under 300 cycles",
+          "description": "Battery in great shape",
+          "icon": "BatteryFull"
+        },
+        {
+          "id": "300_599",
+          "label": "300 to 599 cycles",
+          "description": "Normal wear",
+          "icon": "BatteryMedium"
+        },
+        {
+          "id": "600_999",
+          "label": "600 to 999 cycles",
+          "description": "Holds noticeably less charge",
+          "icon": "BatteryLow"
+        },
+        {
+          "id": "1000_plus",
+          "label": "1,000 cycles or more",
+          "description": "The battery is due for a replacement",
+          "icon": "BatteryWarning"
+        },
+        {
+          "id": "not_sure",
+          "label": "I don't know",
+          "description": "Our executive reads it at pickup",
+          "icon": "CircleHelp"
+        }
+      ]
+    },
+    {
       "id": "specs",
-      "title": "System Specs",
-      "subtitle": "Confirm configuration",
+      "title": "Charger & Box",
+      "subtitle": "Tick anything that is missing.",
       "type": "multi-select",
       "options": [
         {

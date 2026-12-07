@@ -132,6 +132,10 @@ export default function ChecklistWizard({ deviceInfo, category, onComplete, onBa
     }
 
     const currentStep = steps[currentStepIndex];
+    /** An option's label in the summary (the id when the step does not list it). */
+    const optionLabel = (stepId: string, id: string): string =>
+        steps.find((s: { id: string }) => s.id === stepId)?.options?.find((o: Opt) => o.id === id)?.label ?? id;
+    const yesNoQuestions: { id: string; text: string }[] = steps.flatMap((s: { questions?: { id: string; text: string }[] }) => s.questions ?? []);
 
     const handleAnswer = (key: string, value: unknown) => {
         setAnswers(prev => {
@@ -422,8 +426,18 @@ export default function ChecklistWizard({ deviceInfo, category, onComplete, onBa
                     <div className="space-y-4">
                         <h4 className="font-semibold text-sm">Device Evaluation</h4>
 
-                        {/* Physical Condition Summary */}
-                        {(answers.physical_condition as string) && (
+                        {/* Physical Condition Summary (laptops tick damage from a list instead) */}
+                        {Array.isArray(answers.physical_condition) && answers.physical_condition.length > 0 && (
+                            <div className="space-y-2">
+                                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Physical Condition</p>
+                                <ul className="text-sm space-y-1">
+                                    {(answers.physical_condition as string[]).map((id: string) => (
+                                        <li key={id} className="text-red-500 flex gap-2"><Icons.AlertCircle className="w-4 h-4" /> {optionLabel('physical_condition', id)}</li>
+                                    ))}
+                                </ul>
+                            </div>
+                        )}
+                        {typeof answers.physical_condition === 'string' && answers.physical_condition && (
                             <div className="space-y-2">
                                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Physical Condition</p>
                                 <div className="text-sm font-medium text-primary flex items-center gap-2">
@@ -497,12 +511,36 @@ export default function ChecklistWizard({ deviceInfo, category, onComplete, onBa
                             </div>
                         )}
 
-                        {/* Old/Other Categories Fallback (Tablet/etc using Boolean) */}
+                        {/* A laptop's battery charge cycles */}
+                        {typeof answers.battery_cycles === 'string' && (
+                            <div className="space-y-2">
+                                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Battery Charge Cycles</p>
+                                <div className="text-sm font-medium text-primary flex items-center gap-2">
+                                    <Icons.Battery className="w-4 h-4" />
+                                    {optionLabel('battery_cycles', answers.battery_cycles)}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* A laptop's missing charger or box */}
+                        {Array.isArray(answers.specs) && answers.specs.length > 0 && (
+                            <div className="space-y-2">
+                                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Missing</p>
+                                <ul className="text-sm space-y-1">
+                                    {(answers.specs as string[]).map((id: string) => (
+                                        <li key={id} className="text-red-500 flex gap-2"><Icons.AlertCircle className="w-4 h-4" /> {optionLabel('specs', id)}</li>
+                                    ))}
+                                </ul>
+                            </div>
+                        )}
+
+                        {/* Yes/no checks (tablets, laptops, ...) answered "No" */}
                         {category !== 'smartphone' && (
                             <div className="space-y-2">
                                 <ul className="text-sm space-y-2">
-                                    {answers.power === false && <li className="text-red-500 flex gap-2"><Icons.XCircle className="w-4 h-4" /> Power Issue</li>}
-                                    {answers.screen === false && <li className="text-red-500 flex gap-2"><Icons.XCircle className="w-4 h-4" /> Screen Issue</li>}
+                                    {yesNoQuestions.filter(q => answers[q.id] === false).map(q => (
+                                        <li key={q.id} className="text-red-500 flex gap-2"><Icons.XCircle className="w-4 h-4 shrink-0" /> No: {q.text}</li>
+                                    ))}
                                 </ul>
                             </div>
                         )}

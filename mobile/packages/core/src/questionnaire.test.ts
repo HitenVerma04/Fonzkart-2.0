@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  batteryCycleBand,
   describeAnswers,
   isRequired,
   isShown,
@@ -231,4 +232,12 @@ test('the side key tile shows only on phones that have one, named as on the phon
   assert.deepEqual(labels('iPhone 16 Pro'), ['Power Button', 'Action Button']);
   assert.deepEqual(labels('OnePlus 11R 5G'), ['Power Button', 'Alert Slider']);
   assert.deepEqual(labels('Galaxy S24'), ['Power Button']);
+});
+
+test('a battery cycle count read off a laptop picks its answer', () => {
+  assert.equal(batteryCycleBand(0), 'under_300');
+  assert.equal(batteryCycleBand(299), 'under_300');
+  assert.equal(batteryCycleBand(300), '300_599');
+  assert.equal(batteryCycleBand(999), '600_999');
+  assert.equal(batteryCycleBand(1000), '1000_plus');
 });

@@ -10,6 +10,7 @@ export {
   ONE_OF,
   BATTERY_HEALTH,
   SHOWN_WITH,
+  batteryCycleBand,
   isShown,
   withAnswer,
   describeAnswers,
@@ -90,6 +91,8 @@ export {
   ifscProblem,
   cleanImei,
   cleanPhone,
+  cleanSerial,
+  deviceIdKind,
   emailOrPhoneProblem,
   emailProblem,
   imeiProblem,
@@ -98,6 +101,7 @@ export {
   phoneProblem,
   pincodeProblem,
   quantityProblem,
+  serialProblem,
   upiProblem,
 } from './validate';
 export { groupSeries, type Series } from './series';

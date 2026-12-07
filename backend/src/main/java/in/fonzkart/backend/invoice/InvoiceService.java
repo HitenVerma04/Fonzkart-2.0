@@ -335,6 +335,8 @@ public class InvoiceService {
         item.put("hsn", hsn(category));
         item.put("imei", rider == null ? "" : digits(text(rider.get("imei"))));
         item.put("imei2", rider == null ? "" : digits(text(rider.get("imei2"))));
+        // Laptops and other devices without an IMEI: the serial number the executive read off the label.
+        item.put("serial", rider == null ? "" : serialNumber(text(rider.get("serial"))));
 
         d.put("amount", (long) order.getPrice());
 
@@ -460,6 +462,12 @@ public class InvoiceService {
 
     private static String digits(String s) {
         return s == null ? "" : s.replaceAll("\\D", "");
+    }
+
+    /** Letters and digits only, upper case, at most 30 (as the apps' cleanSerial). */
+    static String serialNumber(String s) {
+        String clean = s == null ? "" : s.replaceAll("[^0-9A-Za-z]", "").toUpperCase(Locale.ROOT);
+        return clean.length() > 30 ? clean.substring(0, 30) : clean;
     }
 
     private static boolean blank(String s) {

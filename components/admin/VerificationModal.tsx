@@ -7,6 +7,8 @@ import ChecklistWizard from '@/components/sell/ChecklistWizard';
 import { calculatePrice } from '@/actions/priceCalculation';
 import { findVariantByName } from '@/actions/catalog';
 import ImeiScanner from './ImeiScanner';
+import { cleanSerial, deviceIdKind, serialProblem } from '@/lib/validate';
+import { batteryCycleBand } from '@/lib/device-traits';
 
 export default function VerificationModal({ order, onClose, onSubmit }: { order: any, onClose: () => void, onSubmit: (data: any) => void }) {
     const [step, setStep] = useState<'photos' | 'conditions' | 'imei' | 'summary'>('photos');
@@ -14,6 +16,8 @@ export default function VerificationModal({ order, onClose, onSubmit }: { order:
     const [notes, setNotes] = useState('');
     const [imei, setImei] = useState('');
     const [imei2, setImei2] = useState('');
+    const [serial, setSerial] = useState('');
+    const [cycles, setCycles] = useState('');
     const [showScanner, setShowScanner] = useState(false);
     const [answers, setAnswers] = useState<Record<string, unknown>>({});
     const [deviceCategory, setDeviceCategory] = useState<string>('smartphone');
@@ -66,6 +70,36 @@ export default function VerificationModal({ order, onClose, onSubmit }: { order:
         } finally {
             setIsCalculating(false);
         }
+    };
+
+    // Phones by IMEI; laptops and every other device by the serial number on their label.
+    const bySerial = deviceIdKind(deviceCategory) === 'serial';
+    const isLaptop = deviceCategory === 'laptop';
+    const idMissing = bySerial ? !!serialProblem(serial) : imei.length < 15;
+    /** The serial number (and a laptop's cycle count) for the executive's check, as the Partner app records them. */
+    const deviceId = () => ({
+        ...(bySerial && serial ? { serial } : {}),
+        ...(isLaptop && cycles ? { batteryCycles: Number(cycles) } : {}),
+    });
+
+    // A laptop's cycle count read off the device sets its "Battery Charge Cycles" answer, and the price follows it.
+    const goToSummary = async () => {
+        const band = isLaptop && cycles ? batteryCycleBand(Number(cycles)) : null;
+        if (band && answers.battery_cycles !== band) {
+            const next = { ...answers, battery_cycles: band };
+            setAnswers(next);
+            setIsCalculating(true);
+            try {
+                const named = /^(.*) \(([^()]*)\)$/.exec(order.device);
+                setFinalPrice(await calculatePrice(basePrice || order.price, next, deviceCategory,
+                    named ? { name: named[1], variant: named[2] } : undefined));
+            } catch {
+                alert('Price calculation failed. Using the earlier price.');
+            } finally {
+                setIsCalculating(false);
+            }
+        }
+        setStep('summary');
     };
 
     return (
@@ -139,7 +173,65 @@ export default function VerificationModal({ order, onClose, onSubmit }: { order:
                         </div>
                     )}
 
-                    {step === 'imei' && (
+                    {step === 'imei' && bySerial && (
+                        <div className="space-y-8 animate-in fade-in slide-in-from-right-4">
+                            <div className="bg-blue-500/5 p-6 rounded-3xl border border-blue-500/10 flex flex-col items-center text-center space-y-4">
+                                <div className="p-4 bg-blue-500/10 text-blue-500 rounded-2xl">
+                                    <Package className="w-8 h-8" />
+                                </div>
+                                <div>
+                                    <h4 className="text-xl font-bold">Step 3: {isLaptop ? 'Serial Number & Battery' : 'Serial Number'}</h4>
+                                    <p className="text-sm text-muted-foreground mt-1">{isLaptop
+                                        ? 'The serial number is on the label under the laptop (Mac: Apple menu > About This Mac. Windows: Settings > System > About).'
+                                        : 'The serial number is on the label on the device or its box.'}</p>
+                                </div>
+                            </div>
+
+                            <div className="space-y-4">
+                                <div className="space-y-2">
+                                    <label className="text-[10px] font-black pl-1 uppercase tracking-widest text-muted-foreground">Serial Number</label>
+                                    <input
+                                        type="text"
+                                        value={serial}
+                                        onChange={(e) => setSerial(cleanSerial(e.target.value))}
+                                        className="w-full h-14 px-5 rounded-2xl border bg-card text-lg font-mono tracking-[0.2em] outline-none focus:ring-4 focus:ring-primary/10 transition-all text-center"
+                                        placeholder="As on the label"
+                                        autoCapitalize="characters"
+                                        autoComplete="off"
+                                        spellCheck={false}
+                                    />
+                                    {serial && serialProblem(serial) && <p className="text-xs text-red-500 pl-1">{serialProblem(serial)}</p>}
+                                </div>
+                                {isLaptop && (
+                                    <div className="space-y-2">
+                                        <label className="text-[10px] font-black pl-1 uppercase tracking-widest text-muted-foreground">Battery Charge Cycles</label>
+                                        <input
+                                            type="text"
+                                            inputMode="numeric"
+                                            value={cycles}
+                                            onChange={(e) => setCycles(e.target.value.replace(/\D/g, '').slice(0, 5))}
+                                            className="w-full h-14 px-5 rounded-2xl border bg-card text-lg font-mono tracking-[0.2em] outline-none focus:ring-4 focus:ring-primary/10 transition-all text-center"
+                                            placeholder="Cycle count"
+                                        />
+                                        <p className="text-xs text-muted-foreground pl-1">{'Mac: Apple menu > About This Mac > More Info > System Report > Power > Cycle Count. Windows: run "powercfg /batteryreport" and open the report. The count sets the battery answer and the price.'}</p>
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="flex gap-4 pt-4">
+                                <button onClick={() => setStep('conditions')} className="px-6 h-14 border-2 rounded-2xl font-bold hover:bg-muted transition-all">Back</button>
+                                <button
+                                    onClick={() => void goToSummary()}
+                                    disabled={idMissing || isCalculating}
+                                    className="flex-1 h-14 bg-slate-900 text-white font-black rounded-2xl shadow-xl hover:bg-slate-800 disabled:opacity-50 transition-all flex items-center justify-center gap-3"
+                                >
+                                    {isCalculating ? <Loader2 className="w-5 h-5 animate-spin" /> : null} Review Summary <ArrowRight className="w-5 h-5" />
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    {step === 'imei' && !bySerial && (
                         <div className="space-y-8 animate-in fade-in slide-in-from-right-4">
                             {showScanner ? (
                                 <ImeiScanner 
@@ -204,7 +296,7 @@ export default function VerificationModal({ order, onClose, onSubmit }: { order:
                                         <button onClick={() => setStep('conditions')} className="px-6 h-14 border-2 rounded-2xl font-bold hover:bg-muted transition-all">Back</button>
                                         <button
                                             onClick={() => setStep('summary')}
-                                            disabled={imei.length < 15}
+                                            disabled={idMissing}
                                             className="flex-1 h-14 bg-slate-900 text-white font-black rounded-2xl shadow-xl hover:bg-slate-800 disabled:opacity-50 transition-all flex items-center justify-center gap-3"
                                         >
                                             Review Summary <ArrowRight className="w-5 h-5" />
@@ -228,8 +320,17 @@ export default function VerificationModal({ order, onClose, onSubmit }: { order:
                                     </div>
                                 </div>
                                 <div className="pt-4 border-t border-white/20 flex flex-wrap gap-4">
-                                    <div className="bg-white/10 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase">IMEI 1: {imei}</div>
-                                    {imei2 && <div className="bg-white/10 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase">IMEI 2: {imei2}</div>}
+                                    {bySerial ? (
+                                        <>
+                                            <div className="bg-white/10 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase">Serial: {serial}</div>
+                                            {isLaptop && cycles && <div className="bg-white/10 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase">Battery: {cycles} cycles</div>}
+                                        </>
+                                    ) : (
+                                        <>
+                                            <div className="bg-white/10 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase">IMEI 1: {imei}</div>
+                                            {imei2 && <div className="bg-white/10 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase">IMEI 2: {imei2}</div>}
+                                        </>
+                                    )}
                                     <div className="bg-white/10 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase">{images.length} Photos</div>
                                 </div>
                             </div>
@@ -396,7 +497,7 @@ export default function VerificationModal({ order, onClose, onSubmit }: { order:
                                                     bankIfsc: paymentMethod === 'bank_transfer' ? bankIfsc : undefined,
                                                     bankAccountName: paymentMethod === 'bank_transfer' ? bankAccountName : undefined
                                                 };
-                                                onSubmit({ action: 'decline', images, notes, finalOffer: finalPrice, imei, imei2, answers: updatedAnswers });
+                                                onSubmit({ action: 'decline', images, notes, finalOffer: finalPrice, imei, imei2, ...deviceId(), answers: updatedAnswers });
                                             }
                                         }}
                                         className="flex-1 h-14 bg-red-600 text-white font-black rounded-xl shadow-lg shadow-red-600/10 hover:bg-red-700 transition-all text-sm uppercase tracking-wider"
@@ -417,7 +518,7 @@ export default function VerificationModal({ order, onClose, onSubmit }: { order:
                                                     bankIfsc: paymentMethod === 'bank_transfer' ? bankIfsc : undefined,
                                                     bankAccountName: paymentMethod === 'bank_transfer' ? bankAccountName : undefined
                                                 };
-                                                onSubmit({ action: 'pickup', images, notes, finalOffer: finalPrice, imei, imei2, answers: updatedAnswers });
+                                                onSubmit({ action: 'pickup', images, notes, finalOffer: finalPrice, imei, imei2, ...deviceId(), answers: updatedAnswers });
                                             }
                                         }}
                                         className="flex-[2] h-14 bg-emerald-600 text-white font-black rounded-xl shadow-xl shadow-emerald-600/20 hover:bg-emerald-700 transition-all flex items-center justify-center gap-2 text-sm uppercase tracking-wider"

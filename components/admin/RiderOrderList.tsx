@@ -62,6 +62,8 @@ export default function RiderOrderList({
                     notes: data.notes, 
                     imei: data.imei,
                     imei2: data.imei2,
+                    ...(data.serial ? { serial: data.serial } : {}),
+                    ...(typeof data.batteryCycles === 'number' ? { batteryCycles: data.batteryCycles } : {}),
                     verifiedAt: new Date().toISOString(),
                     answers: data.answers
                 },
@@ -333,7 +335,7 @@ export default function RiderOrderList({
                                                 className="w-full py-3 bg-secondary text-secondary-foreground font-bold rounded-xl hover:bg-secondary/80 transition-all flex items-center justify-center gap-2 shadow-sm"
                                             >
                                                 <Camera className="w-5 h-5" />
-                                                Start Verification (IMEI Required)
+                                                Start Verification
                                             </button>
                                             <div className="text-center">
                                                 <span className="text-xs text-muted-foreground mx-2 uppercase tracking-widest font-bold">OR</span>

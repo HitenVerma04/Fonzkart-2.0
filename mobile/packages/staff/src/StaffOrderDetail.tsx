@@ -149,6 +149,8 @@ export function StaffOrderDetail({ orderId, onDeleted }: { orderId: string; onDe
         <Card title="Executive's check">
           {typeof riderAnswers.notes === 'string' && riderAnswers.notes ? <InfoRow label="Notes" value={riderAnswers.notes} /> : null}
           {typeof riderAnswers.imei === 'string' && riderAnswers.imei ? <InfoRow label="IMEI" value={[riderAnswers.imei, riderAnswers.imei2].filter(Boolean).join(' / ')} /> : null}
+          {typeof riderAnswers.serial === 'string' && riderAnswers.serial ? <InfoRow label="Serial number" value={riderAnswers.serial} /> : null}
+          {typeof riderAnswers.batteryCycles === 'number' ? <InfoRow label="Battery charge cycles" value={String(riderAnswers.batteryCycles)} /> : null}
           {o.offeredPrice !== null ? <InfoRow label="Offered price" value={formatInr(o.offeredPrice)} /> : null}
           <View style={styles.photos}>
             {o.verificationImages.map(src => <Image key={src} source={{ uri: imageUrl(src) ?? undefined }} style={styles.photo} />)}

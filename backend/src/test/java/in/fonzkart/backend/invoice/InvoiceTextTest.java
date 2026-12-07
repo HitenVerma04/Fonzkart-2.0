@@ -59,4 +59,11 @@ class InvoiceTextTest {
         assertThat(InvoiceService.methodLabel(null)).isEqualTo("Paid in person");
         assertThat(InvoiceService.methodLabel("cash")).isEqualTo("Paid in person");
     }
+
+    @Test
+    void aLaptopSerialNumberKeepsItsLetters() {
+        assertThat(InvoiceService.serialNumber(" c02x-l0gh jgh5 ")).isEqualTo("C02XL0GHJGH5");
+        assertThat(InvoiceService.serialNumber(null)).isEmpty();
+        assertThat(InvoiceService.serialNumber("A".repeat(40))).hasSize(30);
+    }
 }

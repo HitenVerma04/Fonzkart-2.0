@@ -277,6 +277,10 @@ public class InvoicePdf {
         if (!imei2.isBlank()) {
             description.addElement(para("IMEI 2: " + imei2, font(8, Font.NORMAL, BODY), 1));
         }
+        String serial = item.path("serial").asText("");
+        if (!serial.isBlank()) {
+            description.addElement(para("Serial No.: " + serial, font(8, Font.NORMAL, BODY), 2));
+        }
         t.addCell(description);
         t.addCell(itemCell(item.path("hsn").asText(""), Element.ALIGN_LEFT));
         t.addCell(itemCell("1", Element.ALIGN_RIGHT));

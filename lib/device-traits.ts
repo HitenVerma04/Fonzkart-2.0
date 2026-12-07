@@ -49,3 +49,11 @@ export function shownFor(showFor: string | undefined, traits: DeviceTraits): boo
     if (SIDE_KEYS.includes(showFor)) return traits.sideKey === showFor;
     return true;
 }
+
+/** The laptop's "Battery Charge Cycles" answer (questionnaire step battery_cycles) for a count read off the device. */
+export function batteryCycleBand(count: number): 'under_300' | '300_599' | '600_999' | '1000_plus' {
+    if (count < 300) return 'under_300';
+    if (count < 600) return '300_599';
+    if (count < 1000) return '600_999';
+    return '1000_plus';
+}

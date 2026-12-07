@@ -39,6 +39,8 @@ class QuestionnaireControllerTest {
                 .andExpect(jsonPath("$.smartphone[?(@.id == 'fold_check')]").isEmpty())
                 .andExpect(jsonPath("$.smartphone[?(@.id == 'icloud_lock')]").isEmpty())
                 .andExpect(jsonPath("$.smartphone[?(@.id == 'functional_issues')].options[?(@.id == 'touch_faulty')]").isNotEmpty())
+                // Every app shows a laptop's battery charge cycles (a plain choice any version can show).
+                .andExpect(jsonPath("$.laptop[?(@.id == 'battery_cycles')].options[?(@.id == '1000_plus')]").isNotEmpty())
                 .andExpect(jsonPath("$..showFor").isEmpty());
     }
 }

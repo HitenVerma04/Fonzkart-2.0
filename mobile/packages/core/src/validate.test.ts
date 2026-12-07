@@ -2,8 +2,22 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   addressProblem, bankAccountProblem, cleanImei, cleanPhone, emailOrPhoneProblem, emailProblem, ifscProblem, imeiProblem,
-  nameProblem, passwordProblem, phoneProblem, pincodeProblem, quantityProblem, upiProblem,
+  nameProblem, passwordProblem, phoneProblem, pincodeProblem, quantityProblem, upiProblem, cleanSerial, deviceIdKind,
+  serialProblem,
 } from './validate';
+
+test('phones are checked by IMEI, laptops and other devices by the serial number on their label', () => {
+  assert.equal(deviceIdKind('smartphone'), 'imei');
+  assert.equal(deviceIdKind(undefined), 'imei');
+  assert.equal(deviceIdKind('laptop'), 'serial');
+  assert.equal(deviceIdKind('tablet'), 'serial');
+  assert.equal(cleanSerial(' c02x-l0gh jgh5 '), 'C02XL0GHJGH5');
+  assert.equal(serialProblem('C02XL0GHJGH5'), null);
+  assert.match(serialProblem('')!, /serial number/);
+  assert.equal(serialProblem('', { required: false }), null);
+  assert.match(serialProblem('AB1')!, /too short/);
+  assert.match(serialProblem('AB-123')!, /letters and digits/);
+});
 
 test('mobile numbers: pasted forms are cleaned, and every mistake has its own message', () => {
   assert.equal(cleanPhone('+91 98765 43210'), '9876543210');

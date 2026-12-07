@@ -109,6 +109,7 @@ class InvoiceFlowIntegrationTest {
         assertThat(data.at("/item/description").asText()).isEqualTo("iPhone 13 (128GB)");
         assertThat(data.at("/item/hsn").asText()).isEqualTo("8517 13");
         assertThat(data.at("/item/imei").asText()).isEqualTo("356789104512345");
+        assertThat(data.at("/item/serial").asText()).isEmpty();
         assertThat(data.at("/amount").asLong()).isEqualTo(20000);
         assertThat(data.at("/payment/methodLabel").asText()).isEqualTo("UPI");
         assertThat(data.at("/payment/destination").asText()).isEqualTo("UPI cu***@okaxis");

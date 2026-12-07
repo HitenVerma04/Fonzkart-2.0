@@ -98,6 +98,25 @@ export function imeiProblem(imei: string, { required = true }: { required?: bool
   return sum % 10 === 0 ? null : 'This IMEI is not valid; check each digit (dial *#06#).';
 }
 
+/** Phones are told apart by their IMEI; laptops and every other device by the serial number on their label. */
+export function deviceIdKind(category: string | undefined): 'imei' | 'serial' {
+  return !category || category === 'smartphone' ? 'imei' : 'serial';
+}
+
+/** Letters and digits only, upper case, at most 30 (a serial number). */
+export function cleanSerial(input: string): string {
+  return input.replace(/[^0-9a-z]/gi, '').toUpperCase().slice(0, 30);
+}
+
+/** A serial number as printed on the device's label: 5 to 30 letters and digits. */
+export function serialProblem(serial: string, { required = true }: { required?: boolean } = {}): string | null {
+  const s = serial.trim();
+  if (!s) return required ? 'Enter the serial number from the label under the device.' : null;
+  if (/[^0-9A-Za-z]/.test(s)) return 'A serial number has letters and digits only.';
+  if (s.length < 5) return 'This serial number is too short; check the label.';
+  return null;
+}
+
 /** A UPI id like name@bank. */
 export function upiProblem(upi: string): string | null {
   const u = upi.trim();

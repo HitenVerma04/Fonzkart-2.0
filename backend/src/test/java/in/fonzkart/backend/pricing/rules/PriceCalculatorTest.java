@@ -182,6 +182,19 @@ class PriceCalculatorTest {
         assertThat(calc(Double.NaN, "{}", "smartphone", List.of(), 15)).isZero();
     }
 
+    @Test
+    void aLaptopsBatteryChargeCyclesLowerItsPriceStepByStep() throws Exception {
+        String base = "{\"power\":true,\"ports\":true,\"screen_working\":true,\"keyboard\":true,\"physical_condition\":[],"
+                + "\"specs\":[],\"battery_cycles\":\"%s\"}";
+        double fresh = calc(80_000, base.formatted("under_300"), "laptop", List.of(), 15);
+        double worn = calc(80_000, base.formatted("600_999"), "laptop", List.of(), 15);
+        double old = calc(80_000, base.formatted("1000_plus"), "laptop", List.of(), 15);
+        assertThat(fresh).isEqualTo(80_000);
+        assertThat(worn).isEqualTo(76_000); // 5%
+        assertThat(old).isEqualTo(72_000); // 10%: a new battery
+        assertThat(calc(80_000, base.formatted("not_sure"), "laptop", List.of(), 15)).isBetween(worn, fresh);
+    }
+
     // ---------------------------------------------------------------------------------- helpers
 
     private static double phone(double base, String answersJson) throws Exception {

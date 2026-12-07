@@ -113,6 +113,10 @@ public final class PricingDefaults {
                 .question("screen_working", SINGLE, "false", 30)
                 .question("keyboard", SINGLE, "false", 15)
                 .question("physical_condition", 50, "screen_damage", 25, "body_damage", 12, "battery_dead", 12, "keys_missing", 8)
+                // The battery's charge cycles: worn batteries hold less charge; at 1,000 or more it is a battery
+                // replacement (PartCatalog), this share only while no repair cost is known. "Don't know" takes a
+                // middle share; the executive reads the count at pickup.
+                .question("battery_cycles", SINGLE, "300_599", 2, "600_999", 5, "1000_plus", 10, "not_sure", 3)
                 .question("specs", 8, "charger_missing", 5, "box_missing", 1)
                 .build());
 
