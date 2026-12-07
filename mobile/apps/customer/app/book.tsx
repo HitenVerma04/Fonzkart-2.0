@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Switch, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Location from 'expo-location';
-import { usePincodeAvailability, usePlaceOrder, useProfile, useQuote, useSession } from '@fonzkart/api';
+import { customerOrdersApi, usePincodeAvailability, usePlaceOrder, useProfile, useQuote, useSession } from '@fonzkart/api';
 import {
   PAYMENT_METHODS, addressProblem, availableSlots, bankAccountProblem, bookingAnswers, bookingProblems, cleanPhone, cleanPincode,
   expressAvailable, formatInr, ifscProblem, nameProblem, phoneProblem, pincodeProblem, upiProblem,
@@ -24,7 +24,12 @@ export default function Book() {
   const d = useDesign();
   const styles = useStyles();
   const router = useRouter();
-  const params = useLocalSearchParams<{ pincode?: string }>();
+  // orderId: completing a quick-booking order (saved with email + mobile only); device and price come with it.
+  const params = useLocalSearchParams<{ pincode?: string; orderId?: string; device?: string; price?: string }>();
+  const completing = !!params.orderId;
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [saving, setSaving] = useState(false);
   const draft = useQuoteDraft();
   const { session } = useSession();
   const profile = useProfile(session.status === 'signedIn');
@@ -66,14 +71,15 @@ export default function Book() {
     if (slot && !slots.includes(slot)) setSlot('');
   }, [slot, slots]);
 
-  if (!draft?.answers) return <EmptyState icon="auto" message="Choose a device and answer the questions first." />;
+  if (!draft?.answers && !completing) return <EmptyState icon="auto" message="Choose a device and answer the questions first." />;
   if (session.status !== 'signedIn') return <EmptyState icon="lock" message="Sign in to book a pickup." />;
 
   const details = {
     phone, address, pincode, location, detectedAddress, day, slot, isExpress: isExpress && express, paymentMethod,
     upiId, bankAccount, bankIfsc, bankAccountName,
   };
-  const problems = bookingProblems(details);
+  const problems = completing && !firstName.trim() ? ['Enter your first name.', ...bookingProblems(details)] : bookingProblems(details);
+  const shownPrice = completing ? Number(params.price) : quote.data?.price;
   const serviceable = isCompletePincode(pincode) && pickup.data === true;
 
   const locateMe = async () => {
@@ -110,19 +116,36 @@ export default function Book() {
   const confirm = async () => {
     setError('');
     try {
+      if (completing) {
+        setSaving(true);
+        const done = await customerOrdersApi.completeDetails(params.orderId!, {
+          firstName: firstName.trim(),
+          lastName: lastName.trim(),
+          address: address.trim() || detectedAddress,
+          pincode,
+          location,
+          answers: bookingAnswers({}, details),
+        });
+        clearSellProgress();
+        router.dismissAll();
+        router.push({ pathname: '/orders/[id]', params: { id: done.id, placed: '1' } });
+        return;
+      }
       const placed = await placeOrder.mutateAsync({
-        device: draft.modelName,
-        variant: draft.variantName,
+        device: draft!.modelName,
+        variant: draft!.variantName,
         address: address.trim() || detectedAddress,
         pincode,
         location,
-        answers: bookingAnswers(draft.answers ?? {}, details),
+        answers: bookingAnswers(draft!.answers ?? {}, details),
       });
       clearSellProgress(); // booked: nothing left to pick up on Home
       router.dismissAll();
       router.push({ pathname: '/orders/[id]', params: { id: placed.id, placed: '1' } });
     } catch (e) {
       setError(networkMessage(e));
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -131,14 +154,14 @@ export default function Book() {
       <Appear>
         <View style={[styles.summary, { backgroundImage: d.heroGradient, boxShadow: d.shadow.green }]}>
           <View style={styles.summaryImage}>
-            <ProductImage uri={draft.img} label={draft.modelName} size={44} kind={deviceKindOf(draft.category)} />
+            <ProductImage uri={completing ? undefined : draft?.img} label={completing ? params.device ?? '' : draft?.modelName ?? ''} size={44} kind={deviceKindOf(completing ? undefined : draft?.category)} />
           </View>
           <View style={styles.summaryText}>
-            <Text style={styles.device} numberOfLines={2}>{draft.modelName}</Text>
-            <Text style={styles.variant}>{draft.variantName}</Text>
+            <Text style={styles.device} numberOfLines={2}>{completing ? params.device : draft?.modelName}</Text>
+            {completing ? null : <Text style={styles.variant}>{draft?.variantName}</Text>}
           </View>
-          {typeof quote.data?.price === 'number' ? (
-            <Text style={styles.price}>{formatInr(quote.data.price)}</Text>
+          {typeof shownPrice === 'number' && !Number.isNaN(shownPrice) ? (
+            <Text style={styles.price}>{formatInr(shownPrice)}</Text>
           ) : (
             <LoadingDots color="#ffffff" size={6} />
           )}
@@ -147,6 +170,13 @@ export default function Book() {
 
       <Appear index={1}>
         <Card title="Pickup address" icon="location">
+          {completing ? (
+            <>
+              <TextField label="First name" value={firstName} onChangeText={setFirstName} showError={tried}
+                error={firstName.trim() ? null : 'Enter your first name.'} placeholder="First name" />
+              <TextField label="Last name" value={lastName} onChangeText={setLastName} placeholder="Last name" />
+            </>
+          ) : null}
           <Button title={locating ? 'Finding you…' : 'Use my current location'} variant="secondary" icon="location" loading={locating}
             onPress={() => void locateMe()} />
           {location ? <Notice tone="success" text="Location pinned. The executive will navigate to it." /> : null}
@@ -222,8 +252,8 @@ export default function Book() {
       <Appear index={4} style={styles.footer}>
         {problems.length && !error ? <Notice tone={tried ? 'error' : undefined} text={problems.length > 1 ? `${problems[0]!} (${problems.length - 1} more to fix above)` : problems[0]!} /> : null}
         {error ? <Notice tone="error" text={error} /> : null}
-        <Button title="Confirm pickup" icon="check" loading={placeOrder.isPending}
-          disabled={!serviceable || typeof quote.data?.price !== 'number'}
+        <Button title="Confirm pickup" icon="check" loading={placeOrder.isPending || saving}
+          disabled={!serviceable || typeof shownPrice !== 'number' || Number.isNaN(shownPrice)}
           onPress={() => { if (problems.length) { setTried(true); return; } void confirm(); }} />
         <Text style={styles.small}>The executive checks the device at pickup. If its condition differs from your answers, they may offer a revised price for your approval.</Text>
       </Appear>

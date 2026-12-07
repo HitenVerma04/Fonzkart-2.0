@@ -54,6 +54,16 @@ export const authApi = {
       input.email.trim(),
     ),
 
+  /** Quick booking: emails a 6-digit sign-in code (creates the account with this mobile the first time). Returns an error message or null. */
+  requestEmailCode: async (email: string, phone: string): Promise<string | null> => {
+    const body = (await post('/api/auth/email-code/request', { email: email.trim(), phone: phone.trim() })).data ?? {};
+    return body.error ?? null;
+  },
+
+  /** Quick booking: the emailed code signs the customer in. */
+  verifyEmailCode: async (email: string, otp: string) =>
+    authOutcome(await post('/api/auth/email-code/verify', { email: email.trim(), otp: otp.trim() }), email.trim()),
+
   verifyEmail: async (email: string, otp: string) =>
     authOutcome(await post('/api/auth/verify-email', { email, otp: otp.trim() }), email),
 

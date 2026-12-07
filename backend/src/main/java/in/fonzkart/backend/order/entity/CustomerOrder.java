@@ -108,6 +108,14 @@ public class CustomerOrder implements Persistable<String>, OrderColumns {
         this.isNew = false;
     }
 
+    /** A quick-booking order gets its pickup address when its details are completed. */
+    public void setPickup(String address, String pincode, Double lat, Double lng) {
+        this.address = address;
+        this.pincode = pincode;
+        this.locationLat = lat;
+        this.locationLng = lng;
+    }
+
     public void touch(LocalDateTime now) {
         this.updatedAt = now;
     }

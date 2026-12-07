@@ -2,7 +2,7 @@
 // back, so a change made by the executive, partner or admin (in their app or on the website) shows here.
 import { useState } from 'react';
 import { Alert, Linking, RefreshControl, Text, View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { customerOrdersApi, useMyOrder } from '@fonzkart/api';
 import {
   displayPhone, failureReasonOf, formatInr, isFailed, isPickedUpOrLater, parseAnswers, payoutOf, priceReviewOf, telHref,
@@ -19,6 +19,7 @@ export default function OrderTracker() {
   const d = useDesign();
   const styles = useStyles();
   const { id, placed } = useLocalSearchParams<{ id: string; placed?: string }>();
+  const router = useRouter();
   const order = useMyOrder(id);
   const [opening, setOpening] = useState(false);
 
@@ -59,7 +60,14 @@ export default function OrderTracker() {
   return (
     <Page refreshControl={<RefreshControl refreshing={order.isRefetching} onRefresh={() => void order.refetch()}
       colors={[colors.green]} tintColor={colors.green} />}>
-      {placed ? <Appear><Notice tone="success" text={`Pickup booked! Order #${o.orderNumber}. We'll assign an executive shortly.`} /></Appear> : null}
+      {placed && o.status !== 'pending_details' ? <Appear><Notice tone="success" text={`Pickup booked! Order #${o.orderNumber}. We'll assign an executive shortly.`} /></Appear> : null}
+      {o.status === 'pending_details' ? (
+        <Appear>
+          <Notice tone="success" text={`Order #${o.orderNumber} is saved. Choose a pickup slot and address to confirm it.`} />
+          <Button title="Continue to book" icon="check"
+            onPress={() => router.push({ pathname: '/book', params: { orderId: o.id, device: o.device, price: String(o.price), pincode: o.pincode ?? '' } })} />
+        </Appear>
+      ) : null}
 
       <Appear index={1}>
         <View style={[styles.summary, { boxShadow: d.shadow.md }]}>

@@ -91,6 +91,7 @@ function Screens() {
         <Stack.Screen name="account/verify" options={{ title: 'Verify email' }} />
         <Stack.Screen name="account/forgot" options={{ title: 'Reset password' }} />
         <Stack.Screen name="book" options={{ title: 'Book pickup' }} />
+        <Stack.Screen name="quick-book" options={{ title: 'Book pickup' }} />
         <Stack.Screen name="orders/[id]" options={{ title: 'Order' }} />
         <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
         <Stack.Screen name="bulk" options={{ title: 'For business' }} />

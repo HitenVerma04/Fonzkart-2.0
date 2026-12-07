@@ -1,7 +1,7 @@
 // The Admin app's sections by role: the same as the website's admin sidebar (components/admin/AdminSidebar.tsx),
 // plus "Edit carousel view", the festive theme and the screen guard store, which only the Customer app has.
 export type Section = {
-  href: '/orders' | '/wallets' | '/partners' | '/pincode-requests' | '/category-requests' | '/riders' | '/cities' | '/zonal-heads' | '/users' | '/rm' | '/pricing' | '/pricing-engine' | '/catalog' | '/homepage'
+  href: '/orders' | '/leads' | '/wallets' | '/partners' | '/pincode-requests' | '/category-requests' | '/riders' | '/cities' | '/zonal-heads' | '/users' | '/rm' | '/pricing' | '/pricing-engine' | '/catalog' | '/homepage'
     | '/carousel' | '/festive-theme' | '/screen-guards' | '/shop-orders' | '/refurbished' | '/buy-orders' | '/repair-prices' | '/repair-bookings' | '/email';
   title: string;
   detail: string;
@@ -19,6 +19,7 @@ const RM = 'RELATIONSHIP_MANAGER';
 
 export const SECTIONS: Section[] = [
   { href: '/orders', title: 'Orders', detail: 'Route, assign, approve prices, payouts, hub', roles: [...ADMINS, ZH, RM], group: 'Orders' },
+  { href: '/leads', title: 'Leads', detail: 'Quick bookings without slot or address: call and complete', roles: ['SUPER_ADMIN', 'ACCOUNTANT'], group: 'Orders' },
   { href: '/wallets', title: 'Partner wallets', detail: 'Balances, instant pay and customer payouts', roles: ADMINS, group: 'Orders' },
   { href: '/rm', title: 'RM dashboard', detail: 'Your partners and delayed orders', roles: [RM], group: 'Orders' },
   { href: '/partners', title: 'Partners', detail: 'Register, assign RM and zonal head, pincodes', roles: [...ADMINS, ZH, RM], group: 'People & places' },
@@ -44,6 +45,6 @@ export const SECTIONS: Section[] = [
 ];
 
 /** Roles that use this app; partners and field executives use the Partner app. */
-export const ADMIN_APP_ROLES = [...ADMINS, ZH, RM];
+export const ADMIN_APP_ROLES = [...ADMINS, ZH, RM, 'ACCOUNTANT'];
 
 export const sectionsFor = (role: string) => SECTIONS.filter(s => s.roles.includes(role));

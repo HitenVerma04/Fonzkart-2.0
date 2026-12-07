@@ -67,6 +67,25 @@ public class AuthController {
         return toResponse(auth.signup(r.name(), r.email(), r.phone(), r.password()), request);
     }
 
+    public record EmailCodeRequest(String email, String phone, String otp) {
+    }
+
+    /** Quick booking: send a sign-in code to this email (creates the account with this mobile the first time). */
+    @PostMapping("/email-code/request")
+    public ResponseEntity<Object> requestEmailCode(@RequestBody(required = false) EmailCodeRequest r,
+            HttpServletRequest request) {
+        r = r == null ? new EmailCodeRequest(null, null, null) : r;
+        return toResponse(auth.requestEmailCode(r.email(), r.phone()), request);
+    }
+
+    /** Quick booking: the code from the email signs the customer in. */
+    @PostMapping("/email-code/verify")
+    public ResponseEntity<Object> verifyEmailCode(@RequestBody(required = false) EmailCodeRequest r,
+            HttpServletRequest request) {
+        r = r == null ? new EmailCodeRequest(null, null, null) : r;
+        return toResponse(auth.verifyEmailCode(r.email(), r.otp()), request);
+    }
+
     /** actions/auth.ts → verifyEmailSignup */
     @PostMapping("/verify-email")
     public ResponseEntity<Object> verifyEmail(@RequestBody(required = false) VerifyEmailRequest r,

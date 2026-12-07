@@ -20,6 +20,9 @@ public interface CustomerOrderRepository extends JpaRepository<CustomerOrder, St
     /** db.getAllOrders(): findMany({ orderBy: { createdAt: 'desc' } }) */
     List<CustomerOrder> findAllByOrderByCreatedAtDesc();
 
+    /** Quick-booking leads: orders still waiting for their pickup details. */
+    List<CustomerOrder> findByStatusOrderByCreatedAtDesc(String status);
+
     /** findMany({ where: { id: { in: ids } } }) */
     List<CustomerOrder> findByIdIn(Collection<String> ids);
 

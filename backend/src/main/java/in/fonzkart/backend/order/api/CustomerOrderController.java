@@ -60,6 +60,13 @@ public class CustomerOrderController {
         return orders.getUserOrders(sessions.getSession(request));
     }
 
+    /** Quick booking: the customer adds slot, name, address and payout to their saved order, which places it. */
+    @PostMapping("/orders/{id}/details")
+    public Map<String, Object> completeDetails(HttpServletRequest request, @PathVariable String id,
+            @RequestBody(required = false) CustomerOrderService.PickupDetailsRequest r) {
+        return orders.completeMyOrder(sessions.getSession(request), id, r);
+    }
+
     /** One of the caller's orders (the tracker). */
     @GetMapping("/orders/{id}")
     public JsonNode myOrder(HttpServletRequest request, @PathVariable String id) {

@@ -20,6 +20,8 @@ import java.util.List;
 public final class OrderStatus {
 
     public static final String PENDING = "Pending Pickup";
+    /** Quick booking: placed with email + mobile only; the customer (or a lead caller) still adds slot and address. */
+    public static final String PENDING_DETAILS = "pending_details";
     public static final String ASSIGNED = "assigned";
     public static final String PRICE_REVIEW = "pending_verification";
     public static final String PICKED_UP = "picked_up";

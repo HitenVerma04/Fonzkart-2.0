@@ -34,6 +34,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -100,7 +101,9 @@ public class CustomerOrderService {
 
     public Map<String, Object> placeOrder(Optional<SessionPayload> session, PlaceOrderRequest r) {
         SessionUser me = activeUser(session).orElseThrow(ActionException::unauthorized);
-        if (r == null || !JsText.truthy(r.device()) || !JsText.truthy(r.variant()) || r.address() == null) {
+        // Quick booking: answers.draft = true places the order with email + mobile only (no address or slot yet).
+        boolean draft = r != null && r.answers() != null && r.answers().path("draft").asBoolean(false);
+        if (r == null || !JsText.truthy(r.device()) || !JsText.truthy(r.variant()) || (r.address() == null && !draft)) {
             throw OrderAccess.invalid("Invalid: Order details");
         }
         String device = withoutRepeatedBrand(JsText.trim(r.device()));
@@ -122,6 +125,17 @@ public class CustomerOrderService {
             answers = ((ObjectNode) answers.deepCopy()).put(PartnerCategories.ORDER_KEY, category);
         }
         String answersText = JsValues.truthy(answers) ? json.stringify(answers) : null;
+
+        if (draft) {
+            CustomerOrder saved = orders.saveAndFlush(CustomerOrder.newOrder(UUID.randomUUID().toString(), me.id(),
+                    deviceName, price, OrderStatus.PENDING_DETAILS, "", r.pincode(), null, null, answersText, null,
+                    JsDates.nowUtc()));
+            CustomerOrder order = orders.findById(saved.getId()).orElse(saved);
+            pricing.logQuote("order", order.getId(), priced.variant(), priced.quote(), priced.answers());
+            notify.notifyCustomer(me.id(), "Order saved", "Your order #" + order.orderNumberValue() + " for "
+                    + deviceName + " is saved. Choose a pickup slot and address to confirm it.", order.getId());
+            return placed(order);
+        }
 
         // Route the order. One partner covers its pincode and takes its category: theirs, as before. Several: it stays
         // unrouted and is offered to all of them; the first to accept gets it (OrderWorkflow.acceptOrder). None: it
@@ -150,6 +164,125 @@ public class CustomerOrderService {
         result.put("orderNumber", order.orderNumberValue());
         result.put("price", price);
         return result;
+    }
+
+    private static Map<String, Object> placed(CustomerOrder order) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("success", true);
+        result.put("id", order.getId());
+        result.put("orderNumber", order.orderNumberValue());
+        result.put("price", order.getPrice());
+        return result;
+    }
+
+    // ------------------------------------------------------------------------------- quick booking: details
+
+    /** Body of the details step: the customer's name, pickup address, and slot/payout answers. */
+    public record PickupDetailsRequest(String firstName, String lastName, String address, String pincode,
+            JsonNode location, JsonNode answers) {
+    }
+
+    /** The customer completes their own quick-booking order. */
+    public Map<String, Object> completeMyOrder(Optional<SessionPayload> session, String id, PickupDetailsRequest r) {
+        SessionUser me = activeUser(session).orElseThrow(ActionException::unauthorized);
+        CustomerOrder order = orders.findById(id).filter(o -> Objects.equals(o.getUserId(), me.id()))
+                .orElseThrow(() -> OrderAccess.invalid("Order not found"));
+        return completeDetails(order, r);
+    }
+
+    /**
+     * A quick-booking order gets its pickup details (from the customer, or from staff on the Leads screen) and is
+     * then placed as usual: routed to partners, announced, and confirmed to the customer.
+     */
+    public Map<String, Object> completeDetails(CustomerOrder order, PickupDetailsRequest r) {
+        if (!OrderStatus.PENDING_DETAILS.equals(order.getStatus())) {
+            throw OrderAccess.invalid("This order already has its pickup details");
+        }
+        if (r == null || !JsText.truthy(r.address()) || !JsText.truthy(r.pincode())) {
+            throw OrderAccess.invalid("Enter the pickup address and pincode");
+        }
+        String name = (clean(r.firstName()) + " " + clean(r.lastName())).trim();
+        Optional<User> customer = users.findById(order.getUserId());
+        if (!name.isEmpty()) {
+            customer.ifPresent(u -> users.updateProfileByEmail(u.getEmail(), name, u.getPhone(), JsDates.nowUtc()));
+        }
+
+        ObjectNode answers = objectMapper.createObjectNode();
+        try {
+            JsonNode old = order.getAnswers() == null ? null : objectMapper.readTree(order.getAnswers());
+            if (old != null && old.isObject()) {
+                answers.setAll((ObjectNode) old);
+            }
+        } catch (Exception e) {
+            log.warn("Order {} answers unreadable", order.getId());
+        }
+        if (r.answers() != null && r.answers().isObject()) {
+            answers.setAll((ObjectNode) r.answers().deepCopy());
+        }
+        answers.remove("draft");
+        if (!name.isEmpty()) {
+            answers.put("firstName", clean(r.firstName()));
+            answers.put("lastName", clean(r.lastName()));
+        }
+
+        Double lat = null;
+        Double lng = null;
+        if (r.location() != null && r.location().isObject()) {
+            lat = r.location().path("lat").isNumber() ? r.location().get("lat").asDouble() : null;
+            lng = r.location().path("lng").isNumber() ? r.location().get("lng").asDouble() : null;
+        }
+        String pincode = clean(r.pincode());
+        String category = answers.path(PartnerCategories.ORDER_KEY).asText("");
+        List<User> covering = people.findPartnersForPincodeAndCategory(pincode, category);
+        Optional<User> routed = covering.size() == 1 ? Optional.of(covering.get(0)) : Optional.empty();
+        List<User> offered = covering.size() > 1 ? covering : List.of();
+
+        order.setPickup(clean(r.address()), pincode, lat, lng);
+        order.setAnswers(json.stringify(answers));
+        order.setStatus(OrderStatus.PENDING);
+        order.setPartnerId(routed.map(User::getId).orElse(null));
+        order.touch(JsDates.nowUtc());
+        orders.saveAndFlush(order);
+
+        String customerName = name.isEmpty() ? customer.map(User::getName).orElse(null) : name;
+        broadcastNewOrder(order, routed.orElse(null), offered, customerName);
+        String device = order.getDevice();
+        customer.map(User::getEmail).filter(JsText::truthy).ifPresent(email ->
+                mail.sendSystemEmailAsync(email, "Fonzkart: Order Confirmed",
+                        orderConfirmedHtml(customerName, device, "", order.getPrice())));
+        notify.notifyCustomer(order.getUserId(), "Order placed", "Your order #" + order.orderNumberValue() + " for "
+                + device + " is placed. We will assign an executive for the pickup shortly.", order.getId());
+        return placed(order);
+    }
+
+    /** Leads: quick-booking orders still without pickup details, newest first, with the customer to call. */
+    public List<Map<String, Object>> leads() {
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (CustomerOrder o : orders.findByStatusOrderByCreatedAtDesc(OrderStatus.PENDING_DETAILS)) {
+            Optional<User> u = users.findById(o.getUserId());
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("id", o.getId());
+            row.put("orderNumber", o.orderNumberValue());
+            row.put("device", o.getDevice());
+            row.put("price", o.getPrice());
+            row.put("createdAt", o.getCreatedAt() == null ? null : o.getCreatedAt().toString());
+            row.put("name", u.map(User::getName).orElse(""));
+            row.put("email", u.map(User::getEmail).orElse(""));
+            String phone = "";
+            try {
+                JsonNode a = o.getAnswers() == null ? null : objectMapper.readTree(o.getAnswers());
+                phone = a == null ? "" : a.path("phone").asText("");
+            } catch (Exception ignored) {
+                // a lead without readable answers still shows the account phone
+            }
+            row.put("phone", phone.isEmpty() ? u.map(User::getPhone).orElse("") : phone);
+            out.add(row);
+        }
+        return out;
+    }
+
+    private static String clean(String s) {
+        return s == null ? "" : s.trim();
     }
 
     /**

@@ -115,6 +115,74 @@ public class AuthService {
         return ActionResponse.redirect("/verify-email?email=" + encodeURIComponent(email));
     }
 
+    // ------------------------------------------------------------------ quick booking: email code sign-in
+
+    /**
+     * Quick booking: email + mobile, then a 6-digit code sent by email. The first time it creates the account
+     * (UNVERIFIED until the code is confirmed); later it signs the same account in without a password.
+     */
+    public ActionResponse requestEmailCode(String email, String phone) {
+        email = email == null ? "" : email.trim().toLowerCase(java.util.Locale.ROOT);
+        if (!email.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) {
+            return error("Enter a valid email address.");
+        }
+        if (!truthy(phone) || phone.replaceAll("\\D", "").length() < 10) {
+            return error("Enter your 10-digit mobile number.");
+        }
+        phone = PhoneNumbers.withIndiaPrefix(phone);
+        if (users.findUserByEmail(email).isEmpty()) {
+            String name = email.substring(0, email.indexOf('@'));
+            Optional<ActionResponse> createError = createUser(UUID.randomUUID().toString(), name, email, phone,
+                    passwords.hash(UUID.randomUUID().toString()), Roles.UNVERIFIED);
+            if (createError.isPresent()) {
+                return createError.get();
+            }
+        }
+        String otp = OneTimePasswords.generate();
+        storeOtp(email, otp);
+        try {
+            Optional<Credentials> credentials = mail.credentials();
+            if (credentials.isEmpty()) {
+                return error(NO_MAIL_ACCOUNT);
+            }
+            mail.send(Channel.AUTH, credentials.get(), mail.fromOr(credentials.get().user()), email,
+                    AuthEmails.VERIFY_SUBJECT, AuthEmails.signupOtp(otp));
+        } catch (Exception e) {
+            log.error("Email code send failed", e);
+            return error("We could not send the code. Please try again.");
+        }
+        return ActionResponse.returned(java.util.Map.of("success", true, "email", email));
+    }
+
+    /** The code from requestEmailCode: confirms the email (UNVERIFIED → USER) and signs the account in. */
+    public ActionResponse verifyEmailCode(String email, String otp) {
+        email = email == null ? "" : email.trim().toLowerCase(java.util.Locale.ROOT);
+        if (!truthy(email) || !truthy(otp)) {
+            return error("Enter the code from your email.");
+        }
+        Optional<User> found = users.findUserByEmail(email);
+        if (found.isEmpty()) {
+            return error("Request a new code.");
+        }
+        User user = found.get();
+        if (!Objects.equals(user.getResetToken(), otp.trim())) {
+            return wrongCode(user);
+        }
+        if (isExpired(user.getResetTokenExpiry())) {
+            return error("Your code has expired. Request a new one.");
+        }
+        LocalDateTime now = JsDates.nowUtc();
+        String role = user.getRole();
+        if (Roles.UNVERIFIED.equals(role)) {
+            role = access.isSuperAdminEmail(email) ? Roles.SUPER_ADMIN : Roles.USER;
+            requireUpdated(users.updateRoleByEmail(email, role, now));
+        }
+        requireUpdated(users.clearResetTokenByEmail(email, now));
+        limiter.reset(Kind.CODE, email);
+        return ActionResponse.returned(java.util.Map.of("success", true),
+                sessions.login(new SessionUser(user.getId(), user.getEmail(), user.getName(), role)));
+    }
+
     // ---------------------------------------------------------------------------------- verifyEmailSignup
 
     public ActionResponse verifyEmailSignup(String email, String otp) {

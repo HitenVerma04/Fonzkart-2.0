@@ -13,6 +13,8 @@ public final class Roles {
     public static final String RELATIONSHIP_MANAGER = "RELATIONSHIP_MANAGER";
     public static final String PARTNER = "PARTNER";
     public static final String FIELD_EXECUTIVE = "FIELD_EXECUTIVE";
+    /** Calls quick-booking leads (orders without pickup details) and completes them; payouts later. */
+    public static final String ACCOUNTANT = "ACCOUNTANT";
 
     /** lib/auth-utils.ts → isAdmin(): roles allowed into the staff panel. Not administrators — see StaffAccess. */
     public static final List<String> ADMIN_PANEL_ROLES =

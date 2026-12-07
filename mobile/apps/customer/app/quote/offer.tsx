@@ -51,11 +51,8 @@ export default function Offer() {
   if (!draft?.answers) return <EmptyState icon="auto" message="Choose a device and answer the questions first." />;
 
   const book = () => {
-    if (session.status !== 'signedIn') {
-      router.push({ pathname: '/account/sign-in', params: { returnTo: '/quote/offer' } });
-    } else {
-      router.push({ pathname: '/book', params: { pincode } });
-    }
+    // Quick booking: email + mobile + emailed code, and the order is saved; slot and address come after.
+    router.push({ pathname: '/quick-book', params: { pincode } });
   };
 
   const askForArea = async () => {

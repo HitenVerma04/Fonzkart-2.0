@@ -108,6 +108,10 @@ export const customerOrdersApi = {
 
   place: async (input: PlaceOrderInput) => (await request<PlacedOrder>('POST', '/api/orders', { body: input })).data,
 
+  /** Quick booking: slot, name, address and payout for a saved order; this places it. */
+  completeDetails: async (id: string, input: PickupDetailsInput) =>
+    (await request<PlacedOrder>('POST', `/api/orders/${encodeURIComponent(id)}/details`, { body: input })).data,
+
   mine: async (signal?: AbortSignal) => (await request<CustomerOrder[]>('GET', '/api/orders', { signal })).data,
 
   one: async (id: string, signal?: AbortSignal) =>
@@ -270,4 +274,33 @@ export const staffOrdersApi = {
   invoice: async (id: string) => (await request<OrderInvoice>('GET', `/api/staff/orders/${enc(id)}/invoice`)).data,
   bulk: async (action: BulkAction) =>
     (await request<{ success: boolean; count: number }>('POST', '/api/staff/orders/bulk', { body: action })).data,
+};
+
+/** Quick booking: what completes a saved order (by the customer, or by staff on the Leads screen). */
+export interface PickupDetailsInput {
+  firstName: string;
+  lastName: string;
+  address: string;
+  pincode: string;
+  location: { lat: number; lng: number } | null;
+  answers: Record<string, unknown>;
+}
+
+/** A quick-booking order still without slot and address: the customer to call. */
+export interface Lead {
+  id: string;
+  orderNumber: number;
+  device: string;
+  price: number;
+  createdAt: string | null;
+  name: string;
+  email: string;
+  phone: string;
+}
+
+/** Leads (accountant and super admin). */
+export const leadsApi = {
+  list: async (signal?: AbortSignal) => (await request<Lead[]>('GET', '/api/staff/leads', { signal })).data,
+  complete: async (id: string, input: PickupDetailsInput) =>
+    (await request<PlacedOrder>('POST', `/api/staff/leads/${encodeURIComponent(id)}/details`, { body: input })).data,
 };
