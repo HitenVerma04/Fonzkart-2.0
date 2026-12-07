@@ -648,3 +648,37 @@ CREATE TABLE IF NOT EXISTS "RazorpayEvent" (
     "receivedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT "RazorpayEvent_pkey" PRIMARY KEY ("eventId")
 );
+
+-- Pickup invoices (backend invoice/schema.sql; prisma/migrations/20261207000000_pickup_invoices)
+
+CREATE TABLE IF NOT EXISTS "Invoice" (
+    "id" TEXT NOT NULL,
+    "orderId" TEXT NOT NULL,
+    "number" TEXT NOT NULL,
+    "token" TEXT NOT NULL,
+    "fy" TEXT NOT NULL,
+    "data" TEXT NOT NULL,
+    "issuedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "emailedAt" TIMESTAMP(3),
+    CONSTRAINT "Invoice_pkey" PRIMARY KEY ("id")
+);
+CREATE UNIQUE INDEX IF NOT EXISTS "Invoice_orderId_key" ON "Invoice"("orderId");
+CREATE UNIQUE INDEX IF NOT EXISTS "Invoice_number_key" ON "Invoice"("number");
+CREATE UNIQUE INDEX IF NOT EXISTS "Invoice_token_key" ON "Invoice"("token");
+
+CREATE TABLE IF NOT EXISTS "InvoiceCounter" (
+    "fy" TEXT NOT NULL,
+    "last" INTEGER NOT NULL DEFAULT 0,
+    CONSTRAINT "InvoiceCounter_pkey" PRIMARY KEY ("fy")
+);
+
+CREATE TABLE IF NOT EXISTS "PartnerBusiness" (
+    "partnerId" TEXT NOT NULL,
+    "businessName" TEXT,
+    "gstin" TEXT,
+    "address" TEXT,
+    "state" TEXT,
+    "updatedBy" TEXT,
+    "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "PartnerBusiness_pkey" PRIMARY KEY ("partnerId")
+);

@@ -84,6 +84,21 @@ interface NotificationList {
 
 const enc = encodeURIComponent;
 
+/**
+ * A picked-up order's invoice (issued at pickup, or now for older orders): its number and the caller's copy. The
+ * customer's copy is their sale invoice, the partner's their purchase invoice (same number). pdfUrl opens the PDF on
+ * fonzkart.in; staff also get the customer's copy.
+ */
+export interface OrderInvoice {
+  number: string;
+  issuedAt: string;
+  copy: 'customer' | 'partner';
+  token: string;
+  url: string;
+  pdfUrl: string;
+  customerPdfUrl?: string;
+}
+
 // ------------------------------------------------------------------------------------------------ customer
 
 export const customerOrdersApi = {
@@ -97,6 +112,9 @@ export const customerOrdersApi = {
 
   one: async (id: string, signal?: AbortSignal) =>
     (await request<CustomerOrder>('GET', `/api/orders/${enc(id)}`, { signal })).data,
+
+  /** My sale invoice for a picked-up order. */
+  invoice: async (id: string) => (await request<OrderInvoice>('GET', `/api/orders/${enc(id)}/invoice`)).data,
 
   /** Asks Fonzkart to start serving a pincode. */
   requestServiceArea: async (pincode: string, phone: string, address: string) =>
@@ -167,6 +185,8 @@ export const executiveApi = {
     (await request<{ success: boolean; status: string }>('POST', `/api/executive/orders/${enc(id)}/verification`, { body: input })).data,
   markPaid: async (id: string, reference?: string) =>
     (await request<{ success: boolean; payout: unknown }>('POST', `/api/executive/orders/${enc(id)}/payout`, { body: { reference } })).data,
+  /** The purchase invoice of a picked-up order (the partner's copy). */
+  invoice: async (id: string) => (await request<OrderInvoice>('GET', `/api/executive/orders/${enc(id)}/invoice`)).data,
 
   notifications: async (signal?: AbortSignal) =>
     (await request<NotificationList>('GET', '/api/executive/notifications', { signal })).data.notifications ?? [],
@@ -243,6 +263,8 @@ export const staffOrdersApi = {
   act: async (id: string, action: OrderAction) =>
     (await request<Record<string, unknown>>('POST', `/api/staff/orders/${enc(id)}`, { body: action })).data,
   remove: async (id: string) => (await request<{ success: boolean }>('DELETE', `/api/staff/orders/${enc(id)}`)).data,
+  /** The purchase invoice of a picked-up order (partner's copy; customerPdfUrl for the customer's). */
+  invoice: async (id: string) => (await request<OrderInvoice>('GET', `/api/staff/orders/${enc(id)}/invoice`)).data,
   bulk: async (action: BulkAction) =>
     (await request<{ success: boolean; count: number }>('POST', '/api/staff/orders/bulk', { body: action })).data,
 };

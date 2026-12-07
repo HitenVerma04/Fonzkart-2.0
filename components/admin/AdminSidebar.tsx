@@ -32,7 +32,8 @@ import {
     Images,
     MapPinned,
     Wallet,
-    Shapes
+    Shapes,
+    FileText
 } from 'lucide-react';
 
 import Image from 'next/image';
@@ -261,6 +262,10 @@ export default function AdminSidebar({ role = 'SUPER_ADMIN' }: { role?: string }
 
                     {(isPrivileged || isPartner) && (
                         renderLink('/admin/wallet', isPartner ? 'Wallet' : 'Partner Wallets', Wallet, pathname.includes('/admin/wallet'))
+                    )}
+
+                    {(isPrivileged || isPartner) && (
+                        renderLink('/admin/invoices', 'Invoices', FileText, pathname.includes('/admin/invoices'))
                     )}
 
                     {renderSectionTitle('Logistics')}

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { updateOrderStatus, submitVerification, logoutExecutive, markPayoutPaidByExecutive } from '@/actions/executive';
-import { MapPin, Phone, Calendar, CheckCircle2, Navigation, LogOut, Zap, Eye, X, Camera, AlertTriangle, Package, User, Mail } from 'lucide-react';
+import { MapPin, Phone, Calendar, CheckCircle2, Navigation, LogOut, Zap, Eye, X, Camera, AlertTriangle, Package, User, Mail, FileText } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Order } from '@/lib/store';
 import OrderDetails from '@/components/OrderDetails';
@@ -390,6 +390,10 @@ export default function RiderOrderList({
                                                 I Have Paid the Customer
                                             </button>
                                         )}
+                                        <a href={`/invoice/order/${encodeURIComponent(order.id)}?as=executive`} target="_blank" rel="noopener"
+                                            className="flex items-center justify-center gap-1.5 rounded-lg border border-border bg-background/70 py-2 text-xs font-bold text-foreground hover:bg-background">
+                                            <FileText className="w-3.5 h-3.5" /> Invoice (PDF)
+                                        </a>
                                     </div>
                                 )}
 

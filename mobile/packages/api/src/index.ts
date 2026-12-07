@@ -16,6 +16,7 @@ export {
   type CustomerOrder,
   type Executive,
   type OrderAction,
+  type OrderInvoice,
   type OrderPermissions,
   type PlaceOrderInput,
   type PlacedOrder,

@@ -23,6 +23,7 @@ export function StaffOrderDetail({ orderId, onDeleted }: { orderId: string; onDe
   const [prompt, setPrompt] = useState<Prompt>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
+  const [invoice, setInvoice] = useState<'partner' | 'customer' | null>(null);
 
   if (page.isPending) return <Loading />;
   if (page.isError) return <ErrorState onRetry={() => page.refetch()} />;
@@ -53,6 +54,21 @@ export function StaffOrderDetail({ orderId, onDeleted }: { orderId: string; onDe
     }
   };
   const act = (label: string, action: OrderAction) => run(label, () => staffOrdersApi.act(o.id, action));
+
+  /** The pickup invoice (issued at pickup, or now for older orders): opens the PDF on fonzkart.in. */
+  const openInvoice = async (copy: 'partner' | 'customer') => {
+    setInvoice(copy);
+    setMessage(null);
+    try {
+      const found = await staffOrdersApi.invoice(o.id);
+      await Linking.openURL(copy === 'customer' && found.customerPdfUrl ? found.customerPdfUrl : found.pdfUrl);
+    } catch (e) {
+      setMessage({ tone: 'error', text: e instanceof Error ? e.message : 'The invoice could not be opened. Try again.' });
+    } finally {
+      setInvoice(null);
+    }
+  };
+  const pickedUp = status === ORDER_STATUS.PICKED_UP || isCompleted(status);
 
   const confirmDelete = () => {
     const go = () => void run('Order deleted.', async () => {
@@ -113,6 +129,16 @@ export function StaffOrderDetail({ orderId, onDeleted }: { orderId: string; onDe
             : payout.wallet.status === 'sending' ? 'Being sent by RazorpayX'
             : payout.wallet.status === 'due' ? 'Fonzkart transfers it (Wallets → Payouts)'
             : `Failed${payout.wallet.failureReason ? `: ${payout.wallet.failureReason}` : ''} (Wallets → Payouts)`} />
+        ) : null}
+        {pickedUp ? (
+          <>
+            <Button title="Purchase invoice (PDF)" variant="secondary" loading={invoice === 'partner'} disabled={!!invoice}
+              onPress={() => void openInvoice('partner')} />
+            {can.manage ? (
+              <Button title="Customer's copy (sale invoice)" variant="link" loading={invoice === 'customer'} disabled={!!invoice}
+                onPress={() => void openInvoice('customer')} />
+            ) : null}
+          </>
         ) : null}
       </Card>
 

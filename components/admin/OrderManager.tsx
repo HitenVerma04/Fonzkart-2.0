@@ -4,7 +4,7 @@
 import { useState, useEffect } from 'react';
 import { assignPartner, assignRider } from '@/actions/admin';
 import { Rider, Order } from '@/lib/store'; // Need to export Order from store/lib
-import { Calendar, MapPin, Smartphone, User, CheckCircle2, Eye, X, Download, Phone, Mail, AlertTriangle, Trash2, CheckSquare, Square, Camera, RotateCcw, Building2, Clock, Wallet, Handshake } from 'lucide-react';
+import { Calendar, MapPin, Smartphone, User, CheckCircle2, Eye, X, Download, Phone, Mail, AlertTriangle, Trash2, CheckSquare, Square, Camera, RotateCcw, Building2, Clock, Wallet, Handshake, FileText } from 'lucide-react';
 import OrderDetails from '@/components/OrderDetails';
 import { useRouter } from 'next/navigation';
 import {
@@ -811,6 +811,10 @@ export default function OrderManager({
                                                 ) : (
                                                     <p className="text-xs text-amber-800 dark:text-amber-300">Not paid yet.</p>
                                                 )}
+                                                <a href={`/invoice/order/${encodeURIComponent(order.id)}?as=staff`} target="_blank" rel="noopener"
+                                                    className="flex items-center justify-center gap-1.5 rounded-lg border border-border bg-background/70 py-2 text-xs font-bold text-foreground hover:bg-background">
+                                                    <FileText className="w-3.5 h-3.5" /> Purchase invoice (PDF)
+                                                </a>
                                             </div>
                                         );
                                     })()}

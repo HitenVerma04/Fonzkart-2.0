@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { ArrowRight, Building2, Clock, Mail, MapPin, MessageCircle, Phone, Recycle, ShieldCheck, Truck } from 'lucide-react';
 import { Glow, PageHero } from '@/components/site/Premium';
+import { COMPANY } from '@/lib/company';
 
 const TEAM = { phoneDisplay: '+91 90603 36060', phone: '+919060336060', whatsapp: '919060336060', email: 'connect@fonzkart.in', hours: 'Mon–Sat, 10am – 7pm' };
 const TOPICS = { general: 'General inquiry / device quote', bulk: 'Bulk selling & corporate recycling', partner: 'Franchise & partner support' } as const;
@@ -92,6 +93,7 @@ function ContactContent() {
                             <Info icon={Mail} title="Email" lines={[TEAM.email, 'CEO Direct: ceo@fonzkart.in']} />
                             <Info icon={MapPin} title="Headquarters" lines={['Bengaluru, Karnataka, India.']} />
                             <Info icon={Clock} title="Hours" lines={[TEAM.hours]} />
+                            <Info icon={Building2} title="Company" lines={[COMPANY.legalName, `GSTIN: ${COMPANY.gstin}`]} />
                         </div>
                     </div>
 

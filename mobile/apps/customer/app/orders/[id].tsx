@@ -1,10 +1,12 @@
 // The customer tracker: the website's trackerSteps() for this order, refreshed every 20 s and when the app comes
 // back, so a change made by the executive, partner or admin (in their app or on the website) shows here.
-import { Linking, RefreshControl, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Linking, RefreshControl, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
-import { useMyOrder } from '@fonzkart/api';
+import { customerOrdersApi, useMyOrder } from '@fonzkart/api';
 import {
-  displayPhone, failureReasonOf, formatInr, isFailed, parseAnswers, payoutOf, priceReviewOf, telHref, trackerSteps,
+  displayPhone, failureReasonOf, formatInr, isFailed, isPickedUpOrLater, parseAnswers, payoutOf, priceReviewOf, telHref,
+  trackerSteps,
 } from '@fonzkart/core';
 import { formatDateTime, makeStyles, useColors } from '@fonzkart/ui';
 import {
@@ -18,6 +20,20 @@ export default function OrderTracker() {
   const styles = useStyles();
   const { id, placed } = useLocalSearchParams<{ id: string; placed?: string }>();
   const order = useMyOrder(id);
+  const [opening, setOpening] = useState(false);
+
+  /** The sale invoice (issued at pickup): opens its PDF on fonzkart.in in the browser. */
+  const openInvoice = async () => {
+    setOpening(true);
+    try {
+      const invoice = await customerOrdersApi.invoice(id);
+      await Linking.openURL(invoice.pdfUrl);
+    } catch {
+      Alert.alert('Invoice', 'Your invoice could not be opened. Check your internet connection and try again.');
+    } finally {
+      setOpening(false);
+    }
+  };
 
   if (order.isPending) {
     return (
@@ -93,6 +109,15 @@ export default function OrderTracker() {
           <InfoRow icon="sparkle" label="Placed" value={formatDateTime(o.date)} />
         </Card>
       </Appear>
+
+      {isPickedUpOrLater(o.status) ? (
+        <Appear index={5}>
+          <Card title="Invoice" icon="invoice">
+            <Text style={styles.muted}>Your sale invoice for this device: the buyer, the price, the payment and the invoice number.</Text>
+            <Button title="Download invoice (PDF)" variant="secondary" icon="invoice" loading={opening} onPress={() => void openInvoice()} />
+          </Card>
+        </Appear>
+      ) : null}
     </Page>
   );
 }

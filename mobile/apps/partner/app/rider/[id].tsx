@@ -21,6 +21,7 @@ export default function Pickup() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [prompt, setPrompt] = useState<Prompt>(null);
+  const [opening, setOpening] = useState(false);
 
   if (order.isPending) return <Loading />;
   if (order.isError) return <ErrorState message="Could not load this pickup." onRetry={() => order.refetch()} />;
@@ -42,6 +43,20 @@ export default function Pickup() {
       setError(e instanceof Error ? e.message : 'Something went wrong. Try again.');
     } finally {
       setBusy(false);
+    }
+  };
+
+  /** The pickup invoice (issued at pickup): opens the purchase invoice PDF on fonzkart.in. */
+  const openInvoice = async () => {
+    setOpening(true);
+    setError('');
+    try {
+      const invoice = await executiveApi.invoice(o.id);
+      await Linking.openURL(invoice.pdfUrl);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'The invoice could not be opened. Try again.');
+    } finally {
+      setOpening(false);
     }
   };
 
@@ -81,6 +96,9 @@ export default function Pickup() {
             : pay.wallet.status === 'due'
               ? `Fonzkart transfers ${pay.amount} to the customer from your partner's wallet. You don't pay anything.`
               : 'The online payment did not go through. Fonzkart will retry it; tell the customer they will be paid shortly.'} />
+        ) : null}
+        {status === ORDER_STATUS.PICKED_UP || status === ORDER_STATUS.COMPLETED ? (
+          <Button title="Invoice (PDF)" variant="secondary" loading={opening} onPress={() => void openInvoice()} />
         ) : null}
       </Card>
 

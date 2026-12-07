@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Smartphone, Calendar, Clock, MapPin, ChevronDown, ChevronUp, CheckCircle, Package, Check, Info } from 'lucide-react';
+import { Smartphone, Calendar, Clock, MapPin, ChevronDown, ChevronUp, CheckCircle, Package, Check, Info, FileText } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 // Mock type or import from suitable place
@@ -278,6 +278,14 @@ export default function OrderCard({ order }: OrderCardProps) {
                                                 : order.status === 'failed' ? 'Not applicable' : `Pending — ₹${payout.amount.toLocaleString()} by ${payout.methodLabel}`}
                                         </span>
                                     </div>
+
+                                    {/* The sale invoice: issued at pickup (opened as a PDF). */}
+                                    {(order.status === ORDER_STATUS.PICKED_UP || order.status === ORDER_STATUS.COMPLETED) && (
+                                        <a href={`/invoice/order/${encodeURIComponent(order.id)}?as=customer`} target="_blank" rel="noopener" onClick={e => e.stopPropagation()}
+                                            className="flex items-center justify-center gap-2 rounded-xl border border-primary/30 bg-primary/10 px-4 py-2.5 text-sm font-bold text-primary hover:bg-primary/15">
+                                            <FileText className="h-4 w-4" /> Download sale invoice (PDF)
+                                        </a>
+                                    )}
 
                                     {/* Fallback for anything else (like non-smartphone categories) */}
                                     {!answers.physical_condition && conditionKeys.length > 0 && conditionKeys.map(key => {

@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 import { logout } from '@/actions/session';
+import { COMPANY } from '@/lib/company';
 
 interface SidebarSessionUser {
     id?: string | null;
@@ -359,7 +360,8 @@ export function SidebarDrawer({ isOpen, onClose, session, isAdminUser }: Sidebar
                 {/* Sticky Drawer Footer */}
                 <div className="shrink-0 border-t border-border/60 p-4 bg-background/95 backdrop-blur-xl flex items-center justify-between shadow-xs">
                     <p className="text-[11px] font-medium text-muted-foreground leading-tight max-w-[210px]">
-                        © {new Date().getFullYear()} NR Waste Management Private Limited
+                        © {new Date().getFullYear()} {COMPANY.legalName}
+                        <span className="block mt-0.5">GSTIN: {COMPANY.gstin}</span>
                     </p>
                     <button
                         type="button"

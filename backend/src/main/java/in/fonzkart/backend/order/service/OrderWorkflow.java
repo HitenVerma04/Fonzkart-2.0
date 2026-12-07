@@ -10,6 +10,7 @@ import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import in.fonzkart.backend.auth.rules.Roles;
 import in.fonzkart.backend.auth.rules.StaffAccess.Staff;
+import in.fonzkart.backend.invoice.InvoiceService;
 import in.fonzkart.backend.order.entity.CustomerOrder;
 import in.fonzkart.backend.order.repository.CustomerOrderRepository;
 import in.fonzkart.backend.order.rules.OrderJson;
@@ -57,9 +58,11 @@ public class OrderWorkflow {
     private final OrderJson json;
     private final TransactionTemplate tx;
     private final WalletOrderHooks wallet;
+    private final InvoiceService invoices;
 
     public OrderWorkflow(CustomerOrderRepository orders, RiderRepository riders, UserRepository users,
-                         OrderNotifications notify, OrderJson json, TransactionTemplate tx, WalletOrderHooks wallet) {
+                         OrderNotifications notify, OrderJson json, TransactionTemplate tx, WalletOrderHooks wallet,
+                         InvoiceService invoices) {
         this.orders = orders;
         this.riders = riders;
         this.users = users;
@@ -67,6 +70,7 @@ public class OrderWorkflow {
         this.json = json;
         this.tx = tx;
         this.wallet = wallet;
+        this.invoices = invoices;
     }
 
     /** staffActor(staff): the display name for logs shown to staff. */
@@ -200,6 +204,8 @@ public class OrderWorkflow {
             if (walletPays) {
                 wallet.afterPickup(order.getId());
             }
+            // The pickup invoice: issued now and emailed to the customer and the partner (never fails the pickup).
+            invoices.afterPickup(order.getId());
             return result("status", OrderStatus.PICKED_UP);
         }
 
@@ -424,6 +430,7 @@ public class OrderWorkflow {
         if (walletPays) {
             wallet.afterPickup(order.getId());
         }
+        invoices.afterPickup(order.getId());
     }
 
     /**

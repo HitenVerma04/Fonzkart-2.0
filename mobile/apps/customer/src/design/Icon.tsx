@@ -7,7 +7,8 @@ export type IconName =
   | 'search' | 'back' | 'close' | 'bell' | 'chevronRight' | 'chevronDown' | 'location' | 'check' | 'phone' | 'chat'
   | 'mail' | 'bolt' | 'truck' | 'wallet' | 'sparkle' | 'logout' | 'trash' | 'sun' | 'moon' | 'auto' | 'clock'
   | 'cash' | 'refresh' | 'alert' | 'box' | 'user' | 'lock' | 'building'
-  | 'laptop' | 'tablet' | 'watch' | 'tv' | 'gamepad' | 'camera' | 'headphones' | 'monitor' | 'recycle' | 'grid' | 'home';
+  | 'laptop' | 'tablet' | 'watch' | 'tv' | 'gamepad' | 'camera' | 'headphones' | 'monitor' | 'recycle' | 'grid' | 'home'
+  | 'invoice';
 
 export function Icon({ name, color, size = 24, filled = false, strokeWidth }: {
   name: IconName;
@@ -102,6 +103,13 @@ export function Icon({ name, color, size = 24, filled = false, strokeWidth }: {
           <Path d="M2.5 6.5h11v9h-11zM13.5 9.5h4l3 3.2v2.8h-7z" {...f} />
           <Circle cx="6.5" cy="17.5" r="1.8" {...s} />
           <Circle cx="17" cy="17.5" r="1.8" {...s} />
+        </>
+      ) : null}
+      {name === 'invoice' ? (
+        // A receipt: torn bottom edge, three lines of text.
+        <>
+          <Path d="M6.2 3h11.6a1.2 1.2 0 0 1 1.2 1.2v16.3l-2.3-1.4-2.4 1.4-2.3-1.4-2.3 1.4-2.4-1.4L5 20.5V4.2A1.2 1.2 0 0 1 6.2 3z" {...f} />
+          <Path d="M8.8 8h6.4M8.8 11.5h6.4M8.8 15h3.6" {...s} />
         </>
       ) : null}
       {name === 'wallet' ? (

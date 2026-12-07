@@ -571,3 +571,35 @@ model RazorpayEvent {
   event      String
   receivedAt DateTime @default(now())
 }
+
+// Pickup invoices (backend in.fonzkart.backend.invoice; the backend creates these tables on startup from
+// backend/src/main/resources/invoice/schema.sql, so a deploy needs no hand-run SQL). One invoice per picked-up order:
+// the customer's copy (sale invoice) and the partner's copy (purchase invoice) share its number. data: what the
+// invoice says, frozen when it is issued. token: the unguessable part of its link and QR code.
+model Invoice {
+  id        String    @id
+  orderId   String    @unique
+  number    String    @unique
+  token     String    @unique
+  fy        String
+  data      String
+  issuedAt  DateTime  @default(now())
+  emailedAt DateTime?
+}
+
+// The last invoice number used in each financial year ("2627" = April 2026 to March 2027).
+model InvoiceCounter {
+  fy   String @id
+  last Int    @default(0)
+}
+
+// A partner's business details on the buyer's side of their invoices (blank: the account's name is used).
+model PartnerBusiness {
+  partnerId    String   @id
+  businessName String?
+  gstin        String?
+  address      String?
+  state        String?
+  updatedBy    String?
+  updatedAt    DateTime @default(now())
+}
