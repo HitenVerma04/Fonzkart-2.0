@@ -6,6 +6,9 @@
 //  - refreshes the inbox when a notification arrives while the app is open (the in-app banner, InAppNotifier, then
 //    shows it; the system banner is not shown twice);
 //  - opens what a tapped notification is about.
+// Loud notifications (a new order for a partner or admin, a new pickup for an executive) arrive on a second Android
+// channel, "orders", that plays the honk bundled with the app (assets/sounds/honk.wav, listed under expo-notifications
+// "sounds" in app.json); the backend picks the channel (backend push/PushService).
 // Android delivery needs the app's Firebase google-services.json in app.json and an EAS project id; iPhone delivery
 // needs the paid Apple Developer account. Without them the token request fails quietly and the in-app inbox and
 // banners keep working.
@@ -21,7 +24,11 @@ Notifications.setNotificationHandler({
 
 export type PushData = Record<string, unknown> | undefined;
 
-async function phoneToken(channelName: string): Promise<string | null> {
+/** The loud channel's id and sound: the same names as backend PushService.LOUD_CHANNEL and HONK. */
+export const LOUD_CHANNEL = 'orders';
+export const HONK_SOUND = 'honk.wav';
+
+async function phoneToken(channelName: string, loudChannelName?: string): Promise<string | null> {
   if (Platform.OS === 'web') return null;
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('default', {
@@ -29,6 +36,17 @@ async function phoneToken(channelName: string): Promise<string | null> {
       importance: Notifications.AndroidImportance.HIGH,
       lightColor: '#16a34a',
     });
+    if (loudChannelName) {
+      // A channel's sound is fixed once created; a new sound needs a new channel id.
+      await Notifications.setNotificationChannelAsync(LOUD_CHANNEL, {
+        name: loudChannelName,
+        importance: Notifications.AndroidImportance.MAX,
+        sound: HONK_SOUND,
+        vibrationPattern: [0, 400, 200, 400],
+        lightColor: '#16a34a',
+        lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+      });
+    }
   }
   let { status } = await Notifications.getPermissionsAsync();
   if (status !== 'granted') status = (await Notifications.requestPermissionsAsync()).status;
@@ -41,10 +59,12 @@ async function phoneToken(channelName: string): Promise<string | null> {
  * Registers this phone for whoever is signed in (`ownerId`: their user or executive id, null when signed out) and
  * handles incoming and tapped notifications.
  */
-export function usePhonePush({ ownerId, channelName, register, unregister, onArrive, onOpen }: {
+export function usePhonePush({ ownerId, channelName, loudChannelName, register, unregister, onArrive, onOpen }: {
   ownerId: string | null;
   /** The Android notification channel's name in the phone's settings ("Order updates"). */
   channelName: string;
+  /** The loud channel's name ("New orders"), for apps that bundle the honk; none: no loud channel. */
+  loudChannelName?: string;
   register: (token: string, platform: 'ios' | 'android') => Promise<unknown>;
   unregister: (token: string) => Promise<unknown>;
   /** A notification arrived while the app was open: refresh the inbox. */
@@ -66,7 +86,7 @@ export function usePhonePush({ ownerId, channelName, register, unregister, onArr
       return;
     }
     let cancelled = false;
-    phoneToken(channelName)
+    phoneToken(channelName, loudChannelName)
       .then(token => {
         if (cancelled || !token) return;
         registered.current = token;
@@ -74,7 +94,7 @@ export function usePhonePush({ ownerId, channelName, register, unregister, onArr
       })
       .catch(() => undefined); // no Firebase / Apple push set up yet, or offline: the inbox still works
     return () => { cancelled = true; };
-  }, [ownerId, channelName]);
+  }, [ownerId, channelName, loudChannelName]);
 
   useEffect(() => {
     if (Platform.OS === 'web') return;

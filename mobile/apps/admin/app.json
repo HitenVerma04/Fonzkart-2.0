@@ -9,6 +9,7 @@
     "userInterfaceStyle": "light",
     "android": {
       "package": "in.fonzkart.admin",
+      "googleServicesFile": "./google-services.json",
       "versionCode": 17,
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
@@ -55,9 +56,23 @@
       [
         "expo-notifications",
         {
-          "color": "#16a34a"
+          "color": "#16a34a",
+          "sounds": [
+            "./assets/sounds/honk.wav"
+          ]
         }
       ]
-    ]
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "3d0361c6-e645-42ba-ae3d-ec3bbc74a5d2"
+      }
+    },
+    "owner": "hiten_verma"
   }
 }

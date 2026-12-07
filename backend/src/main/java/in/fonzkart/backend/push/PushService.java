@@ -29,6 +29,10 @@ import org.springframework.stereotype.Service;
  * <p>
  * Sending happens on a background thread, so it never slows down or fails the change that caused it. Tokens Expo
  * reports as no longer registered (the app was removed) are deleted.
+ * <p>
+ * A loud push (a new order for a partner or admin, a new pickup for an executive) goes to the apps' "orders" Android
+ * channel, which plays the honk ({@link #HONK}, bundled in the Partner and Admin apps); everything else plays the
+ * phone's default sound on the "default" channel.
  */
 @Service
 public class PushService {
@@ -38,6 +42,9 @@ public class PushService {
     private static final int BATCH = 100; // Expo's limit per request
     private static final Set<String> PLATFORMS = Set.of("ios", "android");
     private static final Set<String> APPS = Set.of("customer", "partner", "admin");
+    /** The loud channel the Partner and Admin apps create (mobile/packages/ui phonePush.ts) and its sound file. */
+    public static final String LOUD_CHANNEL = "orders";
+    public static final String HONK = "honk.wav";
 
     private final PushTokenRepository tokens;
     private final ObjectMapper json;
@@ -85,17 +92,27 @@ public class PushService {
 
     /** Pushes to every phone of these users. */
     public void toUsers(Collection<String> userIds, String title, String body, Map<String, Object> data) {
+        toUsers(userIds, title, body, data, false);
+    }
+
+    /** Pushes to every phone of these users; {@code loud}: with the honk, on the "orders" channel. */
+    public void toUsers(Collection<String> userIds, String title, String body, Map<String, Object> data, boolean loud) {
         List<String> ids = userIds.stream().filter(JsText::truthy).distinct().toList();
         if (ids.isEmpty()) {
             return;
         }
-        send(() -> tokens.findByUserIdIn(ids), title, body, data);
+        send(() -> tokens.findByUserIdIn(ids), title, body, data, loud);
     }
 
     /** Pushes to every phone of this field executive. */
     public void toRider(String riderId, String title, String body, Map<String, Object> data) {
+        toRider(riderId, title, body, data, false);
+    }
+
+    /** Pushes to every phone of this field executive; {@code loud}: with the honk. */
+    public void toRider(String riderId, String title, String body, Map<String, Object> data, boolean loud) {
         if (JsText.truthy(riderId)) {
-            send(() -> tokens.findByRiderId(riderId), title, body, data);
+            send(() -> tokens.findByRiderId(riderId), title, body, data, loud);
         }
     }
 
@@ -103,13 +120,13 @@ public class PushService {
         List<PushToken> find();
     }
 
-    private void send(Lookup lookup, String title, String body, Map<String, Object> data) {
+    private void send(Lookup lookup, String title, String body, Map<String, Object> data, boolean loud) {
         try {
             sender.execute(() -> {
                 try {
                     List<String> to = lookup.find().stream().map(PushToken::getToken).toList();
                     for (int i = 0; i < to.size(); i += BATCH) {
-                        post(to.subList(i, Math.min(to.size(), i + BATCH)), title, body, data);
+                        post(to.subList(i, Math.min(to.size(), i + BATCH)), title, body, data, loud);
                     }
                 } catch (RuntimeException e) {
                     log.warn("Push failed: {}", e.getMessage());
@@ -120,20 +137,25 @@ public class PushService {
         }
     }
 
-    private void post(List<String> to, String title, String body, Map<String, Object> data) {
+    /** One Expo push message. Loud: the honk on the "orders" channel (an app without it plays its default sound). */
+    public static Map<String, Object> message(String token, String title, String body, Map<String, Object> data, boolean loud) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("to", token);
+        m.put("title", title);
+        m.put("body", body);
+        m.put("sound", loud ? HONK : "default");
+        m.put("priority", "high");
+        m.put("channelId", loud ? LOUD_CHANNEL : "default");
+        if (data != null && !data.isEmpty()) {
+            m.put("data", data);
+        }
+        return m;
+    }
+
+    private void post(List<String> to, String title, String body, Map<String, Object> data, boolean loud) {
         List<Map<String, Object>> messages = new ArrayList<>();
         for (String token : to) {
-            Map<String, Object> m = new LinkedHashMap<>();
-            m.put("to", token);
-            m.put("title", title);
-            m.put("body", body);
-            m.put("sound", "default");
-            m.put("priority", "high");
-            m.put("channelId", "default");
-            if (data != null && !data.isEmpty()) {
-                m.put("data", data);
-            }
-            messages.add(m);
+            messages.add(message(token, title, body, data, loud));
         }
         try {
             HttpRequest request = HttpRequest.newBuilder(EXPO_SEND)

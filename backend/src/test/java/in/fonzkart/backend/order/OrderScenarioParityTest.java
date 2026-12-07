@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import in.fonzkart.backend.order.rules.OrderJson;
+import in.fonzkart.backend.order.service.OrderNotifications;
 import in.fonzkart.backend.support.PostgresTestBase;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -46,8 +47,9 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  * scripts/security-tests/run.sh golden (order-ref.ts): server actions called directly (actions/orders.ts,
  * actions/admin.ts, actions/executive.ts, actions/notifications.ts), the route handlers of app/api/admin/orders, and the
  * Orders page rendered behind the admin layout. This test replays every step over HTTP against Spring Boot on the same
- * seed and compares the normalised outcomes and the final Order and Notification rows. The customer inbox
- * notifications that only the backend writes ({@code order_update}, for the apps) are left out of the comparison.
+ * seed and compares the normalised outcomes and the final Order and Notification rows. The notifications that only
+ * the backend writes (OrderNotifications.BACKEND_ONLY_TYPES: customer updates, order progress for partners, open and
+ * waiting orders) are left out of the comparison.
  */
 @Testcontainers(disabledWithoutDocker = true)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -217,7 +219,12 @@ class OrderScenarioParityTest {
                 ObjectNode o = ((ObjectNode) json).deepCopy();
                 if (o.get("notifications") != null && o.get("notifications").isArray()) {
                     ArrayNode list = F.arrayNode();
-                    o.get("notifications").forEach(n -> list.add(((ObjectNode) n.deepCopy()).without("id")));
+                    o.get("notifications").forEach(n -> {
+                        // Notifications only this backend writes (order progress, open orders) are not compared.
+                        if (!OrderNotifications.BACKEND_ONLY_TYPES.contains(n.path("type").asText())) {
+                            list.add(((ObjectNode) n.deepCopy()).without("id"));
+                        }
+                    });
                     o.set("notifications", list);
                 }
                 return o;
@@ -412,7 +419,7 @@ class OrderScenarioParityTest {
         });
         ArrayNode notifications = s.putArray("notifications");
         jdbc.query("SELECT \"userId\", role, \"riderId\", title, message, type, \"orderId\", \"isRead\" FROM \"Notification\" "
-                + "WHERE type <> 'order_update'", rs -> {
+                + "WHERE type NOT IN ('" + String.join("', '", OrderNotifications.BACKEND_ONLY_TYPES) + "')", rs -> {
             ObjectNode n = notifications.addObject();
             n.put("userId", rs.getString(1));
             n.put("role", rs.getString(2));

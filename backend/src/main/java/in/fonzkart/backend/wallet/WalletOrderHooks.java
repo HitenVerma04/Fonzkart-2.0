@@ -50,6 +50,21 @@ public class WalletOrderHooks {
                 && accounts.instantPay(partnerId);
     }
 
+    /**
+     * A partner accepts an order: refused when the wallet will pay this customer and cannot hold the price, so the
+     * partner tops up first instead of being stuck at "Assign executive".
+     */
+    public void requireCanHold(String partnerId, CustomerOrder order) {
+        if (ledger.isCharged(order.getId()) || !covers(partnerId, json.parseAnswers(order.getAnswers()))) {
+            return;
+        }
+        long needed = order.getPrice() * 100L;
+        long available = ledger.balance(partnerId).availablePaise();
+        if (available < needed) {
+            throw new WalletLedger.InsufficientBalance(needed, available);
+        }
+    }
+
     /** An executive was assigned and the order now belongs to {@code partnerId}: hold its price there. */
     public void onExecutiveAssigned(CustomerOrder order, String partnerId, String by) {
         if (ledger.isCharged(order.getId())) {

@@ -128,6 +128,66 @@ public class OrderWorkflow {
         return result("changed", true);
     }
 
+    /**
+     * A partner accepts an order offered to every partner covering its pincode (CustomerOrderService.placeOrder): it
+     * becomes theirs to assign an executive to. The first to accept wins; the others are told it is taken. Refused
+     * when the partner wallet will pay this customer and cannot hold the price.
+     */
+    public Map<String, Object> acceptOrder(OrderContext ctx) {
+        Staff staff = ctx.staff();
+        if (!staff.isPartner()) {
+            throw ActionException.forbidden(FORBIDDEN_ASSIGNEE);
+        }
+        CustomerOrder order = ctx.order();
+        if (staff.id().equals(order.getPartnerId())) {
+            return result("changed", false);
+        }
+        if (JsText.truthy(order.getPartnerId())) {
+            throw taken();
+        }
+        requireStatus(OrderStatus.isAssignable(order.getStatus()));
+        wallet.requireCanHold(staff.id(), order);
+        tx.executeWithoutResult(s -> {
+            CustomerOrder current = claimable(order.getId(), staff.id());
+            ObjectNode answers = json.parseAnswers(current.getAnswers());
+            ObjectNode entry = F.objectNode();
+            entry.put("date", now());
+            entry.put("partnerId", staff.id());
+            entry.putNull("previousPartnerId");
+            entry.put("accepted", true);
+            by(entry, staff.role(), staff.id());
+            OrderJson.appendToLog(answers, "routingLog", entry);
+            update(current, o -> {
+                o.setPartnerId(staff.id());
+                o.setAnswers(json.stringify(answers));
+            });
+        });
+        notify.notifyCustomer(order.getUserId(), "Pickup partner found",
+                "A Fonzkart partner accepted the pickup of your " + order.getDevice()
+                        + ". We will assign an executive shortly.", order.getId());
+        return result("changed", true);
+    }
+
+    /**
+     * The order, locked for this transaction, while it is still free or already {@code partnerId}'s; refused once
+     * another partner has it or it has moved on (an executive assigned, cancelled).
+     */
+    private CustomerOrder claimable(String orderId, String partnerId) {
+        CustomerOrder current = orders.lockById(orderId).orElseThrow(ActionException::recordNotFound);
+        if (JsText.truthy(current.getPartnerId()) && !current.getPartnerId().equals(partnerId)) {
+            throw taken();
+        }
+        if (!OrderStatus.isAssignable(current.getStatus())) {
+            throw invalid("Invalid: This order can no longer be accepted");
+        }
+        return current;
+    }
+
+    static ActionException taken() {
+        return new ActionException(org.springframework.http.HttpStatus.CONFLICT,
+                "Another partner accepted this order first.");
+    }
+
     /** Gives the order to an executive; the order follows the executive's partner. */
     public Rider assignRider(OrderContext ctx, String riderId) {
         CustomerOrder order = ctx.order();
@@ -142,6 +202,9 @@ public class OrderWorkflow {
         String partnerId = rider.getPartnerId() != null ? rider.getPartnerId() : order.getPartnerId();
         // Partner wallet: the price is held now; a wallet too low refuses the assignment (nothing changes).
         tx.executeWithoutResult(s -> {
+            if (!JsText.truthy(order.getPartnerId()) && JsText.truthy(partnerId)) {
+                claimable(order.getId(), partnerId); // an order offered to several partners: one wins
+            }
             wallet.onExecutiveAssigned(order, partnerId, actorKey(ctx.staff().role(), ctx.staff().id()));
             update(order, o -> {
                 o.setRiderId(rider.getId());
@@ -150,7 +213,8 @@ public class OrderWorkflow {
             });
         });
         notify.notifyRider(rider.getId(), "New Task Assigned",
-                "You have been assigned order #" + order.getOrderNumber() + " for pickup.", "order_assigned", order.getId());
+                "You have been assigned order #" + order.getOrderNumber() + " for pickup.", "order_assigned", order.getId(),
+                true);
         if (JsText.truthy(order.getRiderId()) && !order.getRiderId().equals(rider.getId())) {
             notify.notifyRider(order.getRiderId(), "Order reassigned",
                     "Order #" + order.getOrderNumber() + " was given to another executive.", "order_assigned", order.getId());
@@ -201,6 +265,7 @@ public class OrderWorkflow {
             }));
             notify.notifyCustomer(order.getUserId(), "Device picked up",
                     "Your " + order.getDevice() + " was picked up at " + rupees(price) + ".", order.getId());
+            notifyPartnerPickedUp(order, price);
             if (walletPays) {
                 wallet.afterPickup(order.getId());
             }
@@ -405,6 +470,26 @@ public class OrderWorkflow {
             o.setStatus(OrderStatus.COMPLETED);
             o.setAnswers(json.stringify(answers));
         });
+        if (JsText.truthy(order.getPartnerId())) {
+            notify.notifyUsers(List.of(order.getPartnerId()), "Delivered to the hub",
+                    "Order #" + order.getOrderNumber() + ": " + executiveName(order) + " delivered the " + order.getDevice()
+                            + " to the hub.", OrderNotifications.ORDER_PROGRESS, order.getId());
+        }
+    }
+
+    /** Tells the partner their executive collected the device. */
+    private void notifyPartnerPickedUp(CustomerOrder order, long price) {
+        if (JsText.truthy(order.getPartnerId())) {
+            notify.notifyUsers(List.of(order.getPartnerId()), "Device picked up",
+                    "Order #" + order.getOrderNumber() + ": " + executiveName(order) + " picked up the " + order.getDevice()
+                            + " at " + rupees(price) + ".", OrderNotifications.ORDER_PROGRESS, order.getId());
+        }
+    }
+
+    private String executiveName(CustomerOrder order) {
+        return JsText.truthy(order.getRiderId())
+                ? riders.findById(order.getRiderId()).map(Rider::getName).filter(JsText::truthy).orElse("The executive")
+                : "The executive";
     }
 
     /** The executive confirms the pickup at the order's current (quoted or approved) price. */
@@ -427,6 +512,7 @@ public class OrderWorkflow {
         }));
         notify.notifyCustomer(order.getUserId(), "Device picked up",
                 "Your " + order.getDevice() + " was picked up at " + rupees(order.getPrice()) + ".", order.getId());
+        notifyPartnerPickedUp(order, order.getPrice());
         if (walletPays) {
             wallet.afterPickup(order.getId());
         }

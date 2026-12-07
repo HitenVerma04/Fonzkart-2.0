@@ -556,6 +556,30 @@ export async function assignPartner(orderId: string, partnerId: string) {
 }
 
 // Give an order to an executive: admins any; zonal heads, RMs and partners only executives of their partners.
+/**
+ * A partner accepts an open order (offered to every partner covering its pincode): the first to accept gets it.
+ * Returns the error instead of throwing, so the partner sees "Another partner accepted this order first."
+ */
+export async function acceptOrder(orderId: string): Promise<{ success: boolean; error?: string }> {
+    try {
+        if (usesApi('ORDERS')) {
+            await backendRequest('POST', staffOrderPath(orderId, '/accept'));
+        } else {
+            const { staff } = await requireOrderAccess(orderId, ['PARTNER']);
+            const claimed = await prisma.order.updateMany({ where: { id: orderId, partnerId: null }, data: { partnerId: staff.id } });
+            if (claimed.count === 0) {
+                const order = await prisma.order.findUnique({ where: { id: orderId }, select: { partnerId: true } });
+                if (order?.partnerId !== staff.id) return { success: false, error: 'Another partner accepted this order first.' };
+            }
+        }
+        revalidatePath('/admin');
+        revalidatePath('/admin/orders');
+        return { success: true };
+    } catch (error) {
+        return { success: false, error: error instanceof Error ? error.message : 'The order could not be accepted.' };
+    }
+}
+
 export async function assignRider(orderId: string, riderId: string) {
     if (usesApi('ORDERS')) {
         // The backend also emails the customer who is coming.

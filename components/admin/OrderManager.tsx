@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { assignPartner, assignRider } from '@/actions/admin';
+import { acceptOrder, assignPartner, assignRider } from '@/actions/admin';
 import { Rider, Order } from '@/lib/store'; // Need to export Order from store/lib
 import { Calendar, MapPin, Smartphone, User, CheckCircle2, Eye, X, Download, Phone, Mail, AlertTriangle, Trash2, CheckSquare, Square, Camera, RotateCcw, Building2, Clock, Wallet, Handshake, FileText } from 'lucide-react';
 import OrderDetails from '@/components/OrderDetails';
@@ -110,6 +110,25 @@ export default function OrderManager({
             router.refresh();
         } catch (error: any) {
             alert(error.message || 'Failed to assign rider');
+        } finally {
+            setAssigningId(null);
+        }
+    };
+
+    /** A partner accepts an open order (offered to every partner in its pincode); the first to accept gets it. */
+    const handleAccept = async (order: Order) => {
+        setAssigningId(order.id);
+        try {
+            const result = await acceptOrder(order.id);
+            if (!result.success) {
+                alert(result.error || 'The order could not be accepted.');
+                if (result.error?.startsWith('Another partner')) setOrders(prev => prev.filter(o => o.id !== order.id));
+                return;
+            }
+            // A partner's page lists only the partner themself; the refresh below brings the server's copy anyway.
+            const ownPartnerId = partners.length === 1 ? partners[0].id : null;
+            setOrders(prev => prev.map(o => o.id === order.id ? { ...o, partnerId: ownPartnerId ?? o.partnerId } : o));
+            router.refresh();
         } finally {
             setAssigningId(null);
         }
@@ -721,7 +740,22 @@ export default function OrderManager({
                                                 </div>
                                             )}
 
-                                            {permissions.assignRider && isAssignable(order.status) && (
+                                            {/* An open order (offered to every partner in its pincode): accept it first. */}
+                                            {userRole === 'PARTNER' && !order.partnerId && isAssignable(order.status) && (
+                                                <div className="space-y-2">
+                                                    <p className="text-xs text-muted-foreground">Open order: other partners in this pincode can see it too. The first to accept gets it.</p>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleAccept(order)}
+                                                        disabled={assigningId === order.id}
+                                                        className="w-full rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-60"
+                                                    >
+                                                        {assigningId === order.id ? 'Accepting…' : 'Accept order'}
+                                                    </button>
+                                                </div>
+                                            )}
+
+                                            {permissions.assignRider && isAssignable(order.status) && !(userRole === 'PARTNER' && !order.partnerId) && (
                                                 <div>
                                                     <label className="text-sm font-medium mb-1 block text-slate-500 uppercase tracking-tighter text-[10px]">Assign Field Executive</label>
                                                     <div className="flex gap-2">

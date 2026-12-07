@@ -30,6 +30,12 @@ public interface OrderPeopleRepository extends Repository<User, String> {
             + "ORDER BY \"createdAt\" ASC, \"id\" ASC LIMIT 1", nativeQuery = true)
     Optional<User> findPartnerForPincodeAndCategory(@Param("pincode") String pincode, @Param("category") String category);
 
+    /** Every partner covering this pincode and taking this category, oldest first (a new order is offered to them). */
+    @Query(value = "SELECT * FROM \"User\" WHERE \"role\" = 'PARTNER' AND :pincode = ANY(\"pincodes\") "
+            + "AND (COALESCE(cardinality(\"categories\"), 0) = 0 OR :category = ANY(\"categories\")) "
+            + "ORDER BY \"createdAt\" ASC, \"id\" ASC", nativeQuery = true)
+    List<User> findPartnersForPincodeAndCategory(@Param("pincode") String pincode, @Param("category") String category);
+
     /** findMany({ where: { role: { in: roles } } }) */
     @Query("SELECT u FROM User u WHERE u.role IN :roles")
     List<User> findByRoleIn(@Param("roles") Collection<String> roles);

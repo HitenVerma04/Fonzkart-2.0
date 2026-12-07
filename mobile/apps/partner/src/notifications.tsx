@@ -31,6 +31,7 @@ export function PartnerNotifications() {
   usePhonePush({
     ownerId,
     channelName: 'Pickups and orders',
+    loudChannelName: 'New orders and pickups (honk)',
     register: (token, platform) => pushApi.register(token, platform, 'partner'),
     unregister: token => pushApi.unregister(token),
     onArrive: refresh,

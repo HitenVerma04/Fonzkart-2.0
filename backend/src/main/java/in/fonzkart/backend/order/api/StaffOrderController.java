@@ -49,6 +49,12 @@ public class StaffOrderController {
         return orders.assignPartner(sessions.getSession(request), id, text(body, "partnerId"));
     }
 
+    /** A partner accepts an open order (offered to every partner in its pincode); 409 once another partner has it. */
+    @PostMapping("/{id}/accept")
+    public Map<String, Object> accept(HttpServletRequest request, @PathVariable String id) {
+        return orders.acceptOrder(sessions.getSession(request), id);
+    }
+
     /** assignRider(orderId, riderId): body {@code {riderId}} */
     @PostMapping("/{id}/rider")
     public Map<String, Object> assignRider(HttpServletRequest request, @PathVariable String id,

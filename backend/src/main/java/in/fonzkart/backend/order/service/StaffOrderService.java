@@ -199,6 +199,37 @@ public class StaffOrderService {
         return m;
     }
 
+    /** A partner accepts an order offered to every partner in its pincode; 409 when another partner was first. */
+    public Map<String, Object> acceptOrder(Optional<SessionPayload> session, String orderId) {
+        OrderContext ctx;
+        try {
+            ctx = access.requireOrderAccess(session, orderId, List.of(Roles.PARTNER));
+        } catch (ActionException e) {
+            // Out of this partner's list because another partner took it: say so instead of "not your order".
+            if (e.status() == org.springframework.http.HttpStatus.FORBIDDEN && takenFromCaller(session, orderId)) {
+                throw OrderWorkflow.taken();
+            }
+            throw e;
+        }
+        Map<String, Object> result = workflow.acceptOrder(ctx);
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("success", true);
+        m.put("changed", result.get("changed"));
+        return m;
+    }
+
+    /** The order is in one of the calling partner's pincodes but routed to another partner. */
+    private boolean takenFromCaller(Optional<SessionPayload> session, String orderId) {
+        Optional<Staff> staff = staffAccess.current(session).filter(Staff::isPartner);
+        Optional<CustomerOrder> order = JsText.truthy(orderId) ? orders.findById(orderId) : Optional.empty();
+        if (staff.isEmpty() || order.isEmpty() || !JsText.truthy(order.get().getPartnerId())
+                || order.get().getPartnerId().equals(staff.get().id())) {
+            return false;
+        }
+        String[] mine = staff.get().user().getPincodes();
+        return mine != null && order.get().getPincode() != null && List.of(mine).contains(order.get().getPincode());
+    }
+
     /** actions/admin.ts → assignRider(orderId, riderId): also emails the customer who is coming. */
     public Map<String, Object> assignRider(Optional<SessionPayload> session, String orderId, String riderId) {
         OrderContext ctx = access.requireOrderAccess(session, orderId, ORDER_STAFF);

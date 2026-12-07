@@ -25,6 +25,7 @@ export function AdminNotifications() {
   usePhonePush({
     ownerId: staff?.id ?? null,
     channelName: 'Orders and requests',
+    loudChannelName: 'New orders (honk)',
     register: (token, platform) => pushApi.register(token, platform, 'admin'),
     unregister: token => pushApi.unregister(token),
     onArrive: refresh,

@@ -258,6 +258,9 @@ export const staffOrdersApi = {
     (await request<{ count: number }>('GET', '/api/staff/orders/unassigned-count', { signal })).data.count,
   assignPartner: async (id: string, partnerId: string) =>
     (await request<{ success: boolean; changed: boolean }>('POST', `/api/staff/orders/${enc(id)}/partner`, { body: { partnerId } })).data,
+  /** A partner accepts an open order (offered to every partner in its pincode); fails once another partner has it. */
+  accept: async (id: string) =>
+    (await request<{ success: boolean; changed: boolean }>('POST', `/api/staff/orders/${enc(id)}/accept`)).data,
   assignRider: async (id: string, riderId: string) =>
     (await request<{ success: boolean }>('POST', `/api/staff/orders/${enc(id)}/rider`, { body: { riderId } })).data,
   act: async (id: string, action: OrderAction) =>

@@ -32,9 +32,11 @@ import in.fonzkart.backend.user.repository.UserRepository;
 import in.fonzkart.backend.user.service.AccountDeletionService;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -121,10 +123,13 @@ public class CustomerOrderService {
         }
         String answersText = JsValues.truthy(answers) ? json.stringify(answers) : null;
 
-        // Route the order to the partner covering its pincode and taking its category (see partnerForPincode); none:
-        // it stays unrouted.
-        Optional<User> routed = JsText.truthy(r.pincode())
-                ? people.findPartnerForPincodeAndCategory(r.pincode(), category) : Optional.empty();
+        // Route the order. One partner covers its pincode and takes its category: theirs, as before. Several: it stays
+        // unrouted and is offered to all of them; the first to accept gets it (OrderWorkflow.acceptOrder). None: it
+        // stays unrouted for staff to route.
+        List<User> covering = JsText.truthy(r.pincode())
+                ? people.findPartnersForPincodeAndCategory(r.pincode(), category) : List.of();
+        Optional<User> routed = covering.size() == 1 ? Optional.of(covering.get(0)) : Optional.empty();
+        List<User> offered = covering.size() > 1 ? covering : List.of();
         CustomerOrder saved = orders.saveAndFlush(CustomerOrder.newOrder(UUID.randomUUID().toString(), me.id(),
                 deviceName, price, OrderStatus.PENDING, r.address(), r.pincode(), lat, lng, answersText,
                 routed.map(User::getId).orElse(null), JsDates.nowUtc()));
@@ -132,7 +137,7 @@ public class CustomerOrderService {
         pricing.logQuote("order", order.getId(), priced.variant(), priced.quote(), priced.answers());
 
         Optional<User> customer = users.findById(me.id());
-        broadcastNewOrder(order, routed.orElse(null), customer.map(User::getName).orElse(null));
+        broadcastNewOrder(order, routed.orElse(null), offered, customer.map(User::getName).orElse(null));
         customer.map(User::getEmail).filter(JsText::truthy).ifPresent(email ->
                 mail.sendSystemEmailAsync(email, "Fonzkart: Order Confirmed",
                         orderConfirmedHtml(me.name(), device, r.variant(), price)));
@@ -256,12 +261,30 @@ public class CustomerOrderService {
         };
     }
 
-    /** addOrder(): notify admins, zonal heads and the order's caretakers (in-app and by email). */
-    private void broadcastNewOrder(CustomerOrder order, User routed, String customerName) {
+    /**
+     * addOrder(): notify admins, zonal heads and the order's caretakers (in-app and by email); their phones honk. An
+     * order offered to several partners ({@code offered}): those partners get "New pickup near you" to accept it, and
+     * their RMs and zonal heads are its caretakers.
+     */
+    private void broadcastNewOrder(CustomerOrder order, User routed, List<User> offered, String customerName) {
         try {
             List<User> recipients = new ArrayList<>(people.findByRoleIn(List.of(Roles.SUPER_ADMIN, Roles.ADMIN)));
             recipients.addAll(people.findByRoleIn(List.of(Roles.ZONAL_HEAD)));
-            List<String> caretakerIds = notify.caretakers(routed == null ? null : routed.getId());
+            List<String> caretakerIds;
+            if (offered.isEmpty()) {
+                caretakerIds = notify.caretakers(routed == null ? null : routed.getId());
+            } else {
+                Set<String> managers = new LinkedHashSet<>();
+                for (User p : offered) {
+                    if (JsText.truthy(p.getRelationshipManagerId())) {
+                        managers.add(p.getRelationshipManagerId());
+                    }
+                    if (JsText.truthy(p.getManagerId())) {
+                        managers.add(p.getManagerId());
+                    }
+                }
+                caretakerIds = new ArrayList<>(managers);
+            }
             if (!caretakerIds.isEmpty()) {
                 recipients.addAll(people.findByIdIn(caretakerIds));
             }
@@ -273,7 +296,19 @@ public class CustomerOrderService {
             String area = JsText.truthy(order.getPincode()) ? order.getPincode() : "unknown area";
             notify.notifyUsers(unique.values().stream().map(User::getId).toList(), "New Order: Action Required",
                     "Order #" + order.orderNumberValue() + " for " + order.getDevice() + " placed in " + area + ".",
-                    "order_new", order.getId());
+                    "order_new", order.getId(), true);
+            if (!offered.isEmpty()) {
+                notify.notifyUsers(offered.stream().map(User::getId).toList(), "New pickup near you",
+                        "Order #" + order.orderNumberValue() + ": " + order.getDevice() + " in " + area + ", "
+                                + OrderWorkflow.rupees(order.getPrice()) + ". Accept it before another partner does.",
+                        OrderNotifications.ORDER_OPEN, order.getId(), true);
+                // The partners it is offered to get the new-order email too, as the routed partner always did.
+                for (User p : offered) {
+                    if (JsText.truthy(p.getEmail())) {
+                        unique.putIfAbsent(p.getEmail(), p);
+                    }
+                }
+            }
             notify.notifyRole(Roles.ADMIN, "New Order Placed",
                     "New global order #" + order.orderNumberValue() + " needs assignment.", "order_new", order.getId());
 

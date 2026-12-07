@@ -69,6 +69,8 @@ export function StaffOrderDetail({ orderId, onDeleted }: { orderId: string; onDe
     }
   };
   const pickedUp = status === ORDER_STATUS.PICKED_UP || isCompleted(status);
+  // An order offered to every partner in its pincode: the first partner to accept gets it.
+  const open = page.data.role === 'PARTNER' && !o.partnerId && isAssignable(status);
 
   const confirmDelete = () => {
     const go = () => void run('Order deleted.', async () => {
@@ -94,6 +96,7 @@ export function StaffOrderDetail({ orderId, onDeleted }: { orderId: string; onDe
         ) : null}
         {isFailed(status) ? <Notice tone="error" text={`Failed: ${failureReasonOf(o) ?? 'no reason given'}`} /> : null}
         <Text style={styles.muted}>Placed {formatDateTime(o.date)}{o.pincode ? ` · ${o.pincode}` : ''}</Text>
+        {open ? <Notice text="Open order: other partners in this pincode can see it too. Accept it to make it yours, then assign an executive." /> : null}
       </Card>
 
       {message ? <Notice tone={message.tone} text={message.text} /> : null}
@@ -196,7 +199,10 @@ export function StaffOrderDetail({ orderId, onDeleted }: { orderId: string; onDe
       buttons.push(<Button key="other" title="Approve at another price" variant="secondary" onPress={() => setPrompt('approveOther')} />);
       buttons.push(<Button key="reject" title="Reject" variant="secondary" onPress={() => setPrompt('reject')} />);
     }
-    if (isAssignable(status) && can.assignRider) {
+    if (open) {
+      buttons.push(<Button key="accept" title="Accept order" loading={busy}
+        onPress={() => void run('Order accepted. Now assign an executive.', () => staffOrdersApi.accept(o!.id))} />);
+    } else if (isAssignable(status) && can.assignRider) {
       buttons.push(<Button key="rider" title={o!.riderId ? 'Change executive' : 'Assign executive'} loading={busy} onPress={() => setPicker('rider')} />);
     }
     if (isAssignable(status) && can.assignPartner) {

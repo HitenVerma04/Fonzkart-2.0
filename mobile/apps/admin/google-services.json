@@ -1,0 +1,67 @@
+{
+  "project_info": {
+    "project_number": "461753895445",
+    "project_id": "fonzkart",
+    "storage_bucket": "fonzkart.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:461753895445:android:bc100399d6f8165b49dc1c",
+        "android_client_info": {
+          "package_name": "in.fonzkart.admin"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDRaI5cppQ1mhSlotQAflTjKwvhBgsurUI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:461753895445:android:0379af9a76b6a03949dc1c",
+        "android_client_info": {
+          "package_name": "in.fonzkart.customer"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDRaI5cppQ1mhSlotQAflTjKwvhBgsurUI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:461753895445:android:4bf75e4f428f99d549dc1c",
+        "android_client_info": {
+          "package_name": "in.fonzkart.partner"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDRaI5cppQ1mhSlotQAflTjKwvhBgsurUI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

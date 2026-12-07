@@ -9,6 +9,7 @@
     "userInterfaceStyle": "automatic",
     "android": {
       "package": "in.fonzkart.customer",
+      "googleServicesFile": "./google-services.json",
       "versionCode": 39,
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",

@@ -26,11 +26,24 @@ import org.springframework.stereotype.Service;
  * Like the original, a failed notification is logged and never fails the order change that caused it.
  * <p>
  * {@link #notifyCustomer} is new: order updates for the customer's inbox in the Customer app ({@code order_update}).
+ * <p>
+ * Loud notifications ({@code loud = true}) honk on the phone (PushService): a new order for partners and admins, a new
+ * pickup for an executive, an order nobody has taken. The types below are written only by this backend (the website
+ * never had them), so the parity tests leave them out like {@code order_update}.
  */
 @Service
 public class OrderNotifications {
 
     public static final String CUSTOMER_UPDATE = "order_update";
+    /** An order offered to every partner covering its pincode: the first to accept gets it. */
+    public static final String ORDER_OPEN = "order_open";
+    /** Progress on a partner's order: picked up, delivered to the hub. */
+    public static final String ORDER_PROGRESS = "order_progress";
+    /** An order still waiting for a partner or an executive (OrderWaitingAlerts). */
+    public static final String ORDER_WAITING = "order_waiting";
+    /** The types only this backend writes. */
+    public static final java.util.List<String> BACKEND_ONLY_TYPES = java.util.List.of(CUSTOMER_UPDATE, ORDER_OPEN,
+            ORDER_PROGRESS, ORDER_WAITING);
 
     private static final Logger log = LoggerFactory.getLogger(OrderNotifications.class);
 
@@ -49,6 +62,12 @@ public class OrderNotifications {
 
     /** notifyUsers(userIds, title, message, type, orderId): one notification per distinct id. */
     public void notifyUsers(List<String> userIds, String title, String message, String type, String orderId) {
+        notifyUsers(userIds, title, message, type, orderId, false);
+    }
+
+    /** The same; {@code loud}: the phones honk. */
+    public void notifyUsers(List<String> userIds, String title, String message, String type, String orderId,
+                            boolean loud) {
         Set<String> ids = new LinkedHashSet<>();
         for (String id : userIds) {
             if (JsText.truthy(id)) {
@@ -63,11 +82,16 @@ public class OrderNotifications {
         } catch (RuntimeException e) {
             log.error("Order notification failed: {}", e.getMessage());
         }
-        push.toUsers(ids, title, message, data(type, orderId));
+        push.toUsers(ids, title, message, data(type, orderId), loud);
     }
 
     /** notifyRider(riderId, ...): nothing when there is no executive. */
     public void notifyRider(String riderId, String title, String message, String type, String orderId) {
+        notifyRider(riderId, title, message, type, orderId, false);
+    }
+
+    /** The same; {@code loud}: the executive's phone honks. */
+    public void notifyRider(String riderId, String title, String message, String type, String orderId, boolean loud) {
         if (!JsText.truthy(riderId)) {
             return;
         }
@@ -77,19 +101,17 @@ public class OrderNotifications {
         } catch (RuntimeException e) {
             log.error("Rider notification failed: {}", e.getMessage());
         }
-        push.toRider(riderId, title, message, data(type, orderId));
+        push.toRider(riderId, title, message, data(type, orderId), loud);
     }
 
-    /** A broadcast to everyone with a role (addOrder's "New Order Placed" for ADMIN). */
+    /**
+     * A broadcast to everyone with a role (addOrder's "New Order Placed" for ADMIN): one row in the role's inbox on
+     * the website. No phone push: the caller pushes to those people itself (addOrder already notifies every admin by
+     * name, so a push here would reach their phones twice).
+     */
     public void notifyRole(String role, String title, String message, String type, String orderId) {
         notifications.save(Notification.create(Cuid.next(), null, role, null, title, message, type, orderId,
                 JsDates.nowUtc()));
-        try {
-            push.toUsers(people.findByRoleIn(List.of(role)).stream().map(User::getId).toList(), title, message,
-                    data(type, orderId));
-        } catch (RuntimeException e) {
-            log.warn("Role push failed: {}", e.getMessage());
-        }
     }
 
     /** What the app needs to open the right screen when the notification is tapped. */

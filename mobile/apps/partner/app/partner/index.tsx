@@ -106,7 +106,7 @@ export default function PartnerOrders() {
           status={item.status}
           date={item.date}
           audience="staff"
-          subtitle={[item.pincode, riderName(item.riderId) ? `Executive: ${riderName(item.riderId)}` : null, slotOf(item)].filter(Boolean).join(' · ')}
+          subtitle={[!item.partnerId ? 'Open: tap to accept' : null, item.pincode, riderName(item.riderId) ? `Executive: ${riderName(item.riderId)}` : null, slotOf(item)].filter(Boolean).join(' · ')}
           onPress={() => router.push({ pathname: '/partner/order/[id]', params: { id: item.id } })}
         />
       )}
