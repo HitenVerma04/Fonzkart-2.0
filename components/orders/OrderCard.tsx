@@ -11,7 +11,7 @@ interface OrderCardProps {
 }
 
 import OrderStepper from './OrderStepper';
-import { ORDER_STATUS, TONE_BADGE, deviceAgeLabel, displayPhone, parseAnswers, payoutOf, priceReviewOf, quotedPriceOf, statusLabel, statusTone } from '@/lib/order-status';
+import { ORDER_STATUS, TONE_BADGE, deviceAgeLabel, displayPhone, parseAnswers, payoutOf, pendingPriceConfirmOf, priceReviewOf, quotedPriceOf, statusLabel, statusTone } from '@/lib/order-status';
 export default function OrderCard({ order }: OrderCardProps) {
     const [isExpanded, setIsExpanded] = useState(false);
 
@@ -26,10 +26,12 @@ export default function OrderCard({ order }: OrderCardProps) {
     const quotedPrice = quotedPriceOf(order);
     const review = priceReviewOf(order);
     const inReview = order.status === ORDER_STATUS.PRICE_REVIEW;
+    // A changed price waiting for the customer's code (sent by email): shown until the pickup.
+    const confirm = order.status === ORDER_STATUS.ASSIGNED ? pendingPriceConfirmOf(order) : null;
 
     // Filter out scheduling keys and the order's internal records to just show condition details
     const conditionKeys = Object.keys(answers).filter(k => !['isExpress', 'scheduledDate', 'scheduledSlot', 'phone', 'paymentMethod', 'upiId', 'bankAccount', 'bankIfsc', 'bankAccountName',
-        'detectedAddress', 'hubStatus', 'hubHandoverAt', 'hubReceivedBy', 'failLog', 'restoreLog', 'adminRejectionLog', 'routingLog', 'priceReview', 'quotedPrice', 'payout'].includes(k));
+        'detectedAddress', 'hubStatus', 'hubHandoverAt', 'hubReceivedBy', 'failLog', 'restoreLog', 'adminRejectionLog', 'routingLog', 'priceReview', 'quotedPrice', 'payout', 'priceConfirm', 'orderRef', 'deviceCategory'].includes(k));
 
     return (
         <div className={`bg-card border rounded-xl shadow-sm transition-all overflow-hidden ${isExpanded ? 'ring-2 ring-primary/20' : 'hover:border-primary/30'}`}>
@@ -43,7 +45,7 @@ export default function OrderCard({ order }: OrderCardProps) {
                     </div>
                     <div className="flex flex-col">
                         <span className="text-xs font-bold text-primary uppercase tracking-wider mb-1">
-                            # FZK-{order.orderNumber}
+                            Sell order
                         </span>
                         <h3 className="font-bold text-lg">{order.device}</h3>
 
@@ -123,6 +125,11 @@ export default function OrderCard({ order }: OrderCardProps) {
                             {inReview && (
                                 <div className="mb-4 text-sm rounded-lg border border-orange-200 bg-orange-50 dark:border-orange-900/40 dark:bg-orange-950/20 p-3 text-orange-900 dark:text-orange-200">
                                     After checking your device the executive offered <b>₹{(review?.requestedPrice ?? order.offeredPrice ?? order.price).toLocaleString()}</b> instead of ₹{quotedPrice.toLocaleString()}. Our team is reviewing it — the executive will confirm the final price with you before collecting the device.
+                                </div>
+                            )}
+                            {confirm && (
+                                <div className="mb-4 text-sm rounded-lg border border-orange-200 bg-orange-50 dark:border-orange-900/40 dark:bg-orange-950/20 p-3 text-orange-900 dark:text-orange-200">
+                                    After the check, the new price is <b>₹{confirm.price.toLocaleString()}</b> (quoted ₹{confirm.quotedPrice.toLocaleString()}). The code to accept it is in your email{confirm.sentTo ? ` (${confirm.sentTo})` : ''}. Share it with the executive only if you accept the price.
                                 </div>
                             )}
                         </div>

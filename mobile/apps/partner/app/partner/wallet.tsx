@@ -8,7 +8,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import {
   WALLET_PAYOUT_LABELS, useMyWallet, walletApi, walletEntryLabel, walletError, walletKeys, type WalletEntry,
 } from '@fonzkart/api';
-import { formatInr } from '@fonzkart/core';
+import { formatInr, orderRef } from '@fonzkart/core';
 import { Button, Card, EmptyState, ErrorState, Loading, Notice, TextField, colors, font, formatDateTime, radius, spacing } from '@fonzkart/ui';
 import { usePartnerSession } from '../../src/session';
 
@@ -102,7 +102,7 @@ export default function PartnerWallet() {
         <Card title="Held for pickups">
           {w.holds.map(h => (
             <View key={h.orderId} style={styles.row}>
-              <Text style={styles.rowText} numberOfLines={1}>#{h.orderNumber ?? '—'} · {h.device ?? 'Order'}</Text>
+              <Text style={styles.rowText} numberOfLines={1}>{orderRef(h)} · {h.device ?? 'Order'}</Text>
               <Text style={styles.rowAmount}>{formatInr(h.amount)}</Text>
             </View>
           ))}

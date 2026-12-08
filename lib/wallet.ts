@@ -16,6 +16,8 @@ export interface WalletPayout {
     id: string;
     orderId: string;
     orderNumber: number | null;
+    /** The staff order ID, e.g. "#NRWMMKA1". */
+    orderRef?: string | null;
     device: string | null;
     partnerId: string;
     amount: number;
@@ -39,6 +41,8 @@ export interface WalletEntry {
     amount: number;
     orderId: string | null;
     orderNumber: number | null;
+    /** The staff order ID, e.g. "#NRWMMKA1". */
+    orderRef?: string | null;
     device: string | null;
     note: string | null;
     createdAt: string | null;
@@ -62,7 +66,7 @@ export interface Wallet {
     available: number;
     held: number;
     instantPay: boolean;
-    holds: { orderId: string; orderNumber: number | null; device: string | null; amount: number }[];
+    holds: { orderId: string; orderNumber: number | null; orderRef?: string | null; device: string | null; amount: number }[];
     entries: WalletEntry[];
     topUps: WalletTopUp[];
     payouts: WalletPayout[];
@@ -114,7 +118,7 @@ export interface TopUpCheckout {
 export const PARTNER_APP_WALLET_LINK = 'fonzkart-partner://partner/wallet';
 
 export function walletEntryLabel(e: WalletEntry): string {
-    const order = e.orderNumber ? `order #${e.orderNumber}` : 'an order';
+    const order = e.orderRef ? `order ${e.orderRef}` : e.orderNumber ? `order #${e.orderNumber}` : 'an order';
     switch (e.kind) {
         case 'TOPUP': return 'Money added';
         case 'HOLD': return `Held for ${order}`;

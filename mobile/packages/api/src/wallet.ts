@@ -24,6 +24,8 @@ export interface WalletPayout {
   id: string;
   orderId: string;
   orderNumber: number | null;
+  /** The staff order ID, e.g. "#NRWMMKA1". */
+  orderRef?: string | null;
   device: string | null;
   partnerId: string;
   amount: number;
@@ -51,6 +53,8 @@ export interface WalletEntry {
   amount: number;
   orderId: string | null;
   orderNumber: number | null;
+  /** The staff order ID, e.g. "#NRWMMKA1". */
+  orderRef?: string | null;
   device: string | null;
   note: string | null;
   createdAt: string | null;
@@ -73,6 +77,8 @@ export interface WalletTopUp {
 export interface WalletHold {
   orderId: string;
   orderNumber: number | null;
+  /** The staff order ID, e.g. "#NRWMMKA1". */
+  orderRef?: string | null;
   device: string | null;
   amount: number;
 }
@@ -187,7 +193,7 @@ export function walletError(error: unknown): string {
 
 /** A line of the wallet history, in plain words. */
 export function walletEntryLabel(e: WalletEntry): string {
-  const order = e.orderNumber ? `order #${e.orderNumber}` : 'an order';
+  const order = e.orderRef ? `order ${e.orderRef}` : e.orderNumber ? `order #${e.orderNumber}` : 'an order';
   switch (e.kind) {
     case 'TOPUP':
       return 'Money added';

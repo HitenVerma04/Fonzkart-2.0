@@ -94,7 +94,7 @@ public class OrderWaitingAlerts {
             return false;
         }
 
-        String number = "#" + order.getOrderNumber();
+        String number = order.ref();
         String where = order.getDevice() + (JsText.truthy(order.getPincode()) ? " in " + order.getPincode() : "");
         String ago = minutes + " minutes";
         Set<String> staff = new LinkedHashSet<>(notify.adminIds());

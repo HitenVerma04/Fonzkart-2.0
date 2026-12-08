@@ -2,10 +2,12 @@
 // notifications (usePhonePush registers this phone for whoever is signed in, and a tap opens the order) and in-app
 // notifications (a banner slides down when something new reaches the inbox while the app is open). Phone delivery
 // needs this app's Firebase and EAS project set up; until then the banners and the inbox work on their own.
+import { useEffect } from 'react';
 import { router } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { executiveApi, executiveKeys, notificationsApi, pushApi, staffKeys, useExecutiveInbox, useStaffInbox } from '@fonzkart/api';
+import { executiveApi, executiveKeys, notificationsApi, pushApi, staffKeys, staffOrdersApi, useExecutiveInbox, useStaffInbox } from '@fonzkart/api';
 import { InAppNotifier, usePhonePush, type InboxItem, type PushData } from '@fonzkart/ui';
+import { clearAlarmNotifications, setUpAlarmButtons } from './PickupAlarm';
 import { usePartnerSession } from './session';
 
 export function PartnerNotifications() {
@@ -16,7 +18,27 @@ export function PartnerNotifications() {
   const staffInbox = useStaffInbox(isPartner);
   const executiveInbox = useExecutiveInbox(isExecutive);
   const ownerId = isPartner ? session.user.id : isExecutive ? session.executive.id : null;
-  const refresh = () => void client.invalidateQueries({ queryKey: isExecutive ? executiveKeys.inbox : staffKeys.inbox });
+  const refresh = () => {
+    void client.invalidateQueries({ queryKey: isExecutive ? executiveKeys.inbox : staffKeys.inbox });
+    if (isPartner) void client.invalidateQueries({ queryKey: staffKeys.alarms }); // a ringing pickup: the alarm opens
+  };
+
+  useEffect(() => {
+    void setUpAlarmButtons();
+  }, []);
+
+  // Accept or Pause pressed on a ringing pickup's notification.
+  const answerAlarm = async (orderId: string, action: 'accept' | 'pause') => {
+    try {
+      if (action === 'accept') await staffOrdersApi.accept(orderId);
+      else await staffOrdersApi.pauseAlarm(orderId);
+      await clearAlarmNotifications(orderId);
+    } catch {
+      // taken by another partner, or offline: the order screen and the alarm say what happened
+    }
+    refresh();
+    if (action === 'accept') openOrder(orderId);
+  };
 
   const openOrder = (orderId: string | null) => {
     if (isExecutive) {
@@ -35,7 +57,11 @@ export function PartnerNotifications() {
     register: (token, platform) => pushApi.register(token, platform, 'partner'),
     unregister: token => pushApi.unregister(token),
     onArrive: refresh,
-    onOpen: (data: PushData) => openOrder(typeof data?.orderId === 'string' ? data.orderId : null),
+    onOpen: (data: PushData, action?: string) => {
+      const orderId = typeof data?.orderId === 'string' ? data.orderId : null;
+      if (isPartner && orderId && (action === 'accept' || action === 'pause')) void answerAlarm(orderId, action);
+      else openOrder(orderId);
+    },
   });
 
   const items = isPartner ? staffInbox.data : isExecutive ? executiveInbox.data : undefined;

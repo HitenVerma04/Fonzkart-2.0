@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withSpring, ZoomIn } from 'react-native-reanimated';
 import {
-  groupOptions, isMultiSelect, isRequired, isShown, requiredGroups, saleStoppedBy, SHOWN_WITH, toggleOption, type Answers, type QuestionOption,
+  groupOptions, isMultiSelect, isRequired, isShown, QUESTION_HINTS, requiredGroups, saleStoppedBy, SHOWN_WITH, toggleOption, type Answers, type QuestionOption,
   type QuestionStep,
 } from '@fonzkart/core';
 import { makeStyles, useColors } from '@fonzkart/ui';
@@ -139,14 +139,14 @@ export function QuestionStepView({ step, answers, onChange }: {
           />
         ))}
         {step.type === 'combined-step'
-          // The device age appears only once the GST bill is ticked (it counts only with the bill).
+          // Every section is asked (SHOWN_WITH can hide one); the device age carries its GST bill note (QUESTION_HINTS).
           ? step.sections?.filter(section => isShown(section.id, answers)).map(section => (
               <Animated.View key={section.id} entering={section.id in SHOWN_WITH ? FadeInDown.duration(220) : undefined} style={styles.group}>
                 <Text style={styles.groupTitle}>{section.title}{isRequired(section.id, section.type, section.options) ? star : null}</Text>
-                {SHOWN_WITH[section.id] ? (
+                {QUESTION_HINTS[section.id] ? (
                   // One line, however narrow the phone: the font shrinks a little rather than wrap.
                   <Text style={styles.groupHint} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                    {SHOWN_WITH[section.id]!.hint}
+                    {QUESTION_HINTS[section.id]}
                   </Text>
                 ) : null}
                 {choices(section.id, section.type, section.options)}

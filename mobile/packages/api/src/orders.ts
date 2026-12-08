@@ -184,9 +184,21 @@ export const executiveApi = {
     (await request<AppOrder>('GET', `/api/executive/orders/${enc(id)}`, { signal })).data,
   /** picked_up: confirm the pickup at the current price; completed: delivered to the hub; failed: could not pick up. */
   setStatus: async (id: string, status: 'picked_up' | 'completed' | 'failed', reason?: string) =>
-    (await request<{ success: boolean }>('POST', `/api/executive/orders/${enc(id)}/status`, { body: { status, reason } })).data,
+    (await request<{ success: boolean; status?: string; emailed?: boolean }>('POST', `/api/executive/orders/${enc(id)}/status`, { body: { status, reason } })).data,
   submitVerification: async (id: string, input: VerificationInput) =>
-    (await request<{ success: boolean; status: string }>('POST', `/api/executive/orders/${enc(id)}/verification`, { body: input })).data,
+    (await request<{ success: boolean; status: string; emailed?: boolean }>('POST', `/api/executive/orders/${enc(id)}/verification`, { body: input })).data,
+  /** The customer's code for a changed price: right, and the device is picked up at that price. */
+  confirmPriceCode: async (id: string, code: string) =>
+    (await request<{ success: boolean; status: string }>('POST', `/api/executive/orders/${enc(id)}/price-code`, { body: { code } })).data,
+  /** Emails the customer a new code for the changed price. */
+  resendPriceCode: async (id: string) =>
+    (await request<{ success: boolean; emailed: boolean; sentTo: string }>('POST', `/api/executive/orders/${enc(id)}/price-code/resend`)).data,
+  /** The partner's code that lets the wallet pay the customer: right, and the customer is paid and the device picked up. */
+  confirmPaymentCode: async (id: string, code: string) =>
+    (await request<{ success: boolean; status: string }>('POST', `/api/executive/orders/${enc(id)}/payment-code`, { body: { code } })).data,
+  /** Emails the partner a new payment code. */
+  resendPaymentCode: async (id: string) =>
+    (await request<{ success: boolean; emailed: boolean; sentTo: string }>('POST', `/api/executive/orders/${enc(id)}/payment-code/resend`)).data,
   markPaid: async (id: string, reference?: string) =>
     (await request<{ success: boolean; payout: unknown }>('POST', `/api/executive/orders/${enc(id)}/payout`, { body: { reference } })).data,
   /** The purchase invoice of a picked-up order (the partner's copy). */
@@ -274,7 +286,20 @@ export const staffOrdersApi = {
   invoice: async (id: string) => (await request<OrderInvoice>('GET', `/api/staff/orders/${enc(id)}/invoice`)).data,
   bulk: async (action: BulkAction) =>
     (await request<{ success: boolean; count: number }>('POST', '/api/staff/orders/bulk', { body: action })).data,
+  /** Partner: the new pickups ringing on this phone until accepted or paused (backend PickupAlarm). */
+  alarms: async (signal?: AbortSignal) =>
+    (await request<PickupAlarmItem[]>('GET', '/api/staff/orders/alarms', { signal })).data,
+  /** Partner: stop this pickup ringing on my phone (other partners keep ringing). */
+  pauseAlarm: async (id: string) =>
+    (await request<{ success: boolean }>('POST', `/api/staff/orders/${enc(id)}/alarm/pause`)).data,
 };
+
+/** A new pickup ringing on a partner's phone. */
+export interface PickupAlarmItem {
+  orderId: string;
+  title: string;
+  body: string;
+}
 
 /** Quick booking: what completes a saved order (by the customer, or by staff on the Leads screen). */
 export interface PickupDetailsInput {
@@ -290,6 +315,8 @@ export interface PickupDetailsInput {
 export interface Lead {
   id: string;
   orderNumber: number;
+  /** The staff order ID, e.g. "#NRWMMKA1". */
+  orderRef?: string | null;
   device: string;
   price: number;
   createdAt: string | null;

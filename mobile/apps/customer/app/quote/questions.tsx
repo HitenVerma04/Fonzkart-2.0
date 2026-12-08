@@ -3,7 +3,7 @@ import { BackHandler, Platform, ScrollView, Text, View, type ScrollViewInstance 
 import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { usePriceSheet, useQuestionnaire } from '@fonzkart/api';
-import { formatInr, isStepComplete, priceFromSheet, stepQuestionIds, stepsForDevice, withAnswer, withSkippedAnswers, type Answers } from '@fonzkart/core';
+import { formatInr, isStepComplete, livePriceFromSheet, stepsForDevice, withAnswer, withBatteryHealth, withSkippedAnswers, type Answers } from '@fonzkart/core';
 import { makeStyles } from '@fonzkart/ui';
 import {
   ActionBar, Button, EmptyState, ErrorState, MAX_CONTENT, motion, PAGE_PADDING, ProductImage, deviceKindOf, QuestionStepView, radii,
@@ -31,12 +31,17 @@ export default function Questions() {
   );
   const step = steps[index];
 
-  // The live price: the device's price sheet comes once, then every tick and untick is priced here at once. Only the
-  // questions reached so far count, so accessories not asked about yet do not count as missing. Hidden if the sheet
-  // cannot be had (offline): the offer screen still has the server's price.
+  // A check saved before every phone asked for its battery health: its "Battery" tick becomes battery health below 85%.
+  useEffect(() => {
+    if (steps.length) setAnswers(prev => withBatteryHealth(steps, prev));
+  }, [steps]);
+
+  // The live price: the device's price sheet comes once, then every tick and untick is priced here at once. Only what
+  // the customer has answered counts: opening a step never lowers it (an age not chosen yet is not "No warranty", an
+  // accessory not ticked yet is not missing until the step is left). Hidden if the sheet cannot be had (offline): the
+  // offer screen still has the server's price.
   const sheet = usePriceSheet(draft?.modelName, draft?.variantName);
-  const reached = useMemo(() => new Set(steps.slice(0, index + 1).flatMap(stepQuestionIds)), [steps, index]);
-  const live = useMemo(() => (sheet.data ? priceFromSheet(sheet.data, answers, reached) : null), [sheet.data, answers, reached]);
+  const live = useMemo(() => (sheet.data ? livePriceFromSheet(sheet.data, steps, index, answers) : null), [sheet.data, steps, index, answers]);
 
   // Saved progress from an older questionnaire can point past its end: open its last question instead.
   useEffect(() => {
@@ -98,7 +103,7 @@ export default function Questions() {
   const last = index === steps.length - 1;
   const next = () => {
     if (!last) return goTo(index + 1);
-    saveAnswers(withSkippedAnswers(steps, answers)); // without the GST bill the device age is sent as out of warranty
+    saveAnswers(withSkippedAnswers(steps, answers)); // hidden questions (SHOWN_WITH) as they count; none at the moment
     router.push('/quote/offer');
   };
 

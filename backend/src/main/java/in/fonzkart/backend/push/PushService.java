@@ -33,6 +33,10 @@ import org.springframework.stereotype.Service;
  * A loud push (a new order for a partner or admin, a new pickup for an executive) goes to the apps' "orders" Android
  * channel, which plays the honk ({@link #HONK}, bundled in the Partner and Admin apps); everything else plays the
  * phone's default sound on the "default" channel.
+ * <p>
+ * One person can be signed in to several apps (a Super Admin testing the Customer app): staff pushes go only to the
+ * Partner and Admin apps ({@link #toStaff}) and a customer's order updates only to the Customer app
+ * ({@link #toCustomer}), so nobody gets staff alerts in the Customer app or their own order updates in the Admin app.
  */
 @Service
 public class PushService {
@@ -42,6 +46,8 @@ public class PushService {
     private static final int BATCH = 100; // Expo's limit per request
     private static final Set<String> PLATFORMS = Set.of("ios", "android");
     private static final Set<String> APPS = Set.of("customer", "partner", "admin");
+    public static final List<String> STAFF_APPS = List.of("partner", "admin");
+    public static final List<String> CUSTOMER_APPS = List.of("customer");
     /** The loud channel the Partner and Admin apps create (mobile/packages/ui phonePush.ts) and its sound file. */
     public static final String LOUD_CHANNEL = "orders";
     public static final String HONK = "honk.wav";
@@ -90,18 +96,29 @@ public class PushService {
         }
     }
 
-    /** Pushes to every phone of these users. */
-    public void toUsers(Collection<String> userIds, String title, String body, Map<String, Object> data) {
-        toUsers(userIds, title, body, data, false);
+    /** Pushes to these staff members' Partner and Admin apps; {@code loud}: with the honk, on the "orders" channel. */
+    public void toStaff(Collection<String> userIds, String title, String body, Map<String, Object> data, boolean loud) {
+        toApps(userIds, STAFF_APPS, title, body, data, loud, null);
     }
 
-    /** Pushes to every phone of these users; {@code loud}: with the honk, on the "orders" channel. */
-    public void toUsers(Collection<String> userIds, String title, String body, Map<String, Object> data, boolean loud) {
+    /** The same, with action buttons ({@code category}: a notification category the app sets up, e.g. Accept / Pause). */
+    public void toStaff(Collection<String> userIds, String title, String body, Map<String, Object> data, boolean loud,
+                        String category) {
+        toApps(userIds, STAFF_APPS, title, body, data, loud, category);
+    }
+
+    /** Pushes a customer's own update to their Customer app. */
+    public void toCustomer(String userId, String title, String body, Map<String, Object> data) {
+        toApps(List.of(userId), CUSTOMER_APPS, title, body, data, false, null);
+    }
+
+    private void toApps(Collection<String> userIds, List<String> apps, String title, String body, Map<String, Object> data,
+                        boolean loud, String category) {
         List<String> ids = userIds.stream().filter(JsText::truthy).distinct().toList();
         if (ids.isEmpty()) {
             return;
         }
-        send(() -> tokens.findByUserIdIn(ids), title, body, data, loud);
+        send(() -> tokens.findByUserIdInAndAppIn(ids, apps), title, body, data, loud, category);
     }
 
     /** Pushes to every phone of this field executive. */
@@ -112,7 +129,7 @@ public class PushService {
     /** Pushes to every phone of this field executive; {@code loud}: with the honk. */
     public void toRider(String riderId, String title, String body, Map<String, Object> data, boolean loud) {
         if (JsText.truthy(riderId)) {
-            send(() -> tokens.findByRiderId(riderId), title, body, data, loud);
+            send(() -> tokens.findByRiderId(riderId), title, body, data, loud, null);
         }
     }
 
@@ -120,13 +137,13 @@ public class PushService {
         List<PushToken> find();
     }
 
-    private void send(Lookup lookup, String title, String body, Map<String, Object> data, boolean loud) {
+    private void send(Lookup lookup, String title, String body, Map<String, Object> data, boolean loud, String category) {
         try {
             sender.execute(() -> {
                 try {
                     List<String> to = lookup.find().stream().map(PushToken::getToken).toList();
                     for (int i = 0; i < to.size(); i += BATCH) {
-                        post(to.subList(i, Math.min(to.size(), i + BATCH)), title, body, data, loud);
+                        post(to.subList(i, Math.min(to.size(), i + BATCH)), title, body, data, loud, category);
                     }
                 } catch (RuntimeException e) {
                     log.warn("Push failed: {}", e.getMessage());
@@ -139,6 +156,12 @@ public class PushService {
 
     /** One Expo push message. Loud: the honk on the "orders" channel (an app without it plays its default sound). */
     public static Map<String, Object> message(String token, String title, String body, Map<String, Object> data, boolean loud) {
+        return message(token, title, body, data, loud, null);
+    }
+
+    /** The same with a notification category: the app shows that category's buttons (apps without it show none). */
+    public static Map<String, Object> message(String token, String title, String body, Map<String, Object> data, boolean loud,
+                                              String category) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("to", token);
         m.put("title", title);
@@ -146,16 +169,19 @@ public class PushService {
         m.put("sound", loud ? HONK : "default");
         m.put("priority", "high");
         m.put("channelId", loud ? LOUD_CHANNEL : "default");
+        if (JsText.truthy(category)) {
+            m.put("categoryId", category);
+        }
         if (data != null && !data.isEmpty()) {
             m.put("data", data);
         }
         return m;
     }
 
-    private void post(List<String> to, String title, String body, Map<String, Object> data, boolean loud) {
+    private void post(List<String> to, String title, String body, Map<String, Object> data, boolean loud, String category) {
         List<Map<String, Object>> messages = new ArrayList<>();
         for (String token : to) {
-            messages.add(message(token, title, body, data, loud));
+            messages.add(message(token, title, body, data, loud, category));
         }
         try {
             HttpRequest request = HttpRequest.newBuilder(EXPO_SEND)

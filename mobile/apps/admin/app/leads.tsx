@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { FlatList, Linking, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { leadsApi, type Lead } from '@fonzkart/api';
-import { PICKUP_SLOTS, bookingAnswers, cleanPincode, displayPhone, formatInr, pickupDays } from '@fonzkart/core';
+import { PICKUP_SLOTS, bookingAnswers, cleanPincode, displayPhone, formatInr, orderRef, pickupDays } from '@fonzkart/core';
 import { Button, EmptyState, ErrorState, Loading, Notice, colors, formatDateTime, radius, spacing } from '@fonzkart/ui';
 
 /**
@@ -28,7 +28,7 @@ export default function Leads() {
       ListEmptyComponent={<EmptyState message="No leads waiting. Every quick booking has its pickup details." />}
       renderItem={({ item }) => (
         <View style={styles.card}>
-          <Text style={styles.title}>#{item.orderNumber} · {item.name || item.email}</Text>
+          <Text style={styles.title}>{orderRef(item)} · {item.name || item.email}</Text>
           <Text style={styles.line}>{item.device} · {formatInr(item.price)}</Text>
           <Text style={styles.line}>{item.email}</Text>
           {item.createdAt ? <Text style={styles.muted}>Booked {formatDateTime(item.createdAt)}</Text> : null}
@@ -78,7 +78,7 @@ function LeadForm({ lead, onDone }: { lead: Lead; onDone: (message: string) => v
         paymentMethod: 'upi', upiId, bankAccount: '', bankIfsc: '', bankAccountName: '',
       });
       const done = await leadsApi.complete(lead.id, { firstName, lastName, address, pincode, location: null, answers });
-      onDone(`Order #${done.orderNumber} is booked and sent to partners.`);
+      onDone(`Order ${orderRef({ ...lead, orderNumber: done.orderNumber })} is booked and sent to partners.`);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not save. Please try again.');
     } finally {

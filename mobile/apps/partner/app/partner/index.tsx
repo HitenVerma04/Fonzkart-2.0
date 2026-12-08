@@ -4,7 +4,7 @@ import { useLayoutEffect, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { Redirect, useNavigation, useRouter } from 'expo-router';
 import { categoryNames, useMyCategories, useMyWallet, useStaffInbox, useStaffOrders } from '@fonzkart/api';
-import { formatInr } from '@fonzkart/core';
+import { formatInr, orderRef } from '@fonzkart/core';
 import { EmptyState, ErrorState, Loading, OrderCard, Segmented, colors, font, spacing } from '@fonzkart/ui';
 import { slotOf } from '../../src/orderInfo';
 import { QUEUE_LABELS as LABELS, queueOf, type Queue } from '../../src/queues';
@@ -27,7 +27,7 @@ export default function PartnerOrders() {
       headerRight: () => (
         <View style={styles.headerActions}>
           <Pressable onPress={() => router.push('/partner/team')} accessibilityRole="button" hitSlop={8}>
-            <Text style={styles.headerLink}>Team</Text>
+            <Text style={styles.headerLink}>My executives</Text>
           </Pressable>
           <Pressable onPress={() => router.push('/partner/inbox')} accessibilityRole="button" accessibilityLabel="Notifications" hitSlop={8}>
             <Text style={styles.headerLink}>Inbox{unread ? ` (${unread})` : ''}</Text>
@@ -100,7 +100,7 @@ export default function PartnerOrders() {
       ListEmptyComponent={<EmptyState message="Nothing here right now." />}
       renderItem={({ item }) => (
         <OrderCard
-          orderNumber={item.orderNumber}
+          orderRef={orderRef(item)}
           device={item.device}
           price={item.price}
           status={item.status}

@@ -10,6 +10,8 @@ export interface InvoiceSummary {
     issuedOn: string;
     saleDate: string;
     orderNumber: number | null;
+    /** The staff order ID, e.g. "#NRWMMKA1" (shown on the partner's copy only). */
+    orderRef?: string | null;
     device: string;
     category: string;
     amount: number;

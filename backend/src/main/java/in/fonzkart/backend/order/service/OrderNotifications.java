@@ -68,6 +68,12 @@ public class OrderNotifications {
     /** The same; {@code loud}: the phones honk. */
     public void notifyUsers(List<String> userIds, String title, String message, String type, String orderId,
                             boolean loud) {
+        notifyUsers(userIds, title, message, type, orderId, loud, null);
+    }
+
+    /** The same; {@code category}: the push shows that category's buttons (PickupAlarm: Accept / Pause). */
+    public void notifyUsers(List<String> userIds, String title, String message, String type, String orderId,
+                            boolean loud, String category) {
         Set<String> ids = new LinkedHashSet<>();
         for (String id : userIds) {
             if (JsText.truthy(id)) {
@@ -82,7 +88,7 @@ public class OrderNotifications {
         } catch (RuntimeException e) {
             log.error("Order notification failed: {}", e.getMessage());
         }
-        push.toUsers(ids, title, message, data(type, orderId), loud);
+        push.toStaff(ids, title, message, data(type, orderId), loud, category);
     }
 
     /** notifyRider(riderId, ...): nothing when there is no executive. */
@@ -137,7 +143,7 @@ public class OrderNotifications {
         } catch (RuntimeException e) {
             log.error("Customer notification failed: {}", e.getMessage());
         }
-        push.toUsers(List.of(userId), title, message, data(CUSTOMER_UPDATE, orderId));
+        push.toCustomer(userId, title, message, data(CUSTOMER_UPDATE, orderId));
     }
 
     /** orderCaretakers(partnerId): the partner, the partner's RM and zonal head; all RMs when unrouted. */

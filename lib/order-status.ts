@@ -155,6 +155,8 @@ export function payoutOf(order: { price: number; answers?: unknown }): PayoutInf
 export type PriceReview = {
     quotedPrice: number;
     requestedPrice: number;
+    /** The system's price for the executive's checked answers (the executive typed another price). */
+    systemPrice?: number;
     requestedAt?: string;
     decision: 'pending' | 'approved' | 'rejected';
     decidedAt?: string;
@@ -166,6 +168,47 @@ export type PriceReview = {
 export function priceReviewOf(order: { answers?: unknown }): PriceReview | null {
     const review = parseAnswers(order.answers).priceReview;
     return review && typeof review === 'object' ? review as PriceReview : null;
+}
+
+/**
+ * A changed price waiting for the customer's code (the backend's PriceCodes): the customer got the price and a code by
+ * email, and the executive enters the code to pick the device up. Null when none is waiting. As in the apps.
+ */
+export type PriceConfirm = {
+    status: 'pending' | 'confirmed';
+    price: number;
+    quotedPrice: number;
+    sentAt?: string;
+    expiresAt?: string;
+    sentTo?: string;
+    emailed?: boolean;
+    attempts?: number;
+};
+
+export function pendingPriceConfirmOf(order: { answers?: unknown }): PriceConfirm | null {
+    const confirm = parseAnswers(order.answers).priceConfirm as PriceConfirm | undefined;
+    return confirm && typeof confirm === 'object' && confirm.status === 'pending' && typeof confirm.price === 'number' ? confirm : null;
+}
+
+/**
+ * Paying the customer from the partner wallet, waiting for the partner's code (the server's PriceCodes payment code):
+ * the partner got the amount and a code by email, and the executive enters it; then the wallet pays the customer and
+ * the device is picked up. Null when none is waiting.
+ */
+export type PaymentConfirm = {
+    status: 'pending' | 'confirmed';
+    price: number;
+    sentAt?: string;
+    expiresAt?: string;
+    /** The partner's email, masked: "p***@gmail.com" */
+    sentTo?: string;
+    emailed?: boolean;
+    attempts?: number;
+};
+
+export function pendingPaymentConfirmOf(order: { answers?: unknown }): PaymentConfirm | null {
+    const confirm = parseAnswers(order.answers).paymentConfirm as PaymentConfirm | undefined;
+    return confirm && typeof confirm === 'object' && confirm.status === 'pending' && typeof confirm.price === 'number' ? confirm : null;
 }
 
 /** The price quoted when the order was placed (Order.price is replaced when a revised price is approved). */
@@ -273,4 +316,27 @@ export function displayPhone(phone: string | null | undefined): string {
 export function telHref(phone: string | null | undefined): string {
     const p = (phone || '').replace(/[^\d+]/g, '');
     return `tel:${p.startsWith('+') ? p : `+91${p}`}`;
+}
+
+// ------------------------------------------------------------------------------------------------ order ID
+
+/**
+ * The order ID staff see: #NRWM + device letter + state + that device's running number in that state (#NRWMMKA1 is
+ * the first mobile picked up in Karnataka). The backend gives it once (OrderRefs) and keeps it in the order's answers
+ * as "orderRef"; some lists send it ready as `orderRef`. Older orders without one show their number. Customers never
+ * see it. The same as orderRef() in mobile/packages/core.
+ */
+export function orderRef(o: { orderNumber?: number | null; orderRef?: string | null; answers?: unknown }): string {
+    if (o.orderRef) return o.orderRef.startsWith('#') ? o.orderRef : `#${o.orderRef}`;
+    let answers = o.answers;
+    if (typeof answers === 'string') {
+        try {
+            answers = JSON.parse(answers);
+        } catch {
+            answers = null;
+        }
+    }
+    const stored = answers && typeof answers === 'object' ? (answers as Record<string, unknown>).orderRef : undefined;
+    if (typeof stored === 'string' && stored) return `#${stored}`;
+    return o.orderNumber != null ? `#${o.orderNumber}` : '#—';
 }

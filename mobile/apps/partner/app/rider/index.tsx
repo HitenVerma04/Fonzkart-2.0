@@ -3,7 +3,7 @@ import { useLayoutEffect, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { Redirect, useNavigation, useRouter } from 'expo-router';
 import { useExecutiveInbox, useExecutiveOrders, type AppOrder } from '@fonzkart/api';
-import { ORDER_STATUS, isFailed, normalizeStatus } from '@fonzkart/core';
+import { ORDER_STATUS, isFailed, normalizeStatus, orderRef } from '@fonzkart/core';
 import { EmptyState, ErrorState, Loading, OrderCard, Segmented, colors, font, spacing } from '@fonzkart/ui';
 import { slotOf } from '../../src/orderInfo';
 import { usePartnerSession } from '../../src/session';
@@ -76,7 +76,7 @@ export default function RiderPickups() {
       ListEmptyComponent={<EmptyState message={tab === 'todo' ? 'No pickups assigned to you right now.' : 'Nothing here.'} />}
       renderItem={({ item }) => (
         <OrderCard
-          orderNumber={item.orderNumber}
+          orderRef={orderRef(item)}
           device={item.device}
           price={item.price}
           status={item.status}

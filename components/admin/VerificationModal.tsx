@@ -10,6 +10,13 @@ import ImeiScanner from './ImeiScanner';
 import { cleanSerial, deviceIdKind, serialProblem } from '@/lib/validate';
 import { batteryCycleBand } from '@/lib/device-traits';
 
+/**
+ * The answers as the check at pickup prices them: without the original GST bill ticked under accessories, the device
+ * age counts as out of warranty, so its warranty value comes off the quote (as in the Partner app: withBillRule).
+ */
+const withBillRule = (a: Record<string, unknown>): Record<string, unknown> =>
+    (Array.isArray(a.accessories) && a.accessories.includes('bill')) || !('warranty' in a) ? a : { ...a, warranty: 'no' };
+
 export default function VerificationModal({ order, onClose, onSubmit }: { order: any, onClose: () => void, onSubmit: (data: any) => void }) {
     const [step, setStep] = useState<'photos' | 'conditions' | 'imei' | 'summary'>('photos');
     const [images, setImages] = useState<string[]>([]);
@@ -23,6 +30,13 @@ export default function VerificationModal({ order, onClose, onSubmit }: { order:
     const [deviceCategory, setDeviceCategory] = useState<string>('smartphone');
     const [isCalculating, setIsCalculating] = useState(false);
     const [finalPrice, setFinalPrice] = useState(order.price);
+    /**
+     * The system's price for the checked answers. Kept: no approval, the customer accepts it with the code from their
+     * email. Changed with "Revise Offer": approval first. As in the Partner app.
+     */
+    const [systemPrice, setSystemPrice] = useState<number | null>(null);
+    /** What the missing GST bill takes off: the warranty value of the age given (0 with the bill). */
+    const [warrantyOff, setWarrantyOff] = useState(0);
 
     const initialAnswersObj = typeof order.answers === 'string'
         ? JSON.parse(order.answers)
@@ -60,9 +74,13 @@ export default function VerificationModal({ order, onClose, onSubmit }: { order:
             const startPrice = basePrice || order.price;
             // "iPhone 13 (128GB)": the model and variant, so the device is priced from its own repair costs
             const named = /^(.*) \(([^()]*)\)$/.exec(order.device);
-            const calculated = await calculatePrice(startPrice, newAnswers, deviceCategory,
-                named ? { name: named[1], variant: named[2] } : undefined);
+            const device = named ? { name: named[1], variant: named[2] } : undefined;
+            const ruled = withBillRule(newAnswers);
+            const calculated = await calculatePrice(startPrice, ruled, deviceCategory, device);
             setFinalPrice(calculated);
+            setSystemPrice(calculated);
+            setWarrantyOff(ruled === newAnswers ? 0
+                : Math.max(0, await calculatePrice(startPrice, newAnswers, deviceCategory, device) - calculated));
             setStep('imei');
         } catch {
             alert("Price calculation failed. Using current price.");
@@ -91,8 +109,13 @@ export default function VerificationModal({ order, onClose, onSubmit }: { order:
             setIsCalculating(true);
             try {
                 const named = /^(.*) \(([^()]*)\)$/.exec(order.device);
-                setFinalPrice(await calculatePrice(basePrice || order.price, next, deviceCategory,
-                    named ? { name: named[1], variant: named[2] } : undefined));
+                const device = named ? { name: named[1], variant: named[2] } : undefined;
+                const ruled = withBillRule(next);
+                const calculated = await calculatePrice(basePrice || order.price, ruled, deviceCategory, device);
+                setFinalPrice(calculated);
+                setSystemPrice(calculated);
+                setWarrantyOff(ruled === next ? 0
+                    : Math.max(0, await calculatePrice(basePrice || order.price, next, deviceCategory, device) - calculated));
             } catch {
                 alert('Price calculation failed. Using the earlier price.');
             } finally {
@@ -139,7 +162,7 @@ export default function VerificationModal({ order, onClose, onSubmit }: { order:
                                 </div>
                                 <div className="space-y-1">
                                     <h4 className="font-bold text-sm">Step 1: Device Photography</h4>
-                                    <p className="text-xs text-muted-foreground">Capture front, back, and any physical damages clearly.</p>
+                                    <p className="text-xs text-muted-foreground">At least 2 photos: front, back, and any physical damages clearly.</p>
                                 </div>
                             </div>
                             <ImageUploader onUploadComplete={setImages} />
@@ -147,7 +170,7 @@ export default function VerificationModal({ order, onClose, onSubmit }: { order:
                             <div className="pt-4">
                                 <button
                                     onClick={() => setStep('conditions')}
-                                    disabled={images.length === 0}
+                                    disabled={images.length < 2}
                                     className="w-full h-14 bg-primary text-white font-black rounded-2xl shadow-xl shadow-primary/20 hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-3"
                                 >
                                     Proceed to Conditions <ArrowRight className="w-5 h-5" />
@@ -314,6 +337,11 @@ export default function VerificationModal({ order, onClose, onSubmit }: { order:
                                     <div>
                                         <p className="text-xs font-black uppercase tracking-widest opacity-80">Final Calculated Price</p>
                                         <div className="text-5xl font-black mt-2">₹{finalPrice.toLocaleString()}</div>
+                                        {warrantyOff > 0 ? (
+                                            <p className="mt-3 max-w-sm text-sm font-semibold">
+                                                No original GST bill: the warranty value of ₹{warrantyOff.toLocaleString()} comes off. Tell the customer the warranty counts only with the original GST bill, as the question they answered says.
+                                            </p>
+                                        ) : null}
                                     </div>
                                     <div className="bg-white/20 p-3 rounded-2xl backdrop-blur-md">
                                         <IndianRupee className="w-6 h-6" />
@@ -507,9 +535,11 @@ export default function VerificationModal({ order, onClose, onSubmit }: { order:
                                     <button 
                                         type="button"
                                         onClick={() => {
-                                            if (confirm(finalPrice !== order.price
-                                                ? `The price changed from ₹${order.price.toLocaleString()} to ₹${finalPrice.toLocaleString()}. Send it for approval? Do not pay or collect the device until it is approved.`
-                                                : `Confirm pickup at ₹${finalPrice.toLocaleString()}?`)) {
+                                            if (confirm(finalPrice === order.price
+                                                ? `Confirm pickup at ₹${finalPrice.toLocaleString()}?`
+                                                : finalPrice === systemPrice
+                                                    ? `The check changed the price from ₹${order.price.toLocaleString()} to ₹${finalPrice.toLocaleString()}. No approval needed: the customer gets this price and a code by email. Send it? Then enter the customer's code on the order to complete the pickup.`
+                                                    : `You changed the system's price${systemPrice !== null ? ` (₹${systemPrice.toLocaleString()})` : ''} to ₹${finalPrice.toLocaleString()}. Send it for approval? Do not pay or collect the device until it is approved.`)) {
                                                 const updatedAnswers = {
                                                     ...answers,
                                                     paymentMethod,
@@ -523,7 +553,7 @@ export default function VerificationModal({ order, onClose, onSubmit }: { order:
                                         }}
                                         className="flex-[2] h-14 bg-emerald-600 text-white font-black rounded-xl shadow-xl shadow-emerald-600/20 hover:bg-emerald-700 transition-all flex items-center justify-center gap-2 text-sm uppercase tracking-wider"
                                     >
-                                        <Check className="w-5 h-5" /> {finalPrice !== order.price ? 'Send for Approval' : 'Confirm Pickup'}
+                                        <Check className="w-5 h-5" /> {finalPrice === order.price ? 'Confirm Pickup' : finalPrice === systemPrice ? 'Send Price to Customer' : 'Send for Approval'}
                                     </button>
                                 </div>
                             </div>

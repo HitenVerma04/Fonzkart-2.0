@@ -4,6 +4,7 @@
 //   PartnerWalletPanel   a partner's own wallet: balance, add money (Razorpay), holds, history
 //   WalletsAdmin         admins: every partner's balance, and the customer payouts to finish by hand or retry
 //   AdminPartnerWallet   admins: one partner — instant pay switch, a correction with a reason, history
+import { orderRef } from '@/lib/order-status';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -143,7 +144,7 @@ export function PartnerWalletPanel({ wallet }: { wallet: Wallet }) {
                     <h2 className="font-bold">Held for pickups</h2>
                     <ul className="space-y-1 text-sm">
                         {wallet.holds.map(h => (
-                            <li key={h.orderId} className="flex justify-between gap-4"><span>#{h.orderNumber ?? '—'} · {h.device}</span><b>{inr(h.amount)}</b></li>
+                            <li key={h.orderId} className="flex justify-between gap-4"><span>{orderRef(h)} · {h.device}</span><b>{inr(h.amount)}</b></li>
                         ))}
                     </ul>
                 </section>
@@ -226,7 +227,7 @@ export function WalletsAdmin({ overview, payouts, tab }: { overview: WalletsOver
             ) : payouts.map(p => (
                 <article key={p.id} className={box}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="font-bold">Order #{p.orderNumber ?? '—'} · {inr(p.amount)}</p>
+                        <p className="font-bold">Order {orderRef(p)} · {inr(p.amount)}</p>
                         <span className={`text-sm font-bold ${p.status === 'failed' ? 'text-red-600' : p.status === 'paid' ? 'text-primary' : ''}`}>
                             {p.status === 'due' ? 'Transfer by hand' : p.status === 'sending' ? 'Sending (RazorpayX)' : p.status === 'failed' ? 'Failed' : 'Paid'}
                         </span>
@@ -244,7 +245,7 @@ export function WalletsAdmin({ overview, payouts, tab }: { overview: WalletsOver
                             <input className={`${input} max-w-xs`} placeholder="UTR of your transfer" value={utr[p.id] ?? ''}
                                 onChange={e => setUtr(u => ({ ...u, [p.id]: e.target.value }))} aria-label="UTR" />
                             <button type="button" className={primary} disabled={busy !== null || !(utr[p.id] ?? '').trim()}
-                                onClick={() => void act(p.id, () => markWalletPayoutPaid(p.id, utr[p.id]!.trim()), `Order #${p.orderNumber ?? ''} marked paid.`)}>
+                                onClick={() => void act(p.id, () => markWalletPayoutPaid(p.id, utr[p.id]!.trim()), `Order ${orderRef(p)} marked paid.`)}>
                                 Transferred by hand
                             </button>
                             {s.instantPayouts ? (

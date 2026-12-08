@@ -67,15 +67,14 @@ export function answerApplies(answer: unknown, key: string): boolean {
 }
 
 /**
- * The answer to a question as the server reads it: a device age left unanswered, or given without the original GST
- * bill ticked under accessories, is "no" (out of warranty).
+ * The answer to a question as the server reads it: a device age left unanswered is "no" (out of warranty). Without
+ * the original GST bill the warranty value comes off at the executive's check (withBillRule), not in the quote.
  */
 export function answerTo(answers: Record<string, unknown>, question: string): unknown {
   const answer = answers[question];
   if (question === 'warranty') {
     const blank = answer === undefined || answer === null || (typeof answer === 'string' && !answer.trim());
-    const owned = answers.accessories;
-    if (blank || !(Array.isArray(owned) && owned.includes('bill'))) return 'no';
+    if (blank) return 'no';
   }
   return answer;
 }
@@ -135,6 +134,24 @@ export function priceFromSheet(sheet: PriceSheet, answers: Record<string, unknow
   if (floorApplied) offer = floor;
   const price = Math.max(0, Math.min(max, Math.floor(offer / 10) * 10));
   return { price, valueOff: Math.round(max - max * kept), repairsOff: repairs + labour, floorApplied };
+}
+
+const isBlank = (answer: unknown) =>
+  answer === undefined || answer === null || (typeof answer === 'string' && !answer.trim()) || (Array.isArray(answer) && answer.length === 0);
+
+/**
+ * The live price while the customer is on step `index`: the price never drops just because a step opened.
+ * - Steps already left count as booked (an accessory not ticked there is missing).
+ * - On the open step only what the customer has chosen counts. A device age not chosen yet is not "No warranty", and
+ *   an accessory not ticked yet is not missing until the step is left (the offer screen then shows it as "Missing").
+ * - Steps not reached take nothing.
+ */
+export function livePriceFromSheet(sheet: PriceSheet, steps: QuestionStep[], index: number, answers: Record<string, unknown>): SheetPrice {
+  const left = new Set(steps.slice(0, Math.max(0, index)).flatMap(stepQuestionIds));
+  const open = new Set(steps[index] ? stepQuestionIds(steps[index]!) : []);
+  const lines = sheet.lines.filter(line =>
+    left.has(line.question) || (open.has(line.question) && !isBlank(answers[line.question]) && !line.answer.startsWith('!')));
+  return priceFromSheet({ ...sheet, lines }, answers);
 }
 
 /** The answer keys a step sets: its own id, its yes/no questions' ids and its sections' ids. */

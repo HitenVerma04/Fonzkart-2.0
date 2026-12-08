@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<style>
+  /* Instagram / Facebook Stories and Reels, 9:16, light theme. Text stays between y 270 and 1650 (the app's own bars cover the rest). */
+  body { width: 1080px; height: 1920px; }
+  .ad { width: 1080px; height: 1920px; color: var(--ink);
+    background:
+      radial-gradient(60% 26% at 78% 66%, rgba(34, 197, 94, 0.24) 0%, rgba(34, 197, 94, 0) 100%),
+      radial-gradient(50% 22% at 0% 16%, rgba(22, 163, 74, 0.07) 0%, rgba(22, 163, 74, 0) 100%),
+      linear-gradient(180deg, #ffffff 0%, #f8fcf9 46%, #e6f8ec 100%);
+  }
+  .dots { -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 30%, transparent 62%, rgba(0,0,0,0.7) 100%); }
+  .logo { left: 50%; top: 290px; height: 66px; transform: translateX(-50%); }
+  .words { left: 80px; top: 396px; font-size: 128px; line-height: 0.93; font-weight: 900; letter-spacing: -0.055em; }
+  .words div { display: flex; align-items: center; gap: 28px; }
+  .words .o { color: var(--green); }
+  .words .disc { position: relative; font-size: 86px; width: 0.95em; height: 0.95em; }
+  .all { left: 72px; top: 902px; padding: 6px 30px 14px; border-radius: 26px; font-size: 112px; font-weight: 900; letter-spacing: -0.055em; line-height: 1; color: #fff;
+    background: linear-gradient(100deg, #15803d 0%, #16a34a 45%, #22c55e 100%); transform: rotate(-2.5deg); transform-origin: left center;
+    box-shadow: 0 0.06em 0 rgba(255, 255, 255, 0.25) inset, 0 24px 50px -22px rgba(22, 163, 74, 0.75); }
+
+  .launch { left: 0; top: 1050px; width: 1080px; height: 420px; }
+  .streak { position: absolute; height: 6px; border-radius: 6px; background: linear-gradient(90deg, rgba(22, 163, 74, 0), rgba(22, 163, 74, 0.55)); transform: rotate(-12deg); transform-origin: right center; }
+  .cart { position: absolute; left: 500px; top: 14px; width: 450px; transform: rotate(-12deg); filter: drop-shadow(0 26px 30px rgba(10, 41, 20, 0.22)); }
+  .fly { font-size: 84px; width: 1em; height: 1em; }
+  .fly.blur { filter: blur(1.5px); opacity: 0.8; }
+  .glow { position: absolute; left: 440px; top: 270px; width: 620px; height: 110px; border-radius: 50%; background: radial-gradient(closest-side, rgba(22, 163, 74, 0.22), rgba(22, 163, 74, 0)); filter: blur(6px); }
+
+  .chips { left: 0; right: 0; top: 1478px; display: flex; justify-content: center; gap: 14px; }
+  .chips .chip { font-size: 25px; padding: 12px 20px; background: #fff; color: var(--ink);
+    box-shadow: 0 0 0 1.5px rgba(22, 163, 74, 0.18) inset, 0 8px 20px -10px rgba(10, 41, 20, 0.25); }
+  .chips .icon { width: 26px; height: 26px; color: var(--green); }
+  .cta { left: 50%; top: 1556px; transform: translateX(-50%); font-size: 46px; padding: 18px 18px 18px 46px; }
+  .url { left: 0; right: 0; top: 1672px; text-align: center; font-size: 26px; font-weight: 600; color: var(--slate); }
+  .url b { color: var(--ink); }
+</style></head>
+<body><div class="ad">
+  <div class="dots"></div>
+  <img class="abs logo" src="fonzkart_wordmark.png" alt="Fonzkart">
+
+  <div class="abs words">
+    <div>PHONES.<span class="disc"><i data-i="phone" class="icon"></i></span></div>
+    <div class="o">LAPTOPS.</div>
+    <div>WATCHES.<span class="disc"><i data-i="watch" class="icon"></i></span></div>
+    <div class="o">CONSOLES.</div>
+  </div>
+  <div class="abs all">WE BUY IT ALL.</div>
+
+  <div class="abs launch">
+    <div class="glow"></div>
+    <div class="streak" style="left: 60px; top: 150px; width: 420px"></div>
+    <div class="streak" style="left: 150px; top: 230px; width: 330px; opacity: 0.7"></div>
+    <div class="streak" style="left: 0px; top: 300px; width: 470px; opacity: 0.5"></div>
+    <div class="streak" style="left: 220px; top: 80px; width: 240px; opacity: 0.6; height: 4px"></div>
+    <img class="cart" src="fonzkart_cart.svg" alt="">
+    <span class="disc fly" style="left: 360px; top: 40px; transform: rotate(-14deg)"><i data-i="gamepad"></i></span>
+    <span class="disc fly blur" style="left: 230px; top: 190px; font-size: 64px; transform: rotate(10deg)"><i data-i="headphones"></i></span>
+    <span class="disc fly" style="left: 120px; top: 20px; font-size: 70px; transform: rotate(-8deg)"><i data-i="tv"></i></span>
+    <span class="disc fly blur" style="left: 80px; top: 300px; font-size: 56px"><i data-i="camera"></i></span>
+    <span class="disc fly" style="left: 300px; top: 300px; font-size: 72px; transform: rotate(12deg)"><i data-i="tablet"></i></span>
+  </div>
+
+  <div class="abs chips">
+    <span class="chip"><i class="icon" data-i="zap"></i>Instant price</span>
+    <span class="chip"><i class="icon" data-i="truck"></i>Free pickup</span>
+    <span class="chip"><i class="icon" data-i="bank"></i>Paid instantly</span>
+  </div>
+  <div class="abs cta">Get your price<span class="go"><i class="icon" data-i="arrow" data-sw="2.6" style="width:0.95em;height:0.95em"></i></span></div>
+  <div class="abs url"><b>fonzkart.in</b> · Now buying in Bengaluru</div>
+</div>
+<script src="icons.js"></script>
+</body></html>

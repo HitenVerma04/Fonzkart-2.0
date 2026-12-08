@@ -19,7 +19,7 @@ export function BuyRepairOrders({ orders, bookings }: { orders: RefurbishedOrder
                                 ) : null}
                                 <div className="min-w-0 flex-1">
                                     <div className="flex items-center justify-between gap-3">
-                                        <p className="font-bold">Order #{order.orderNumber}</p>
+                                        <p className="font-bold">Refurbished device</p>
                                         <span className={badge}>{SHOP_ORDER_STATUSES.find(s => s.id === order.status)?.label ?? order.status}</span>
                                     </div>
                                     <p className="mt-1 text-sm">{order.deviceName} · {order.storage} · {gradeLabel(order.grade)}</p>
@@ -38,7 +38,7 @@ export function BuyRepairOrders({ orders, bookings }: { orders: RefurbishedOrder
                         {bookings.map(b => (
                             <article key={b.id} className="rounded-2xl border bg-card p-4">
                                 <div className="flex items-center justify-between gap-3">
-                                    <p className="font-bold">Booking #{b.bookingNumber}</p>
+                                    <p className="font-bold">Repair booking</p>
                                     <span className={badge}>{REPAIR_STATUSES.find(s => s.id === b.status)?.label ?? b.status}</span>
                                 </div>
                                 <p className="mt-1 text-sm">{issueLabel(b.issue)} · {b.brand} {b.model}</p>

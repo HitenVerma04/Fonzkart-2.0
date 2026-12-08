@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<style>
+  @page { size: 1600px 1880px; margin: 0; }
+  html, body { width: 1600px; height: 1880px; overflow: hidden; }
+  body { position: relative; background: #eef5f0; color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  header { position: absolute; left: 56px; right: 56px; top: 44px; display: flex; align-items: center; gap: 22px; }
+  header img { height: 44px; }
+  header h1 { font-size: 30px; font-weight: 800; letter-spacing: -0.03em; }
+  header p { margin-left: auto; font-size: 17px; color: var(--muted); font-weight: 500; }
+  figure { position: absolute; }
+  figure img { display: block; border-radius: 12px; box-shadow: 0 18px 40px -22px rgba(15, 23, 42, 0.55); }
+  figcaption { margin-top: 12px; font-size: 16px; font-weight: 700; white-space: nowrap; }
+  figcaption span { display: block; font-size: 14px; font-weight: 500; color: var(--muted); margin-top: 2px; }
+  .notes { position: absolute; left: 56px; top: 1440px; width: 590px; padding: 26px 30px; border-radius: 20px; background: #fff;
+    box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.06) inset; font-size: 15.5px; line-height: 1.5; color: var(--slate); }
+  .notes h2 { font-size: 18px; color: var(--ink); margin-bottom: 8px; letter-spacing: -0.02em; }
+  .notes li { margin-left: 18px; margin-bottom: 4px; }
+  .notes b { color: var(--ink); }
+</style></head>
+<body>
+  <header><img src="fonzkart_wordmark.png" alt=""><h1>Ad banners · 6 concepts, light theme</h1><p>Bengaluru launch set · December 2026</p></header>
+
+  <figure style="left:56px; top:120px"><img src="../out/ad1-square.png" width="470"><figcaption>1 · "Pay you." · 1080 × 1080<span>Instagram & Facebook feed, Google square</span></figcaption></figure>
+  <figure style="left:566px; top:120px"><img src="../out/ad2-portrait.png" width="432"><figcaption>2 · "From your sofa." · 1080 × 1350<span>Instagram & Facebook feed (4:5, the largest feed slot)</span></figcaption></figure>
+  <figure style="left:1038px; top:120px"><img src="../out/ad3-story.png" width="350"><figcaption>3 · "We buy it all." · 1080 × 1920<span>Stories, Reels, YouTube Shorts (9:16)</span></figcaption></figure>
+
+  <figure style="left:56px; top:850px"><img src="../out/ad4-landscape.png" width="600"><figcaption>4 · "Same phone. Better ending." · 1200 × 628<span>Google Display & Demand Gen landscape, Facebook link ads</span></figcaption></figure>
+  <figure style="left:56px; top:1250px"><img src="../out/ad5-728x90.png" width="590"><figcaption>5 · 728 × 90 leaderboard</figcaption></figure>
+
+  <figure style="left:700px; top:850px"><img src="../out/ad5-300x250.png" width="300"><figcaption>5 · "What's it worth?" · 300 × 250</figcaption></figure>
+  <figure style="left:1036px; top:850px"><img src="../out/ad5-336x280.png" width="336"><figcaption>336 × 280</figcaption></figure>
+  <figure style="left:1400px; top:850px"><img src="../out/ad5-160x600.png" width="160"><figcaption>160 × 600</figcaption></figure>
+  <figure style="left:700px; top:1180px"><img src="../out/ad5-300x600.png" width="300"><figcaption>300 × 600</figcaption></figure>
+  <figure style="left:1036px; top:1190px"><img src="../out/ad5-320x100.png" width="320"><figcaption>320 × 100 (mobile)</figcaption></figure>
+  <figure style="left:1036px; top:1350px"><img src="../out/ad5-320x50.png" width="320"><figcaption>320 × 50 (mobile)</figcaption></figure>
+  <figure style="left:1036px; top:1450px"><img src="../out/ad6-poster-a4.png" width="240" style="box-shadow: 0 0 0 1px rgba(10, 41, 20, 0.08), 0 18px 40px -22px rgba(15, 23, 42, 0.55)"><figcaption>6 · A4 poster with QR code<span>Print: 300 dpi PNG and PDF</span></figcaption></figure>
+
+  <div class="notes">
+    <h2>Before these run</h2>
+    <ul>
+      <li><b>₹18,400</b> is an example amount; each ad says so in its small print.</li>
+      <li>Claims used are the ones on fonzkart.in: instant price, free doorstep pickup, paid on the spot by UPI or bank, certified data wipe, now buying in Bengaluru.</li>
+      <li>No other brand's names or logos appear, so the ads stay clear of trademark reviews.</li>
+      <li>The Story keeps its text inside the 9:16 safe area (the top and bottom 270 px are left clear for the app's bars).</li>
+      <li>The Google Display set is under 150 KB per file, as Google requires.</li>
+      <li>The poster's QR code opens <b>fonzkart.in</b> (tagged utm_source=poster, so visits from print can be counted); it was checked by scanning the rendered file.</li>
+    </ul>
+  </div>
+</body></html>

@@ -69,8 +69,8 @@ export function usePhonePush({ ownerId, channelName, loudChannelName, register, 
   unregister: (token: string) => Promise<unknown>;
   /** A notification arrived while the app was open: refresh the inbox. */
   onArrive: () => void;
-  /** A notification was tapped: open what it is about (data.orderId, …). */
-  onOpen: (data: PushData) => void;
+  /** A notification (or one of its buttons, `action`: the button's id) was tapped: open what it is about (data.orderId, …). */
+  onOpen: (data: PushData, action?: string) => void;
 }) {
   const registered = useRef<string | null>(null);
   const handlers = useRef({ register, unregister, onArrive, onOpen });
@@ -101,11 +101,11 @@ export function usePhonePush({ ownerId, channelName, loudChannelName, register, 
     const received = Notifications.addNotificationReceivedListener(() => handlers.current.onArrive());
     const tapped = Notifications.addNotificationResponseReceivedListener(response => {
       handlers.current.onArrive();
-      handlers.current.onOpen(response.notification.request.content.data);
+      handlers.current.onOpen(response.notification.request.content.data, response.actionIdentifier);
     });
     // A tap that started the app.
     const launch = Notifications.getLastNotificationResponse();
-    if (launch) handlers.current.onOpen(launch.notification.request.content.data);
+    if (launch) handlers.current.onOpen(launch.notification.request.content.data, launch.actionIdentifier);
     return () => {
       received.remove();
       tapped.remove();

@@ -12,7 +12,7 @@ export function ShopOrders({ orders }: { orders: ShopOrder[] }) {
                 {orders.map(order => (
                     <article key={order.id} className="rounded-2xl border bg-card p-4">
                         <div className="flex items-center justify-between gap-3">
-                            <p className="font-bold">Order #{order.orderNumber}</p>
+                            <p className="font-bold">Screen guard order</p>
                             <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">{SHOP_ORDER_STATUSES.find(s => s.id === order.status)?.label ?? order.status}</span>
                         </div>
                         <ul className="mt-2 space-y-1 text-sm text-muted-foreground">

@@ -10,6 +10,9 @@ export {
   ONE_OF,
   BATTERY_HEALTH,
   SHOWN_WITH,
+  QUESTION_HINTS,
+  withBillRule,
+  withBatteryHealth,
   batteryCycleBand,
   isShown,
   withAnswer,
@@ -61,6 +64,10 @@ export {
   payoutMethodLabel,
   payoutOf,
   priceReviewOf,
+  pendingPriceConfirmOf,
+  type PriceConfirm,
+  pendingPaymentConfirmOf,
+  type PaymentConfirm,
   quotedPriceOf,
   statusLabel,
   statusTone,
@@ -77,6 +84,7 @@ export {
   PART_LABELS,
   answerApplies,
   describeBreakdown,
+  livePriceFromSheet,
   priceFromSheet,
   stepQuestionIds,
   type BreakdownStep,
@@ -105,3 +113,4 @@ export {
   upiProblem,
 } from './validate';
 export { groupSeries, type Series } from './series';
+export { orderRef } from './orderRef';

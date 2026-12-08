@@ -100,14 +100,17 @@ export function shownFor(showFor: string | undefined, traits: { apple: boolean; 
 
 /**
  * The steps shown for a device. Unknown categories get the smartphone steps. Steps, sections and options marked
- * `showFor` appear only on those devices (the iCloud lock on iPhones, the hinge on fold and flip phones). For iPhones
- * the "Battery" issue is split into battery health below / above 85%, as on the website, under its own heading
- * ("Battery health", apart from the charging port) since one of the two must be chosen.
+ * `showFor` appear only on those devices (the iCloud lock on iPhones, the hinge on fold and flip phones). For every
+ * phone (iPhone, Android, fold or flip) the "Battery" issue is split into battery health below / above 85%, as on the
+ * website, under its own heading ("Battery health", apart from the charging port) since one of the two must be chosen.
+ * Tablets, watches and the rest keep "Battery".
  */
 export function stepsForDevice(questionnaire: Questionnaire, category: string | undefined, deviceName: string): QuestionStep[] {
   const traits = deviceTraits(deviceName);
   const keep = <T extends { showFor?: string }>(list: T[] | undefined) => list?.filter(item => shownFor(item.showFor, traits));
-  const all = questionnaire[questionnaireCategory(category)] ?? questionnaire.smartphone ?? [];
+  const own = questionnaire[questionnaireCategory(category)];
+  const phone = !own || questionnaireCategory(category) === 'smartphone';
+  const all = own ?? questionnaire.smartphone ?? [];
   const steps = all
     .filter(step => shownFor(step.showFor, traits))
     .map(step => ({
@@ -117,7 +120,7 @@ export function stepsForDevice(questionnaire: Questionnaire, category: string | 
         ? { sections: keep(step.sections)!.map(section => (section.options ? { ...section, options: keep(section.options) } : section)) }
         : {}),
     }));
-  if (!traits.apple) return steps;
+  if (!phone) return steps;
   return steps.map(step => {
     if (step.id !== 'functional_issues' || !step.options) return step;
     const options = step.options.flatMap(option =>
@@ -132,25 +135,52 @@ export function stepsForDevice(questionnaire: Questionnaire, category: string | 
   });
 }
 
-/** The heading of an iPhone's battery health choice. */
+/** The heading of a phone's battery health choice. */
 export const BATTERY_HEALTH = 'Battery health';
 
 /**
- * Options of which exactly one must be ticked whenever a list shows them: an iPhone's battery health is either below or
+ * Options of which exactly one must be ticked whenever a list shows them: a phone's battery health is either below or
  * above 85%. Ticking one unticks the other, and the list cannot be left until one is ticked.
  */
 export const ONE_OF: string[][] = [['battery_health_low', 'battery_health_high']];
 
 /**
- * Questions asked only when a list has a certain option ticked: the device age (its warranty) only with the original
- * GST bill. Without it the question is hidden and counts as `otherwise` ("no": out of warranty), as the server prices
- * it. When shown it must be answered (it has its own "No warranty" choice), under the one-line `hint`.
+ * Answers given before every phone asked for its battery health (only iPhones did): where these steps ask for the
+ * battery health instead of "Battery", a ticked "Battery" problem becomes battery health below 85%, so it is shown,
+ * can be changed, and is not priced as a hidden answer. Anything else comes back as it is (the same object).
  */
-export const SHOWN_WITH: Record<string, { list: string; option: string; otherwise: string; hint: string }> = {
-  warranty: { list: 'accessories', option: 'bill', otherwise: 'no', hint: 'Warranty counts only with the original GST bill.' },
+export function withBatteryHealth(steps: QuestionStep[], answers: Answers): Answers {
+  const ids = new Set((steps.find(s => s.id === 'functional_issues')?.options ?? []).map(o => o.id));
+  const list = answers.functional_issues;
+  if (!ids.has('battery_health_low') || ids.has('battery') || !Array.isArray(list) || !list.includes('battery')) return answers;
+  const rest = list.filter(id => id !== 'battery' && id !== 'battery_health_high');
+  return { ...answers, functional_issues: rest.includes('battery_health_low') ? rest : [...rest, 'battery_health_low'] };
+}
+
+/**
+ * Questions asked only when a list has a certain option ticked (hidden, they count as `otherwise`). None at the
+ * moment: the device age (its warranty) is asked of everyone, whether or not the original GST bill is ticked, under
+ * its hint (QUESTION_HINTS). The executive's check at pickup takes the warranty value off when there is no bill
+ * (withBillRule).
+ */
+export const SHOWN_WITH: Record<string, { list: string; option: string; otherwise: string; hint: string }> = {};
+
+/** A one-line note shown under a question. */
+export const QUESTION_HINTS: Record<string, string> = {
+  warranty: 'Warranty counts only with the original GST bill.',
 };
 
-/** Whether a question is asked with these answers (the device age only once the GST bill is ticked). */
+/**
+ * The answers as the executive's check at pickup prices them: without the original GST bill ticked under accessories,
+ * the device age counts as out of warranty, so its warranty value comes off the quoted price.
+ */
+export function withBillRule(answers: Answers): Answers {
+  const owned = answers.accessories;
+  if (Array.isArray(owned) && owned.includes('bill')) return answers;
+  return 'warranty' in answers ? { ...answers, warranty: 'no' } : answers;
+}
+
+/** Whether a question is asked with these answers (SHOWN_WITH; every question at the moment). */
 export function isShown(key: string, answers: Answers): boolean {
   const need = SHOWN_WITH[key];
   if (!need) return true;
@@ -214,10 +244,7 @@ export function isStepComplete(step: QuestionStep, answers: Answers): boolean {
   return listAnswered(step.options, answers[step.id]);
 }
 
-/**
- * The answers with hidden questions filled in as they count: without the GST bill the device age is "no" (out of
- * warranty), also when an older draft still holds an age.
- */
+/** The answers with hidden questions (SHOWN_WITH) filled in as they count. */
 export function withSkippedAnswers(steps: QuestionStep[], answers: Answers): Answers {
   const keys = steps.flatMap(step => [step.id, ...(step.sections ?? []).map(section => section.id)]);
   const filled = { ...answers };

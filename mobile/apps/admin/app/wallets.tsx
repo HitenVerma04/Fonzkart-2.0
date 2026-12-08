@@ -8,7 +8,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import {
   useWalletPayouts, useWalletsOverview, walletApi, walletError, type WalletPartnerRow, type WalletPayoutForAdmin,
 } from '@fonzkart/api';
-import { displayPhone, formatInr } from '@fonzkart/core';
+import { displayPhone, formatInr, orderRef } from '@fonzkart/core';
 import { Button, EmptyState, ErrorState, Loading, Notice, Segmented, TextPrompt, colors, font, formatDateTime, radius, spacing } from '@fonzkart/ui';
 
 type Tab = 'partners' | 'open' | 'paid';
@@ -95,7 +95,7 @@ export default function Wallets() {
         renderItem={({ item: p }) => (
           <View style={styles.card}>
             <View style={styles.rowBetween}>
-              <Text style={styles.name}>#{p.orderNumber ?? '—'} · {formatInr(p.amount)}</Text>
+              <Text style={styles.name}>{orderRef(p)} · {formatInr(p.amount)}</Text>
               <Text style={[styles.status, p.status === 'failed' ? styles.bad : p.status === 'paid' ? styles.ok : null]}>
                 {PAYOUT_STATUS[p.status] ?? p.status}
               </Text>
@@ -127,7 +127,7 @@ export default function Wallets() {
       <TextPrompt
         visible={paying !== null}
         title="Transferred by hand"
-        message={paying ? `${formatInr(paying.amount)} for order #${paying.orderNumber ?? ''}. Enter the UTR of the transfer from Fonzkart's account; the customer is told it was sent.` : undefined}
+        message={paying ? `${formatInr(paying.amount)} for order ${orderRef(paying)}. Enter the UTR of the transfer from Fonzkart's account; the customer is told it was sent.` : undefined}
         label="UTR / reference"
         confirmLabel="Mark paid"
         required
@@ -135,7 +135,7 @@ export default function Wallets() {
         onSubmit={reference => {
           const p = paying!;
           setPaying(null);
-          void act(p.id, () => walletApi.markPayoutPaid(p.id, reference), `Order #${p.orderNumber ?? ''} marked paid.`);
+          void act(p.id, () => walletApi.markPayoutPaid(p.id, reference), `Order ${orderRef(p)} marked paid.`);
         }}
       />
     </>

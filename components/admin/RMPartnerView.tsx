@@ -1,5 +1,6 @@
 'use client';
 
+import { orderRef } from '@/lib/order-status';
 import { useState } from 'react';
 import { Building2, Package, Clock, Users, ChevronRight, ChevronDown, CheckCircle2, User, Phone, MapPin, AlertCircle } from 'lucide-react';
 
@@ -96,7 +97,7 @@ export default function RMPartnerView({ partners }: { partners: any[] }) {
                                                     <div key={order.id} className={`p-3 rounded-lg border flex flex-col gap-2 ${isDelayed ? 'bg-red-50/50 border-red-200 dark:bg-red-950/20 dark:border-red-900/50' : 'bg-background'}`}>
                                                         <div className="flex justify-between items-start">
                                                             <div>
-                                                                <p className="font-semibold text-sm">#{order.orderNumber} - {order.device}</p>
+                                                                <p className="font-semibold text-sm">{orderRef(order)} - {order.device}</p>
                                                                 <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
                                                                     <MapPin className="w-3 h-3" /> {order.pincode || 'No Pincode'}
                                                                 </p>

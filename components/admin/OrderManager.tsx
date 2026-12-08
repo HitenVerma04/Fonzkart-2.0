@@ -1,6 +1,7 @@
 
 'use client';
 
+import { orderRef } from '@/lib/order-status';
 import { useState, useEffect } from 'react';
 import { acceptOrder, assignPartner, assignRider } from '@/actions/admin';
 import { Rider, Order } from '@/lib/store'; // Need to export Order from store/lib
@@ -8,7 +9,8 @@ import { Calendar, MapPin, Smartphone, User, CheckCircle2, Eye, X, Download, Pho
 import OrderDetails from '@/components/OrderDetails';
 import { useRouter } from 'next/navigation';
 import {
-    ORDER_STATUS, TONE_BADGE, isAssignable, parseAnswers, payoutOf, displayPhone, telHref, priceReviewOf, quotedPriceOf, statusLabel, statusTone,
+    ORDER_STATUS, TONE_BADGE, isAssignable, parseAnswers, payoutOf, displayPhone, telHref, pendingPaymentConfirmOf, pendingPriceConfirmOf, priceReviewOf,
+    quotedPriceOf, statusLabel, statusTone,
 } from '@/lib/order-status';
 
 import OrderStepper from '@/components/orders/OrderStepper';
@@ -137,7 +139,7 @@ export default function OrderManager({
     const handleAssignPartner = async (order: Order, partnerId: string) => {
         if (!partnerId || partnerId === order.partnerId) return;
         const partner = partnerById.get(partnerId);
-        if (order.riderId && !confirm(`Move order FZK-${order.orderNumber} to ${partner?.name || 'this partner'}? The current executive will be released.`)) return;
+        if (order.riderId && !confirm(`Move order ${orderRef(order)} to ${partner?.name || 'this partner'}? The current executive will be released.`)) return;
         setAssigningId(order.id);
         try {
             await assignPartner(order.id, partnerId);
@@ -378,7 +380,7 @@ export default function OrderManager({
             const isExpress = answers.isExpress ? "Express" : "Standard";
             const riderAssign = riders.find(r => r.id === o.riderId)?.name || "Unassigned";
             return [
-                `FZK-${o.orderNumber || ''}`,
+                orderRef(o),
                 new Date(o.date).toLocaleDateString(),
                 `"${o.device.replace(/"/g, '""')}"`,
                 o.price,
@@ -593,7 +595,7 @@ export default function OrderManager({
                                         </span>
                                     </div>
                                     <h3 className="text-xl font-bold flex flex-col items-start gap-1">
-                                        <span className="text-xs text-primary bg-primary/10 px-2 py-0.5 rounded uppercase tracking-widest block"># FZK-{order.orderNumber}</span>
+                                        <span className="text-xs text-primary bg-primary/10 px-2 py-0.5 rounded uppercase tracking-widest block">{orderRef(order)}</span>
                                         <span className="flex items-center gap-2">
                                             <Smartphone className="w-5 h-5 text-gray-500" />
                                             {order.device}
@@ -662,7 +664,7 @@ export default function OrderManager({
                                                     {order.user.email && (
                                                         <div className="flex items-center gap-2 text-sm text-muted-foreground">
                                                             <Mail className="w-4 h-4 text-primary" />
-                                                            <a href={`mailto:${order.user.email}?subject=${encodeURIComponent(`Your Fonzkart order FZK-${order.orderNumber}`)}`} className="hover:underline">{order.user.email}</a>
+                                                            <a href={`mailto:${order.user.email}?subject=${encodeURIComponent('Your Fonzkart order')}`} className="hover:underline">{order.user.email}</a>
                                                         </div>
                                                     )}
                                                 </>
@@ -738,6 +740,20 @@ export default function OrderManager({
                                                             ))}
                                                     </select>
                                                 </div>
+                                            )}
+
+                                            {/* The pickup waits for a code: the customer's (a changed price) or the partner's (the wallet pays). */}
+                                            {order.status === ORDER_STATUS.ASSIGNED && pendingPriceConfirmOf(order) && (
+                                                <p className="text-xs rounded-lg border border-green-200 bg-green-50 dark:border-green-900/40 dark:bg-green-950/20 p-2 text-green-900 dark:text-green-200">
+                                                    Waiting for the customer's code: ₹{pendingPriceConfirmOf(order)!.price.toLocaleString()} was emailed to the customer. The executive enters the code to pick the device up.
+                                                </p>
+                                            )}
+                                            {order.status === ORDER_STATUS.ASSIGNED && !pendingPriceConfirmOf(order) && pendingPaymentConfirmOf(order) && (
+                                                <p className="text-xs rounded-lg border border-green-200 bg-green-50 dark:border-green-900/40 dark:bg-green-950/20 p-2 text-green-900 dark:text-green-200">
+                                                    {userRole === 'PARTNER'
+                                                        ? `The executive is paying the customer ₹${pendingPaymentConfirmOf(order)!.price.toLocaleString()} from your wallet. The code is in your email${pendingPaymentConfirmOf(order)!.sentTo ? ` (${pendingPaymentConfirmOf(order)!.sentTo})` : ''}: share it with your executive to approve the payment.`
+                                                        : `Waiting for the partner's code: ₹${pendingPaymentConfirmOf(order)!.price.toLocaleString()} from the partner's wallet. The partner got the code by email and shares it with the executive.`}
+                                                </p>
                                             )}
 
                                             {/* An open order (offered to every partner in its pincode): accept it first. */}
@@ -999,6 +1015,11 @@ export default function OrderManager({
                                                     <span className="font-medium text-muted-foreground">Quoted: <span className="line-through">₹{(priceReviewOf(order)?.quotedPrice ?? order.price).toLocaleString()}</span></span>
                                                     <span className="font-bold text-amber-900 dark:text-amber-200 text-sm">Offered: ₹{(priceReviewOf(order)?.requestedPrice ?? order.offeredPrice)?.toLocaleString() ?? "N/A"}</span>
                                                 </div>
+                                                {typeof priceReviewOf(order)?.systemPrice === 'number' && priceReviewOf(order)!.systemPrice !== priceReviewOf(order)!.requestedPrice ? (
+                                                    <p className="text-xs text-amber-900/80 dark:text-amber-200/80">
+                                                        The system's price for the checked answers is ₹{priceReviewOf(order)!.systemPrice!.toLocaleString()}; the executive typed another price.
+                                                    </p>
+                                                ) : null}
 
                                                 {permissions.approvePrice ? (
                                                     <div className="flex gap-2 pt-1">
@@ -1035,7 +1056,7 @@ export default function OrderManager({
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
                     <div className="bg-background rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl">
                         <div className="p-4 border-b flex justify-between items-center sticky top-0 bg-background/95 backdrop-blur z-20">
-                            <h3 className="font-bold text-lg">Evaluation Details (FZK-{viewingOrder.orderNumber})</h3>
+                            <h3 className="font-bold text-lg">Evaluation Details ({orderRef(viewingOrder)})</h3>
                             <button onClick={() => setViewingOrder(null)} className="p-2 hover:bg-muted rounded-full">
                                 <X className="w-5 h-5" />
                             </button>

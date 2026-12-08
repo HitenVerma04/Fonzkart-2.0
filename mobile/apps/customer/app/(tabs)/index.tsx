@@ -30,6 +30,7 @@ import { PromiseCard } from '../../src/home/sections';
 import { SellThisDevice } from '../../src/home/SellThisDevice';
 import { GRID_GAP, PAGE_PADDING, useTileWidth } from '../../src/grid';
 import { launchCovering, launchTarget } from '../../src/launchTargets';
+import { COMING_SOON } from '../../src/navigation/ComingSoon';
 
 const TOP_BRANDS = 8;
 const SUGGESTIONS = ['iPhone 13', 'Galaxy S23', 'OnePlus 11', 'iPad Air', 'MacBook Air', 'Apple Watch'];
@@ -44,9 +45,10 @@ export default function Home() {
   const carouselWidth = useTileWidth(1);
   const brandWidth = useTileWidth(5);
   const brands = useBrands('smartphone');
-  // Repair reads "coming soon" until the admin's Show Repair switch is on and a repair is listed (as the Repair tab checks).
+  // Repair reads "coming soon" while the app holds it back (COMING_SOON), or until the admin's Show Repair switch is on
+  // and a repair is listed (as the Repair tab checks).
   const repairPrices = useRepairPrices();
-  const repairsOpen = !!repairPrices.data?.enabled && (repairPrices.data?.items ?? []).some(i => i.isActive);
+  const repairsOpen = !COMING_SOON.repair && !!repairPrices.data?.enabled && (repairPrices.data?.items ?? []).some(i => i.isActive);
   const { session } = useSession();
   const signedIn = session.status === 'signedIn';
   const inbox = useNotifications(signedIn);

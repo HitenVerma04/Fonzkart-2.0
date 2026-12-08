@@ -231,4 +231,4 @@ export {
   type CategoryRequestStatus,
   type MyCategories,
 } from './partnerCategories';
-export { leadsApi, type Lead, type PickupDetailsInput } from './orders';
+export { leadsApi, type Lead, type PickupAlarmItem, type PickupDetailsInput } from './orders';

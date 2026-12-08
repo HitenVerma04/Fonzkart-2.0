@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<style>
+  /* Light theme: the website's background and text colours, Fonzkart green for the price line. */
+  body { width: 1080px; height: 1080px; }
+  .ad { width: 1080px; height: 1080px; color: var(--ink);
+    background:
+      radial-gradient(46% 46% at 80% 70%, rgba(34, 197, 94, 0.20) 0%, rgba(34, 197, 94, 0) 100%),
+      radial-gradient(40% 30% at 0% 0%, rgba(22, 163, 74, 0.06) 0%, rgba(22, 163, 74, 0) 100%),
+      linear-gradient(180deg, #ffffff 0%, #f8fcf9 45%, #eaf9ef 100%);
+  }
+  .dots { -webkit-mask-image: radial-gradient(60% 55% at 100% 0%, #000 0%, transparent 100%); }
+  .halo { left: 548px; top: 400px; width: 640px; height: 640px; border-radius: 50%;
+    background: radial-gradient(circle, #ffffff 0%, #ecfdf3 52%, #dcfce7 100%);
+    box-shadow: 0 0 0 1.5px rgba(22, 163, 74, 0.14), 0 0 0 70px rgba(220, 252, 231, 0.45), 0 0 0 71.5px rgba(22, 163, 74, 0.08); }
+  .logo { left: 64px; top: 60px; height: 54px; }
+  .where { right: 64px; top: 62px; font-size: 22px; padding: 12px 22px; color: var(--ink); background: #fff;
+    box-shadow: 0 0 0 1.5px rgba(10, 41, 20, 0.08) inset, 0 6px 18px -8px rgba(10, 41, 20, 0.25); }
+  .lead { left: 64px; top: 168px; font-size: 50px; font-weight: 600; letter-spacing: -0.025em; color: var(--ink); }
+  .big { left: 56px; top: 218px; font-size: 212px; line-height: 0.95; font-weight: 900; letter-spacing: -0.06em; white-space: nowrap;
+    padding-bottom: 0.06em; filter: drop-shadow(0 12px 26px rgba(22, 163, 74, 0.20)); }
+  .hold { left: 690px; top: 430px; transform: rotate(9deg); --w: 300px; }
+  .phone .lock-date { top: calc(var(--w) * 0.24); font-size: 5.2em; }
+  .phone .lock-time { top: calc(var(--w) * 0.29); font-size: 30em; line-height: 1; font-weight: 500; }
+  .mini { position: absolute; left: 5em; right: 5em; border-radius: 5em; padding: 3.6em 4em; font-size: 1em;
+    background: rgba(255, 255, 255, 0.92); box-shadow: 0 1.6em 3.4em -1.4em rgba(10, 41, 20, 0.35); color: var(--ink); }
+  .mini b { display: flex; justify-content: space-between; align-items: baseline; font-size: 4.4em; font-weight: 700; }
+  .mini span { display: block; font-size: 4.2em; color: var(--slate); margin-top: 0.2em; }
+  .mini b small { font-size: 0.8em; font-weight: 500; color: var(--muted); }
+  .pop { left: 64px; top: 560px; width: 650px; font-size: 30px; background: #fff;
+    box-shadow: 0 0 0 1.5px rgba(22, 163, 74, 0.14) inset, 0 1.2em 2.6em -0.8em rgba(10, 41, 20, 0.35); }
+  .pop .title { font-size: 1.55em; }
+  .pop .tick { width: 1.9em; height: 1.9em; }
+  .list { left: 64px; top: 772px; display: grid; gap: 18px; font-size: 29px; font-weight: 600; color: var(--ink); }
+  .list div { display: flex; align-items: center; gap: 16px; }
+  .list .icon { width: 46px; height: 46px; padding: 10px; border-radius: 50%; color: var(--green);
+    background: #dcfce7; box-shadow: 0 0 0 1.5px rgba(22, 163, 74, 0.18) inset; }
+  .cta { left: 64px; top: 960px; font-size: 32px; padding: 14px 14px 14px 32px; }
+  .fine { left: 64px; bottom: 22px; font-size: 15px; }
+  .url { left: 488px; top: 980px; font-size: 28px; font-weight: 700; color: var(--ink); letter-spacing: -0.01em; }
+</style></head>
+<body><div class="ad">
+  <div class="dots"></div>
+  <div class="abs halo"></div>
+  <img class="abs logo" src="fonzkart_wordmark.png" alt="Fonzkart">
+  <div class="abs chip where"><i class="dot"></i>Now buying in Bengaluru</div>
+
+  <div class="abs lead">Your old phone has one last job:</div>
+  <div class="abs big green-text">PAY YOU.</div>
+
+  <div class="abs hold">
+    <div class="phone silver" style="position:relative">
+      <div class="screen">
+        <div class="island"></div>
+        <div class="lock-date">Saturday, 6 December</div>
+        <div class="lock-time">10:24</div>
+        <div class="mini" style="top: 90em"><b>Fonzkart<small>9:58</small></b><span>Your pickup partner is at the door</span></div>
+        <div class="mini" style="top: 120em"><b>Fonzkart<small>10:02</small></b><span>Price confirmed after a quick check</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="abs notif pop">
+    <div class="app"><img src="fonzkart_f_icon.png" alt=""></div>
+    <div style="flex:1; min-width:0">
+      <div class="meta"><span>FONZKART · PAID VIA UPI</span><span>now</span></div>
+      <div class="title"><span class="rupee">₹</span>18,400 credited</div>
+      <div class="body">to your bank, for your old phone</div>
+    </div>
+    <div class="tick"><i class="icon" data-i="check" data-sw="3.2"></i></div>
+  </div>
+
+  <div class="abs list">
+    <div><i class="icon" data-i="zap"></i>Instant price, online</div>
+    <div><i class="icon" data-i="truck"></i>Free pickup from your door</div>
+    <div><i class="icon" data-i="bank"></i>Paid on the spot, to UPI or bank</div>
+  </div>
+
+  <div class="abs cta">Check your price<span class="go"><i class="icon" data-i="arrow" data-sw="2.6" style="width:0.95em;height:0.95em"></i></span></div>
+  <div class="abs url">fonzkart.in</div>
+  <div class="abs fine">Example amount. The final price is confirmed after a quick check at pickup.</div>
+</div>
+<script src="icons.js"></script>
+</body></html>

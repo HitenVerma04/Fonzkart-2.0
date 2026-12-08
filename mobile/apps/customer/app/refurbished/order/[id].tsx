@@ -21,11 +21,11 @@ export default function RefurbishedOrderDetail() {
 
   return (
     <Page refreshControl={<RefreshControl refreshing={orders.isRefetching} onRefresh={() => void orders.refetch()} colors={[colors.green]} tintColor={colors.green} />}>
-      {placed ? <Appear><Notice tone="success" text={`Order placed! Order #${o.orderNumber}. We'll call you to confirm delivery.`} /></Appear> : null}
+      {placed ? <Appear><Notice tone="success" text={"Order placed! We'll call you to confirm delivery."} /></Appear> : null}
       <Appear index={1}>
         <View style={[styles.summary, { boxShadow: d.shadow.md }]}>
           <View style={styles.top}>
-            <Text style={styles.number}>Order #{o.orderNumber}</Text>
+            <Text style={styles.number}>Refurbished device</Text>
             <ShopStatusBadge status={o.status} />
           </View>
           <Text style={styles.date}>{formatDateTime(o.createdAt)}</Text>

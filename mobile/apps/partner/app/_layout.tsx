@@ -4,6 +4,8 @@ import { StatusBar } from 'expo-status-bar';
 import { createQueryClient } from '@fonzkart/api';
 import { stackScreenOptions, useRefreshOnAppFocus } from '@fonzkart/ui';
 import { PartnerNotifications } from '../src/notifications';
+import { PickupAlarm } from '../src/PickupAlarm';
+import { LaunchIntro } from '../src/LaunchIntro';
 import { PartnerSessionProvider } from '../src/session';
 
 const queryClient = createQueryClient();
@@ -22,13 +24,15 @@ export default function RootLayout() {
           <Stack.Screen name="rider/inbox" options={{ title: 'Notifications' }} />
           <Stack.Screen name="partner/index" options={{ title: 'Orders', headerBackVisible: false }} />
           <Stack.Screen name="partner/order/[id]" options={{ title: 'Order' }} />
-          <Stack.Screen name="partner/team" options={{ title: 'My field executives' }} />
+          <Stack.Screen name="partner/team" options={{ title: 'My executives' }} />
           <Stack.Screen name="partner/areas" options={{ title: 'Service areas' }} />
           <Stack.Screen name="partner/categories" options={{ title: 'Device categories' }} />
           <Stack.Screen name="partner/inbox" options={{ title: 'Notifications' }} />
           <Stack.Screen name="partner/wallet" options={{ title: 'Wallet' }} />
         </Stack>
         <PartnerNotifications />
+        <PickupAlarm />
+        <LaunchIntro />
       </PartnerSessionProvider>
     </QueryClientProvider>
   );

@@ -1,14 +1,16 @@
 // One pickup for the executive: who, where, when, how to pay, and the next step (the website's executive actions:
-// check the device, confirm pickup, mark paid, deliver to hub, or report that the pickup failed).
+// check the device, confirm pickup, enter the customer's code for a changed price, enter the partner's code so the
+// wallet pays the customer, mark paid, deliver to hub, or report that the pickup failed).
 import { useState } from 'react';
 import { Image, Linking, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { executiveApi, executiveKeys, useExecutiveOrder } from '@fonzkart/api';
 import {
-  ORDER_STATUS, displayPhone, failureReasonOf, formatInr, imageUrl, normalizeStatus, priceReviewOf, telHref,
+  ORDER_STATUS, displayPhone, failureReasonOf, formatInr, imageUrl, normalizeStatus, orderRef, pendingPaymentConfirmOf,
+  pendingPriceConfirmOf, priceReviewOf, telHref,
 } from '@fonzkart/core';
-import { Button, Card, ErrorState, InfoRow, Loading, Notice, StatusBadge, TextPrompt, colors, font, spacing } from '@fonzkart/ui';
+import { Button, Card, ErrorState, InfoRow, Loading, Notice, StatusBadge, TextField, TextPrompt, colors, font, spacing } from '@fonzkart/ui';
 import { customerPhone, dayOf, directionsUrl, paymentDetails, slotOf } from '../../src/orderInfo';
 
 type Prompt = 'fail' | 'paid' | null;
@@ -22,6 +24,10 @@ export default function Pickup() {
   const [error, setError] = useState('');
   const [prompt, setPrompt] = useState<Prompt>(null);
   const [opening, setOpening] = useState(false);
+  const [code, setCode] = useState('');
+  const [sent, setSent] = useState('');
+  const [payCode, setPayCode] = useState('');
+  const [paySent, setPaySent] = useState('');
 
   if (order.isPending) return <Loading />;
   if (order.isError) return <ErrorState message="Could not load this pickup." onRetry={() => order.refetch()} />;
@@ -31,7 +37,11 @@ export default function Pickup() {
   const review = priceReviewOf(o);
   const pay = paymentDetails(o);
   const phone = customerPhone(o);
-  const approved = status === ORDER_STATUS.ASSIGNED && review?.decision === 'approved';
+  // A changed price waiting for the customer's code (sent by email when the check or an approval changed the price).
+  const confirm = status === ORDER_STATUS.ASSIGNED ? pendingPriceConfirmOf(o) : null;
+  // The partner wallet pays this customer: waiting for the partner's code (sent to their email) before paying.
+  const payment = status === ORDER_STATUS.ASSIGNED && !confirm ? pendingPaymentConfirmOf(o) : null;
+  const approved = status === ORDER_STATUS.ASSIGNED && review?.decision === 'approved' && !confirm && !payment;
 
   const act = async (task: () => Promise<unknown>) => {
     setBusy(true);
@@ -63,14 +73,14 @@ export default function Pickup() {
   return (
     <ScrollView contentContainerStyle={styles.page}
       refreshControl={<RefreshControl refreshing={order.isRefetching} onRefresh={() => void order.refetch()} />}>
-      <Card title={`Order #${o.orderNumber}`} right={<StatusBadge status={o.status} audience="staff" />}>
+      <Card title={`Order ${orderRef(o)}`} right={<StatusBadge status={o.status} audience="staff" />}>
         <Text style={styles.device}>{o.device}</Text>
         <Text style={styles.price}>{formatInr(o.price)}</Text>
         {status === ORDER_STATUS.PRICE_REVIEW && review ? (
           <Notice text={`You offered ${formatInr(review.requestedPrice)} (quoted ${formatInr(review.quotedPrice)}). Waiting for approval — don't collect the device yet.`} />
         ) : null}
         {approved ? <Notice tone="success" text={`${formatInr(o.price)} approved. Pay the customer and confirm the pickup.`} /> : null}
-        {status === ORDER_STATUS.ASSIGNED && review?.decision === 'rejected' ? (
+        {status === ORDER_STATUS.ASSIGNED && review?.decision === 'rejected' && !confirm && !payment ? (
           <Notice tone="error" text={`The revised price was not approved${review.reason ? `: ${review.reason}` : ''}. Check the device again.`} />
         ) : null}
         {status === ORDER_STATUS.FAILED ? <Notice tone="error" text={`Cancelled: ${failureReasonOf(o) ?? 'no reason given'}`} /> : null}
@@ -87,9 +97,66 @@ export default function Pickup() {
         </View>
       </Card>
 
+      {confirm ? (
+        <Card title="Customer's code">
+          <Text style={styles.codePrice}>{formatInr(confirm.price)}</Text>
+          <Text style={styles.detail}>
+            {confirm.price !== confirm.quotedPrice ? `Quoted ${formatInr(confirm.quotedPrice)}. ` : ''}
+            The customer got this price and a code by email{confirm.sentTo ? ` (${confirm.sentTo})` : ''}. If they accept the price,
+            ask for the 6-digit code and enter it here. Don't take the device without it.
+          </Text>
+          {confirm.emailed === false ? <Notice tone="error" text="The email could not be sent. Send the code again." /> : null}
+          {sent ? <Notice tone="success" text={sent} /> : null}
+          <TextField label="Customer's code" value={code} onChangeText={t => setCode(t.replace(/\D/g, '').slice(0, 6))}
+            keyboardType="number-pad" placeholder="6 digits" />
+          <Button title={`Confirm ${formatInr(confirm.price)} and pick up`} loading={busy} disabled={code.length !== 6}
+            onPress={() => void act(async () => {
+              await executiveApi.confirmPriceCode(o.id, code);
+              setCode('');
+              setSent('');
+            })} />
+          <Button title="Send the code again" variant="link" disabled={busy}
+            onPress={() => void act(async () => {
+              const r = await executiveApi.resendPriceCode(o.id);
+              setSent(r.emailed ? `A new code was sent${r.sentTo ? ` to ${r.sentTo}` : ''}. The old one no longer works.` : '');
+              if (!r.emailed) throw new Error('The email could not be sent. Try again in a minute.');
+            })} />
+          <Button title="Customer disagrees: check the device again" variant="link"
+            onPress={() => router.push({ pathname: '/rider/check/[id]', params: { id: o.id } })} />
+        </Card>
+      ) : null}
+
+      {payment ? (
+        <Card title="Partner's payment code">
+          <Text style={styles.codePrice}>{formatInr(payment.price)}</Text>
+          <Text style={styles.detail}>
+            Fonzkart pays the customer this amount from your partner's wallet. Your partner got the amount and a code by
+            email{payment.sentTo ? ` (${payment.sentTo})` : ''}. Ask your partner for the 6-digit code and enter it here: the
+            customer is paid and the pickup is done. Don't take the device without it.
+          </Text>
+          {payment.emailed === false ? <Notice tone="error" text="The email could not be sent. Send the code again." /> : null}
+          {paySent ? <Notice tone="success" text={paySent} /> : null}
+          <TextField label="Partner's code" value={payCode} onChangeText={t => setPayCode(t.replace(/\D/g, '').slice(0, 6))}
+            keyboardType="number-pad" placeholder="6 digits" />
+          <Button title={`Pay ${formatInr(payment.price)} and pick up`} loading={busy} disabled={payCode.length !== 6}
+            onPress={() => void act(async () => {
+              await executiveApi.confirmPaymentCode(o.id, payCode);
+              setPayCode('');
+              setPaySent('');
+            })} />
+          <Button title="Send the code again" variant="link" disabled={busy}
+            onPress={() => void act(async () => {
+              const r = await executiveApi.resendPaymentCode(o.id);
+              setPaySent(r.emailed ? `A new code was sent to your partner${r.sentTo ? ` (${r.sentTo})` : ''}. The old one no longer works.` : '');
+              if (!r.emailed) throw new Error('The email could not be sent. Try again in a minute.');
+            })} />
+        </Card>
+      ) : null}
+
       <Card title="Payment to the customer">
         <InfoRow label={pay.paid ? 'Paid' : 'To pay'} value={`${pay.amount} by ${pay.label}`} />
         {pay.lines.map(line => <Text key={line} style={styles.detail} selectable>{line}</Text>)}
+        {payment ? <Notice text="Paid from your partner's wallet once you enter their code. You don't pay anything." /> : null}
         {pay.wallet && !pay.paid ? (
           <Notice tone={pay.wallet.status === 'failed' ? 'error' : 'info'} text={pay.wallet.status === 'sending'
             ? `Fonzkart is sending ${pay.amount} to the customer from your partner's wallet. You don't pay anything.`
@@ -114,7 +181,7 @@ export default function Pickup() {
 
       {error ? <Notice tone="error" text={error} /> : null}
       <View style={styles.actions}>
-        {status === ORDER_STATUS.ASSIGNED && !approved ? (
+        {status === ORDER_STATUS.ASSIGNED && !approved && !confirm && !payment ? (
           <Button title="Check the device" onPress={() => router.push({ pathname: '/rider/check/[id]', params: { id: o.id } })} />
         ) : null}
         {approved ? (
@@ -161,6 +228,7 @@ const styles = StyleSheet.create({
   page: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.lg, maxWidth: 720, width: '100%', alignSelf: 'center' },
   device: { fontSize: font.heading, fontWeight: '800', color: colors.navy },
   price: { fontSize: 28, fontWeight: '800', color: colors.green },
+  codePrice: { fontSize: 32, fontWeight: '800', color: colors.green },
   buttons: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.xs },
   flex: { flex: 1 },
   detail: { fontSize: font.body, color: colors.text },

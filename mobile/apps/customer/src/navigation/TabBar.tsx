@@ -10,6 +10,7 @@ import { useRefurbishedStore, useRepairPrices } from '@fonzkart/api';
 import { makeStyles, useColors } from '@fonzkart/ui';
 import { Glass, Icon, motion, TAB_BAR_HEIGHT, Tap, type IconName } from '../design';
 import { launchTarget } from '../launchTargets';
+import { COMING_SOON } from './ComingSoon';
 
 /** Route name → icon. Routes not listed get the Sell icon. */
 const ICONS: Record<string, IconName> = { index: 'sell', buy: 'buy', repair: 'repair', orders: 'orders', profile: 'profile' };
@@ -28,12 +29,13 @@ export function FonzkartTabBar({ state, descriptors, emitter, navigateToTab }: B
   const tile = Math.min(TILE, tabWidth - 4);
   const x = useSharedValue(0);
   const shown = useSharedValue(0);
-  // Buy and Repair wear a "SOON" tag until they take orders (their admin switches on, something to offer).
+  // Buy and Repair wear a "SOON" tag while the app holds them back (COMING_SOON) or until they take orders (their
+  // admin switches on, something to offer).
   const store = useRefurbishedStore();
   const repairs = useRepairPrices();
   const soon: Record<string, boolean> = {
-    buy: !(store.data?.enabled && store.data.items.some(i => i.isActive && i.stock > 0)),
-    repair: !(repairs.data?.enabled && repairs.data.items.some(i => i.isActive)),
+    buy: COMING_SOON.buy || !(store.data?.enabled && store.data.items.some(i => i.isActive && i.stock > 0)),
+    repair: COMING_SOON.repair || !(repairs.data?.enabled && repairs.data.items.some(i => i.isActive)),
   };
   const placed = useSharedValue(false);
 

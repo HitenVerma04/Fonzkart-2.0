@@ -260,6 +260,7 @@ public class WalletService {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("orderId", h.orderId());
             m.put("orderNumber", o == null ? null : o.getOrderNumber());
+            m.put("orderRef", o == null ? null : o.ref());
             m.put("device", o == null ? null : o.getDevice());
             m.put("amount", rupees(h.heldPaise()));
             return m;
@@ -281,6 +282,7 @@ public class WalletService {
         m.put("amount", rupees(e.availablePaise() + e.heldPaise()));
         m.put("orderId", e.orderId());
         m.put("orderNumber", e.orderNumber());
+        m.put("orderRef", e.orderRef());
         m.put("device", e.device());
         m.put("note", e.note());
         m.put("createdAt", e.createdAt() == null ? null : JsDates.toIsoString(e.createdAt()));
@@ -313,6 +315,7 @@ public class WalletService {
         m.put("id", p.id());
         m.put("orderId", p.orderId());
         m.put("orderNumber", p.orderNumber());
+        m.put("orderRef", p.orderRef());
         m.put("device", p.device());
         m.put("partnerId", p.partnerId());
         m.put("amount", rupees(p.amountPaise()));

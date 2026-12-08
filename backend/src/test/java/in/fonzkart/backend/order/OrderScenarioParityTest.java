@@ -10,6 +10,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import in.fonzkart.backend.order.rules.OrderJson;
 import in.fonzkart.backend.order.service.OrderNotifications;
 import in.fonzkart.backend.support.PostgresTestBase;
+import in.fonzkart.backend.support.RecordingMailTransport;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -24,6 +25,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -50,6 +52,12 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  * seed and compares the normalised outcomes and the final Order and Notification rows. The notifications that only
  * the backend writes (OrderNotifications.BACKEND_ONLY_TYPES: customer updates, order progress for partners, open and
  * waiting orders) are left out of the comparison.
+ * <p>
+ * Where the backend has since moved on from the website, the expected outcomes are the backend's own: order references
+ * (#NRWM…) in the notifications and in the answers, the system's price next to a revised price, and the customer's
+ * code for a changed price (PriceCodes). The approved revised price of order #1 now waits for that code, so pickup
+ * without it is refused, then the executive enters a wrong code and the right one (steps marked "backend" in the
+ * scenario; the code is read from the email the customer was sent).
  */
 @Testcontainers(disabledWithoutDocker = true)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -75,7 +83,10 @@ class OrderScenarioParityTest {
             "Forbidden: Outside your orders", "Forbidden: Outside your partners and executives",
             "Invalid: Not possible in the order's current status", "Order not found", "Forbidden: Not your order",
             "Invalid: Not a partner", "Invalid: Executive not found", "Invalid: Price", "Invalid: Payout already recorded",
-            "Invalid: Hub status", "Invalid: Status");
+            "Invalid: Hub status", "Invalid: Status", "Enter the customer's code to confirm the new price.",
+            "That code is not right. 4 tries left.");
+    /** The 6-digit code in the customer's price email (PriceCodes.html). */
+    private static final Pattern EMAILED_CODE = Pattern.compile("letter-spacing: 8px[^>]*>(\\d{6})<");
     private static final Pattern ISO_DATE = Pattern.compile("\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z");
     private static final Pattern UUID = Pattern.compile("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
     private static final JsonNodeFactory F = JsonNodeFactory.instance;
@@ -84,6 +95,8 @@ class OrderScenarioParityTest {
     private int port;
     @Autowired
     private JdbcTemplate jdbc;
+    @Autowired
+    private RecordingMailTransport mail;
 
     private final ObjectMapper mapper = new ObjectMapper();
     private final HttpClient http = HttpClient.newHttpClient();
@@ -117,7 +130,7 @@ class OrderScenarioParityTest {
             i++;
         }
         dumpActual(actualSteps, canon(normalize(snapshot())));
-        assertThat(i).isEqualTo(expected.get("steps").size()).isEqualTo(96);
+        assertThat(i).isEqualTo(expected.get("steps").size()).isEqualTo(98);
         assertThat(mismatches).as("steps differing from the website implementation").isEmpty();
 
         JsonNode snapshot = canon(normalize(snapshot()));
@@ -146,6 +159,7 @@ class OrderScenarioParityTest {
             case "updateOrderStatus" -> post("/api/executive/orders/" + enc(id) + "/status", body);
             case "submitVerification" -> post("/api/executive/orders/" + enc(id) + "/verification",
                     mapper.writeValueAsString(in.get("payload")));
+            case "confirmPriceCode" -> post("/api/executive/orders/" + enc(id) + "/price-code", body);
             case "markPayoutPaidByExecutive" -> post("/api/executive/orders/" + enc(id) + "/payout", body);
             case "getNotifications" -> get("/api/notifications");
             case "markAllAsRead" -> post("/api/notifications/read-all", "{}");
@@ -302,6 +316,13 @@ class OrderScenarioParityTest {
             if (s.startsWith("$rider:")) {
                 return F.textNode(first("SELECT id FROM \"Rider\" WHERE phone = ?", s.substring(7)));
             }
+            if (s.startsWith("$priceCode:")) {
+                return F.textNode(emailedCode(s.substring(11)));
+            }
+            if (s.startsWith("$wrongPriceCode:")) {
+                String code = emailedCode(s.substring(16));
+                return F.textNode(code.equals("000000") ? "111111" : "000000");
+            }
             if (s.startsWith("$order:#")) {
                 List<String> r = jdbc.queryForList("SELECT id FROM \"Order\" WHERE \"orderNumber\" = ?", String.class,
                         Integer.parseInt(s.substring(8)));
@@ -309,6 +330,20 @@ class OrderScenarioParityTest {
             }
         }
         return v;
+    }
+
+    /** The code in the latest price email sent to {@code email}. */
+    private String emailedCode(String email) {
+        List<RecordingMailTransport.Sent> sent = mail.sent();
+        for (int k = sent.size() - 1; k >= 0; k--) {
+            if (email.equalsIgnoreCase(sent.get(k).message().to()) && sent.get(k).message().subject().startsWith("Confirm your price")) {
+                Matcher code = EMAILED_CODE.matcher(sent.get(k).message().html());
+                if (code.find()) {
+                    return code.group(1);
+                }
+            }
+        }
+        throw new AssertionError("no price code was emailed to " + email);
     }
 
     private String first(String sql, String arg) {

@@ -38,6 +38,6 @@ test('built-in shares pick the bad yes/no answer and add answers only some devic
     'power=false:Defective / No',
     'functional_issues=battery:Battery',
     'functional_issues=wifi:WiFi',
-    'functional_issues=battery_health_low:Battery Health < 85% (iPhone)',
+    'functional_issues=battery_health_low:Battery Health < 85% (phones)',
   ]);
 });

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<style>
+  /* 1.91:1 — Google Display / Demand Gen landscape image, Facebook & Instagram link ads. */
+  body { width: 1200px; height: 628px; }
+  .ad { width: 1200px; height: 628px; color: var(--ink);
+    background:
+      radial-gradient(38% 60% at 88% 40%, rgba(34, 197, 94, 0.30) 0%, rgba(34, 197, 94, 0) 70%),
+      radial-gradient(30% 50% at 52% 70%, rgba(100, 116, 139, 0.16) 0%, rgba(100, 116, 139, 0) 70%),
+      linear-gradient(90deg, #ffffff 0%, #f7faf8 55%, #eefbf2 100%);
+  }
+  .logo { left: 56px; top: 46px; height: 40px; }
+  .h1 { left: 52px; top: 118px; font-size: 76px; line-height: 0.98; font-weight: 900; letter-spacing: -0.055em; }
+  .h1 .g { color: var(--green); }
+  .sub { left: 56px; top: 300px; width: 560px; font-size: 22px; line-height: 1.4; font-weight: 500; color: var(--slate); }
+  .sub b { color: var(--ink); font-weight: 700; }
+  .cta { left: 56px; top: 440px; font-size: 27px; padding: 12px 12px 12px 28px; }
+  .url { left: 404px; top: 456px; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+  .fine { left: 56px; bottom: 22px; font-size: 13.5px; }
+
+  .stage { left: 640px; top: 0; width: 560px; height: 628px; }
+  .half { position: absolute; left: 120px; top: 74px; --w: 232px; }
+  .dead { clip-path: polygon(-40% -12%, 52% -12%, 52% 0, 47% 9%, 53% 18%, 46% 28%, 52% 37%, 47% 47%, 53% 56%, 46% 66%, 52% 75%, 47% 85%, 53% 93%, 49% 100%, 49% 115%, -40% 115%); filter: grayscale(1) brightness(0.92); }
+  .live { clip-path: polygon(52% -12%, 140% -12%, 140% 115%, 49% 115%, 49% 100%, 53% 93%, 47% 85%, 52% 75%, 46% 66%, 53% 56%, 47% 47%, 52% 37%, 46% 28%, 53% 18%, 47% 9%, 52% 0); transform: translate(10px, -6px) rotate(2deg); }
+  .dead .phone.silver .screen { background: linear-gradient(160deg, #7a828e 0%, #545b66 100%); }
+  .cracks { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .dust { position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,0.18) 1px, transparent 1.5px), radial-gradient(rgba(255,255,255,0.10) 1.5px, transparent 2px); background-size: 9px 11px, 17px 13px; opacity: 0.45; }
+  .lowbat { position: absolute; left: 14em; top: 90em; font-size: 1em; color: #ef4444; font-weight: 800; }
+  .lowbat b { font-size: 9em; }
+  .live .lock-time { top: calc(var(--w) * 0.3); font-size: 30em; line-height: 1; font-weight: 500; }
+  .live .lock-date { top: calc(var(--w) * 0.24); font-size: 5.2em; }
+  .tear-glow { position: absolute; left: 230px; top: 60px; width: 30px; height: 500px; background: radial-gradient(closest-side, rgba(34, 197, 94, 0.7), rgba(34, 197, 94, 0)); filter: blur(6px); }
+
+  .tag-dead { left: 20px; top: 150px; padding: 12px 16px; border-radius: 18px; background: #fff; box-shadow: 0 14px 30px -14px rgba(10, 41, 20, 0.40), 0 0 0 1px rgba(10, 41, 20, 0.06) inset; }
+  .tag-dead small { display: block; font-size: 12.5px; font-weight: 800; letter-spacing: 0.1em; color: var(--muted); }
+  .tag-dead b { font-size: 32px; font-weight: 900; letter-spacing: -0.03em; color: #94a3b8; }
+  .tag-dead > span { font-size: 15px; font-weight: 600; color: #ef4444; margin-left: 6px; }
+  .pop { left: 226px; top: 318px; width: 316px; font-size: 19px; }
+  .pop .title { font-size: 1.5em; }
+  .pop .tick { width: 1.8em; height: 1.8em; }
+  .with { left: 250px; top: 112px; font-size: 13px; font-weight: 800; letter-spacing: 0.12em; color: var(--green); }
+</style></head>
+<body><div class="ad">
+  <img class="abs logo" src="fonzkart_wordmark.png" alt="Fonzkart">
+  <div class="abs h1">Same phone.<br><span class="g">Better ending.</span></div>
+  <div class="abs sub">Don't let it lose value in a drawer.<br><b>Instant price · Free pickup · Paid on the spot</b></div>
+  <div class="abs cta">Check your price<span class="go"><i class="icon" data-i="arrow" data-sw="2.6" style="width:0.95em;height:0.95em"></i></span></div>
+  <div class="abs url">fonzkart.in</div>
+  <div class="abs fine">Example amount; the final price is confirmed after a quick check at pickup. Now buying in Bengaluru.</div>
+
+  <div class="abs stage">
+    <div class="half dead"><div class="phone silver" style="position:relative"><div class="screen"><div class="island"></div>
+      <svg class="cracks" viewBox="0 0 100 206" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="0.6" stroke-linecap="round">
+        <path d="M18 60 L30 72 L26 88 L40 96 L36 118"/><path d="M30 72 L44 66 L52 74"/><path d="M26 88 L12 100 L8 120"/><path d="M40 96 L52 104"/><path d="M36 118 L28 140 L34 160"/>
+      </svg>
+      <div class="dust"></div>
+
+    </div></div></div>
+    <div class="tear-glow"></div>
+    <div class="half live"><div class="phone silver" style="position:relative"><div class="screen"><div class="island"></div>
+      <div class="lock-date">Saturday, 6 December</div><div class="lock-time">10:24</div>
+    </div></div></div>
+
+    <div class="abs tag-dead"><small>IN A DRAWER</small><b><span class="rupee" style="margin:0">₹</span>0</b><span>losing value</span></div>
+
+    <div class="abs notif pop">
+      <div class="app"><img src="fonzkart_f_icon.png" alt=""></div>
+      <div style="flex:1; min-width:0">
+        <div class="meta"><span>FONZKART · UPI</span><span>now</span></div>
+        <div class="title"><span class="rupee">₹</span>18,400</div>
+        <div class="body">credited to your bank</div>
+      </div>
+      <div class="tick"><i class="icon" data-i="check" data-sw="3.2"></i></div>
+    </div>
+  </div>
+</div>
+<script src="icons.js"></script>
+</body></html>

@@ -158,11 +158,13 @@ function revalidateOrderPages() {
 
 // The executive's own status changes: fail an open pickup, confirm a pickup at the current (quoted or approved)
 // price, or report the device delivered to the hub. A changed price goes through submitVerification instead.
-export async function updateOrderStatus(orderId: string, status: string, reason?: string) {
+export async function updateOrderStatus(orderId: string, status: string, reason?: string): Promise<{ success: boolean; status?: string; error?: string }> {
     if (usesApi('ORDERS')) {
-        await backendRequest('POST', executiveOrderPath(orderId, 'status'), { body: { status, reason } });
+        // status "awaiting_payment_code": the partner wallet pays this customer, so the partner's code comes first.
+        const r = await backendRequest<{ status?: string; error?: string }>('POST', executiveOrderPath(orderId, 'status'), { body: { status, reason }, keepErrors: true });
         revalidateOrderPages();
-        return { success: true };
+        if (r.status >= 300) return { success: false, error: r.data?.error || 'Could not update the order. Try again.' };
+        return { success: true, status: r.data?.status };
     }
     const { order, actor } = await requireOwnOrder(orderId);
 
@@ -179,7 +181,7 @@ export async function updateOrderStatus(orderId: string, status: string, reason?
 // the order waits for approval (status pending_verification) — the device may not be collected until it is approved.
 export async function submitVerification(orderId: string, payload: { riderAnswers: any, verificationImages: string[], offeredPrice: number, status?: string }) {
     if (usesApi('ORDERS')) {
-        const { data } = await backendRequest<{ success: boolean; status: string }>('POST', executiveOrderPath(orderId, 'verification'), { body: payload });
+        const { data } = await backendRequest<{ success: boolean; status: string; emailed?: boolean }>('POST', executiveOrderPath(orderId, 'verification'), { body: payload });
         revalidateOrderPages();
         return data!;
     }
@@ -208,6 +210,42 @@ export async function submitVerification(orderId: string, payload: { riderAnswer
     });
     revalidateOrderPages();
     return { success: true, status: result.status };
+}
+
+// The customer's code that accepts a changed price (emailed when the check or an approval changed it): the right code
+// picks the device up at that price. Only through the backend, which keeps the codes. Errors come back as values (a
+// wrong code says how many tries are left), since thrown messages do not reach the page in production.
+export async function confirmPriceCodeByExecutive(orderId: string, code: string): Promise<{ success: boolean; status?: string; error?: string }> {
+    if (!usesApi('ORDERS')) return { success: false, error: 'Customer codes need the Fonzkart API.' };
+    const r = await backendRequest<{ success?: boolean; status?: string; error?: string }>('POST', executiveOrderPath(orderId, 'price-code'), { body: { code }, keepErrors: true });
+    revalidateOrderPages();
+    return r.status < 300 ? { success: true, status: r.data?.status } : { success: false, error: r.data?.error || 'Could not confirm the code. Try again.' };
+}
+
+// Emails the customer a new code for the changed price.
+export async function resendPriceCodeByExecutive(orderId: string): Promise<{ success: boolean; sentTo?: string; error?: string }> {
+    if (!usesApi('ORDERS')) return { success: false, error: 'Customer codes need the Fonzkart API.' };
+    const r = await backendRequest<{ emailed?: boolean; sentTo?: string; error?: string }>('POST', executiveOrderPath(orderId, 'price-code/resend'), { keepErrors: true });
+    revalidateOrderPages();
+    if (r.status >= 300) return { success: false, error: r.data?.error || 'Could not send a new code. Try again.' };
+    return r.data?.emailed ? { success: true, sentTo: r.data.sentTo } : { success: false, error: 'The email could not be sent. Try again in a minute.' };
+}
+
+// The partner's payment code: the partner wallet pays the customer and the device is picked up.
+export async function confirmPaymentCodeByExecutive(orderId: string, code: string): Promise<{ success: boolean; error?: string }> {
+    if (!usesApi('ORDERS')) return { success: false, error: 'Payment codes need the Fonzkart API.' };
+    const r = await backendRequest<{ success?: boolean; error?: string }>('POST', executiveOrderPath(orderId, 'payment-code'), { body: { code }, keepErrors: true });
+    revalidateOrderPages();
+    return r.status < 300 ? { success: true } : { success: false, error: r.data?.error || 'Could not confirm the code. Try again.' };
+}
+
+// Emails the partner a new payment code.
+export async function resendPaymentCodeByExecutive(orderId: string): Promise<{ success: boolean; sentTo?: string; error?: string }> {
+    if (!usesApi('ORDERS')) return { success: false, error: 'Payment codes need the Fonzkart API.' };
+    const r = await backendRequest<{ emailed?: boolean; sentTo?: string; error?: string }>('POST', executiveOrderPath(orderId, 'payment-code/resend'), { keepErrors: true });
+    revalidateOrderPages();
+    if (r.status >= 300) return { success: false, error: r.data?.error || 'Could not send a new code. Try again.' };
+    return r.data?.emailed ? { success: true, sentTo: r.data.sentTo } : { success: false, error: 'The email could not be sent. Try again in a minute.' };
 }
 
 // The executive paid the customer (cash at the door, or a gift card / UPI / bank transfer they sent).

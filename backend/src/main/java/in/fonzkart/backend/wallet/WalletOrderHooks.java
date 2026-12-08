@@ -17,10 +17,12 @@ import org.springframework.stereotype.Component;
  * transaction). The wallet pays an order's customer when the order's partner has instant pay on and the customer chose
  * UPI or a bank transfer; every other order keeps today's flow (the executive pays and marks it paid).
  * <pre>
+ *   partner takes it up  hold the price (refused when the wallet is too low: the partner adds money first)
  *   executive assigned   hold the price (refused when the wallet is too low: the partner adds money first)
  *   price approved       hold the approved price instead (refused when too low)
  *   re-routed, failed,
  *   deleted              release the hold
+ *   paying the customer  the partner's code by email first (PriceCodes payment code; needsPartnerCode)
  *   picked up            charge the wallet and pay the customer (payout), in the same transaction as the status
  * </pre>
  */
@@ -67,6 +69,15 @@ public class WalletOrderHooks {
 
     /** An executive was assigned and the order now belongs to {@code partnerId}: hold its price there. */
     public void onExecutiveAssigned(CustomerOrder order, String partnerId, String by) {
+        hold(order, partnerId, "executive assigned", by);
+    }
+
+    /** A partner took up (accepted) the order: hold its price in their wallet now. */
+    public void onTakenUp(CustomerOrder order, String partnerId, String by) {
+        hold(order, partnerId, "accepted", by);
+    }
+
+    private void hold(CustomerOrder order, String partnerId, String why, String by) {
         if (ledger.isCharged(order.getId())) {
             return;
         }
@@ -74,8 +85,36 @@ public class WalletOrderHooks {
         ledger.releaseOrder(order.getId(), covered ? partnerId : null, "Order moved to another partner", by);
         if (covered) {
             ledger.setHold(partnerId, order.getId(), order.getPrice() * 100L,
-                    "Held for order #" + order.getOrderNumber() + " (executive assigned)", by);
+                    "Held for order " + order.ref() + " (" + why + ")", by);
         }
+    }
+
+    /**
+     * Whether paying this customer {@code price} from the wallet still waits for the partner's code: the wallet pays
+     * this order and has not paid it yet. Refused ({@link InsufficientBalance}) when the hold plus the balance cannot
+     * cover the price, so no code goes out for a payment that would fail.
+     *
+     * @param answers the order's answers as the pickup will save them
+     */
+    public boolean needsPartnerCode(CustomerOrder order, long price, ObjectNode answers) {
+        String partnerId = order.getPartnerId();
+        if (price <= 0 || !covers(partnerId, answers) || ledger.isCharged(order.getId())
+                || payouts.byOrder(order.getId()).isPresent()) {
+            return false;
+        }
+        long missing = price * 100L - Math.max(0, ledger.heldFor(partnerId, order.getId()));
+        if (missing > 0) {
+            long available = ledger.balance(partnerId).availablePaise();
+            if (available < missing) {
+                throw new InsufficientBalance(missing, Math.max(0, available));
+            }
+        }
+        return true;
+    }
+
+    /** Where the wallet will send the customer's money, masked ("UPI cu***@okaxis"). */
+    public static String destinationOf(ObjectNode answers) {
+        return CustomerPayoutService.destinationOf(answers).masked();
     }
 
     /** A revised price was approved: hold the new price (more, or release the difference). */
@@ -84,7 +123,7 @@ public class WalletOrderHooks {
             return;
         }
         ledger.setHold(order.getPartnerId(), order.getId(), price * 100L,
-                "Held for order #" + order.getOrderNumber() + " (price changed to ₹" + price + ")", by);
+                "Held for order " + order.ref() + " (price changed to ₹" + price + ")", by);
     }
 
     /**
@@ -123,7 +162,7 @@ public class WalletOrderHooks {
         }
         String payoutId = Cuid.next();
         ledger.charge(partnerId, order.getId(), price * 100L, payoutId,
-                "Paid the customer of order #" + order.getOrderNumber(), by);
+                "Paid the customer of order " + order.ref(), by);
         Payout payout = payouts.createAtPickup(order, payoutId, partnerId, price * 100L, answers);
         return payouts.answersNode(payout);
     }

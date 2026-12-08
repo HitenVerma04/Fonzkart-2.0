@@ -61,6 +61,32 @@ public class ExecutiveOrderController {
         return orders.submitVerification(request, id, body);
     }
 
+    /** The customer's code that accepts a changed price: body {@code {code}}. */
+    @PostMapping("/orders/{id}/price-code")
+    public Map<String, Object> confirmPriceCode(HttpServletRequest request, @PathVariable String id,
+                                                @RequestBody(required = false) JsonNode body) {
+        return orders.confirmPriceCode(request, id, body == null ? null : body.get("code"));
+    }
+
+    /** Sends the customer a new code for the changed price. */
+    @PostMapping("/orders/{id}/price-code/resend")
+    public Map<String, Object> resendPriceCode(HttpServletRequest request, @PathVariable String id) {
+        return orders.resendPriceCode(request, id);
+    }
+
+    /** The partner's code that lets the wallet pay the customer: body {@code {code}}. */
+    @PostMapping("/orders/{id}/payment-code")
+    public Map<String, Object> confirmPaymentCode(HttpServletRequest request, @PathVariable String id,
+                                                  @RequestBody(required = false) JsonNode body) {
+        return orders.confirmPaymentCode(request, id, body == null ? null : body.get("code"));
+    }
+
+    /** Sends the partner a new payment code. */
+    @PostMapping("/orders/{id}/payment-code/resend")
+    public Map<String, Object> resendPaymentCode(HttpServletRequest request, @PathVariable String id) {
+        return orders.resendPaymentCode(request, id);
+    }
+
     /** markPayoutPaidByExecutive(orderId, reference?): body {@code {reference?}} */
     @PostMapping("/orders/{id}/payout")
     public Map<String, Object> markPayoutPaid(HttpServletRequest request, @PathVariable String id,

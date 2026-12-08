@@ -1,5 +1,6 @@
 package in.fonzkart.backend.wallet;
 
+import in.fonzkart.backend.order.rules.OrderRefs;
 import in.fonzkart.backend.shared.id.Cuid;
 import in.fonzkart.backend.shared.time.JsDates;
 import in.fonzkart.backend.shared.web.ActionException;
@@ -47,7 +48,7 @@ public class WalletLedger {
 
     public record Entry(String id, String partnerId, String kind, long availablePaise, long heldPaise, String orderId,
                         Integer orderNumber, String device, String topUpId, String payoutId, String note,
-                        String createdBy, LocalDateTime createdAt) {
+                        String createdBy, LocalDateTime createdAt, String orderRef) {
     }
 
     /** Money held for one open pickup. */
@@ -128,7 +129,7 @@ public class WalletLedger {
 
     /** The partner's entries, newest first. */
     public List<Entry> entries(String partnerId, int limit, int offset) {
-        return jdbc.query("SELECT e.*, o.\"orderNumber\" AS \"orderNumber\", o.device AS device FROM \"WalletEntry\" e "
+        return jdbc.query("SELECT e.*, o.\"orderNumber\" AS \"orderNumber\", o.device AS device, o.answers AS \"orderAnswers\" FROM \"WalletEntry\" e "
                 + "LEFT JOIN \"Order\" o ON o.id = e.\"orderId\" WHERE e.\"partnerId\" = ? "
                 + "ORDER BY e.\"createdAt\" DESC, e.id DESC LIMIT ? OFFSET ?", this::entry, partnerId, limit, offset);
     }
@@ -277,7 +278,7 @@ public class WalletLedger {
         return new Entry(rs.getString("id"), rs.getString("partnerId"), rs.getString("kind"), rs.getLong("availablePaise"),
                 rs.getLong("heldPaise"), rs.getString("orderId"), orderNumber, rs.getString("device"),
                 rs.getString("topUpId"), rs.getString("payoutId"), rs.getString("note"), rs.getString("createdBy"),
-                time(rs, "createdAt"));
+                time(rs, "createdAt"), orderNumber == null ? null : OrderRefs.display(rs.getString("orderAnswers"), orderNumber));
     }
 
     static LocalDateTime time(ResultSet rs, String column) throws SQLException {

@@ -24,11 +24,11 @@ export default function RepairBookingDetail() {
 
   return (
     <Page refreshControl={<RefreshControl refreshing={bookings.isRefetching} onRefresh={() => void bookings.refetch()} colors={[colors.green]} tintColor={colors.green} />}>
-      {placed ? <Appear><Notice tone="success" text={`Repair booked! Booking #${b.bookingNumber}. We'll call you to confirm the visit.`} /></Appear> : null}
+      {placed ? <Appear><Notice tone="success" text={"Repair booked! We'll call you to confirm the visit."} /></Appear> : null}
       <Appear index={1}>
         <View style={[styles.summary, { boxShadow: d.shadow.md }]}>
           <View style={styles.top}>
-            <Text style={styles.number}>Booking #{b.bookingNumber}</Text>
+            <Text style={styles.number}>Repair booking</Text>
             <RepairStatusBadge status={b.status} />
           </View>
           <Text style={styles.date}>{formatDateTime(b.createdAt)}</Text>

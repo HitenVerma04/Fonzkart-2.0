@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<style>
+  /* A4 print poster (210 x 297 mm) with a QR code to fonzkart.in. Laid out at 794 x 1123 CSS px (A4 at 96 dpi);
+     render.sh saves it at 300 dpi (2481 x 3509 px) and as a vector PDF for the printer. */
+  @page { size: A4; margin: 0; }
+  html, body { width: 794px; height: 1123px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .ad { width: 794px; height: 1123px; color: var(--ink);
+    background:
+      radial-gradient(50% 32% at 84% 44%, rgba(34, 197, 94, 0.20) 0%, rgba(34, 197, 94, 0) 100%),
+      linear-gradient(180deg, #ffffff 0%, #f8fcf9 50%, #eaf9ef 100%);
+  }
+  .dots { -webkit-mask-image: radial-gradient(55% 40% at 100% 0%, #000 0%, transparent 100%); }
+  .logo { left: 48px; top: 44px; height: 40px; }
+  .where { right: 48px; top: 46px; font-size: 15px; padding: 9px 16px; background: #fff; color: var(--ink);
+    box-shadow: 0 0 0 1.2px rgba(10, 41, 20, 0.08) inset, 0 6px 16px -8px rgba(10, 41, 20, 0.25); }
+  .lead { left: 48px; top: 128px; font-size: 36px; font-weight: 600; letter-spacing: -0.025em; }
+  .big { left: 42px; top: 166px; font-size: 156px; line-height: 0.95; font-weight: 900; letter-spacing: -0.06em; white-space: nowrap;
+    padding-bottom: 0.06em; filter: drop-shadow(0 10px 22px rgba(22, 163, 74, 0.18)); }
+
+  .halo { left: 430px; top: 330px; width: 470px; height: 470px; border-radius: 50%;
+    background: radial-gradient(circle, #ffffff 0%, #ecfdf3 52%, #dcfce7 100%);
+    box-shadow: 0 0 0 1.2px rgba(22, 163, 74, 0.14), 0 0 0 50px rgba(220, 252, 231, 0.45), 0 0 0 51.2px rgba(22, 163, 74, 0.08); }
+  .hold { left: 520px; top: 352px; transform: rotate(8deg); --w: 210px; }
+  .phone .lock-date { top: calc(var(--w) * 0.24); font-size: 5.2em; }
+  .phone .lock-time { top: calc(var(--w) * 0.29); font-size: 30em; line-height: 1; font-weight: 500; }
+  .mini { position: absolute; left: 5em; right: 5em; border-radius: 5em; padding: 3.6em 4em; font-size: 1em;
+    background: rgba(255, 255, 255, 0.92); box-shadow: 0 1.6em 3.4em -1.4em rgba(10, 41, 20, 0.35); }
+  .mini b { display: flex; justify-content: space-between; align-items: baseline; font-size: 4.4em; font-weight: 700; }
+  .mini b small { font-size: 0.8em; font-weight: 500; color: var(--muted); }
+  .mini span { display: block; font-size: 4.2em; color: var(--slate); margin-top: 0.2em; }
+
+  .pop { left: 48px; top: 400px; width: 470px; font-size: 22px; background: #fff;
+    box-shadow: 0 0 0 1.2px rgba(22, 163, 74, 0.14) inset, 0 1.2em 2.6em -0.8em rgba(10, 41, 20, 0.35); }
+  .pop .title { font-size: 1.55em; }
+  .pop .tick { width: 1.9em; height: 1.9em; }
+
+  .steps { left: 48px; top: 540px; width: 420px; display: grid; gap: 14px; }
+  .step { display: flex; align-items: center; gap: 14px; }
+  .step .n { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 17px; font-weight: 800;
+    color: var(--green); background: #dcfce7; box-shadow: 0 0 0 1.2px rgba(22, 163, 74, 0.2) inset; }
+  .step b { display: block; font-size: 21px; font-weight: 800; letter-spacing: -0.02em; }
+  .step span { display: block; font-size: 15px; color: var(--slate); font-weight: 500; margin-top: 1px; }
+
+  .cats { left: 48px; top: 790px; display: flex; gap: 10px; }
+  .cats .chip { font-size: 14.5px; padding: 8px 14px; background: #fff; color: var(--ink);
+    box-shadow: 0 0 0 1.2px rgba(22, 163, 74, 0.18) inset; }
+  .cats .icon { width: 17px; height: 17px; color: var(--green); }
+
+  .scan { left: 48px; right: 48px; top: 860px; height: 196px; border-radius: 28px; display: flex; align-items: center; gap: 30px; padding: 22px 30px 22px 22px; }
+  .qr { flex: none; width: 152px; height: 152px; padding: 10px; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1.5px rgba(10, 41, 20, 0.10) inset; }
+  .qr img { display: block; width: 100%; height: 100%; }
+  .scan .txt { flex: 1; min-width: 0; }
+  .scan .k { font-size: 13px; color: var(--green); }
+  .scan h2 { font-size: 34px; font-weight: 900; letter-spacing: -0.04em; line-height: 1.05; margin-top: 6px; }
+  .scan p { font-size: 16px; color: var(--slate); font-weight: 500; margin-top: 8px; }
+  .scan p b { color: var(--ink); font-weight: 800; }
+  .arrow { flex: none; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; color: #fff;
+    background: linear-gradient(180deg, #22c55e, #16a34a); box-shadow: 0 12px 24px -10px rgba(22, 163, 74, 0.7); }
+  .arrow .icon { width: 30px; height: 30px; }
+  .fine { left: 48px; bottom: 30px; font-size: 11.5px; }
+</style></head>
+<body><div class="ad">
+  <div class="dots"></div>
+  <div class="abs halo"></div>
+  <img class="abs logo" src="fonzkart_wordmark.png" alt="Fonzkart">
+  <div class="abs chip where"><i class="dot"></i>Now buying in Bengaluru</div>
+
+  <div class="abs lead">Your old phone has one last job:</div>
+  <div class="abs big green-text">PAY YOU.</div>
+
+  <div class="abs hold">
+    <div class="phone silver" style="position:relative">
+      <div class="screen">
+        <div class="island"></div>
+        <div class="lock-date">Saturday, 6 December</div>
+        <div class="lock-time">10:24</div>
+        <div class="mini" style="top: 90em"><b>Fonzkart<small>9:58</small></b><span>Your pickup partner is at the door</span></div>
+        <div class="mini" style="top: 120em"><b>Fonzkart<small>10:02</small></b><span>Price confirmed after a quick check</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="abs notif pop">
+    <div class="app"><img src="fonzkart_f_icon.png" alt=""></div>
+    <div style="flex:1; min-width:0">
+      <div class="meta"><span>FONZKART · PAID VIA UPI</span><span>now</span></div>
+      <div class="title"><span class="rupee">₹</span>18,400 credited</div>
+      <div class="body">to your bank, for your old phone</div>
+    </div>
+    <div class="tick"><i class="icon" data-i="check" data-sw="3.2"></i></div>
+  </div>
+
+  <div class="abs steps">
+    <div class="step"><span class="n">1</span><div><b>Get your price online</b><span>Answer a few quick questions. It's free to check.</span></div></div>
+    <div class="step"><span class="n">2</span><div><b>Free pickup from your door</b><span>Pick a slot. We check the device right there.</span></div></div>
+    <div class="step"><span class="n">3</span><div><b>Paid on the spot</b><span>Straight to your UPI or bank, before we leave.</span></div></div>
+  </div>
+
+  <div class="abs cats">
+    <span class="chip"><i class="icon" data-i="phone"></i>Phones</span>
+    <span class="chip"><i class="icon" data-i="laptop"></i>Laptops</span>
+    <span class="chip"><i class="icon" data-i="watch"></i>Watches</span>
+    <span class="chip"><i class="icon" data-i="gamepad"></i>Consoles</span>
+    <span class="chip"><i class="icon" data-i="shield"></i>Certified data wipe</span>
+  </div>
+
+  <div class="abs scan card-light">
+    <div class="qr"><img src="qr_fonzkart.svg" alt="QR code to fonzkart.in"></div>
+    <div class="txt">
+      <div class="kicker k">Scan with your phone camera</div>
+      <h2>Check your old phone's price</h2>
+      <p>Or visit <b>fonzkart.in</b></p>
+    </div>
+    <div class="arrow"><i class="icon" data-i="arrow" data-sw="2.6"></i></div>
+  </div>
+  <div class="abs fine">Example amount. The final price is confirmed after a quick check at pickup. Pickup slots depend on your area.</div>
+</div>
+<script src="icons.js"></script>
+</body></html>

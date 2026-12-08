@@ -15,9 +15,9 @@ import in.fonzkart.backend.order.entity.CustomerOrder;
 import in.fonzkart.backend.order.repository.CustomerOrderRepository;
 import in.fonzkart.backend.order.repository.OrderPeopleRepository;
 import in.fonzkart.backend.order.rules.OrderJson;
+import in.fonzkart.backend.order.rules.OrderRefs;
 import in.fonzkart.backend.order.rules.OrderStatus;
 import in.fonzkart.backend.partnercategory.PartnerCategories;
-import in.fonzkart.backend.pricing.rules.JsValues;
 import in.fonzkart.backend.pricing.engine.PriceSheet;
 import in.fonzkart.backend.pricing.engine.SheetPricer;
 import in.fonzkart.backend.pricing.service.PricingService;
@@ -76,11 +76,13 @@ public class CustomerOrderService {
     private final ObjectMapper objectMapper;
     private final String appUrl;
     private final String serviceAreaEmail;
+    private final OrderRefService refs;
+    private final PickupAlarm alarm;
 
     public CustomerOrderService(CustomerOrderRepository orders, OrderPeopleRepository people, UserRepository users,
                                 RiderRepository riders, VariantCatalogService variants, PricingService pricing,
                                 OrderNotifications notify, AppOrderMapper mapper, OrderJson json, MailService mail,
-                                ObjectMapper objectMapper, AuthProperties auth,
+                                ObjectMapper objectMapper, AuthProperties auth, OrderRefService refs, PickupAlarm alarm,
                                 @Value("${SUPERADMIN_EMAIL:admin@fonzkart.in}") String serviceAreaEmail) {
         this.orders = orders;
         this.people = people;
@@ -95,6 +97,8 @@ public class CustomerOrderService {
         this.objectMapper = objectMapper;
         this.appUrl = auth.appUrl();
         this.serviceAreaEmail = serviceAreaEmail;
+        this.refs = refs;
+        this.alarm = alarm;
     }
 
     // ------------------------------------------------------------------------------------------------ placeOrder
@@ -120,11 +124,14 @@ public class CustomerOrderService {
         // order.answers ? JSON.stringify(order.answers) : null, with the device category recorded in them (partners
         // choose the categories they take: PartnerCategories).
         String category = priced.category();
-        JsonNode answers = r.answers();
-        if (answers != null && answers.isObject() && PartnerCategories.isKnown(category)) {
-            answers = ((ObjectNode) answers.deepCopy()).put(PartnerCategories.ORDER_KEY, category);
+        ObjectNode answers = r.answers() != null && r.answers().isObject()
+                ? (ObjectNode) r.answers().deepCopy() : objectMapper.createObjectNode();
+        if (PartnerCategories.isKnown(category)) {
+            answers.put(PartnerCategories.ORDER_KEY, category);
         }
-        String answersText = JsValues.truthy(answers) ? json.stringify(answers) : null;
+        // The staff ID (OrderRefs, #NRWMMKA1): ours to give, never the client's.
+        answers.put(OrderRefs.KEY, refs.reserve(category, r.pincode()));
+        String answersText = json.stringify(answers);
 
         if (draft) {
             CustomerOrder saved = orders.saveAndFlush(CustomerOrder.newOrder(UUID.randomUUID().toString(), me.id(),
@@ -132,7 +139,7 @@ public class CustomerOrderService {
                     JsDates.nowUtc()));
             CustomerOrder order = orders.findById(saved.getId()).orElse(saved);
             pricing.logQuote("order", order.getId(), priced.variant(), priced.quote(), priced.answers());
-            notify.notifyCustomer(me.id(), "Order saved", "Your order #" + order.orderNumberValue() + " for "
+            notify.notifyCustomer(me.id(), "Order saved", "Your order for "
                     + deviceName + " is saved. Choose a pickup slot and address to confirm it.", order.getId());
             return placed(order);
         }
@@ -155,7 +162,7 @@ public class CustomerOrderService {
         customer.map(User::getEmail).filter(JsText::truthy).ifPresent(email ->
                 mail.sendSystemEmailAsync(email, "Fonzkart: Order Confirmed",
                         orderConfirmedHtml(me.name(), device, r.variant(), price)));
-        notify.notifyCustomer(me.id(), "Order placed", "Your order #" + order.orderNumberValue() + " for "
+        notify.notifyCustomer(me.id(), "Order placed", "Your order for "
                 + deviceName + " is placed. We will assign an executive for the pickup shortly.", order.getId());
 
         Map<String, Object> result = new LinkedHashMap<>();
@@ -216,10 +223,16 @@ public class CustomerOrderService {
         } catch (Exception e) {
             log.warn("Order {} answers unreadable", order.getId());
         }
+        String ref = OrderRefs.stored(order.getAnswers());
         if (r.answers() != null && r.answers().isObject()) {
             answers.setAll((ObjectNode) r.answers().deepCopy());
         }
         answers.remove("draft");
+        if (ref != null) {
+            answers.put(OrderRefs.KEY, ref);
+        } else {
+            answers.remove(OrderRefs.KEY);
+        }
         if (!name.isEmpty()) {
             answers.put("firstName", clean(r.firstName()));
             answers.put("lastName", clean(r.lastName()));
@@ -250,7 +263,7 @@ public class CustomerOrderService {
         customer.map(User::getEmail).filter(JsText::truthy).ifPresent(email ->
                 mail.sendSystemEmailAsync(email, "Fonzkart: Order Confirmed",
                         orderConfirmedHtml(customerName, device, "", order.getPrice())));
-        notify.notifyCustomer(order.getUserId(), "Order placed", "Your order #" + order.orderNumberValue() + " for "
+        notify.notifyCustomer(order.getUserId(), "Order placed", "Your order for "
                 + device + " is placed. We will assign an executive for the pickup shortly.", order.getId());
         return placed(order);
     }
@@ -263,6 +276,7 @@ public class CustomerOrderService {
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("id", o.getId());
             row.put("orderNumber", o.orderNumberValue());
+            row.put("orderRef", o.ref());
             row.put("device", o.getDevice());
             row.put("price", o.getPrice());
             row.put("createdAt", o.getCreatedAt() == null ? null : o.getCreatedAt().toString());
@@ -395,14 +409,16 @@ public class CustomerOrderService {
     }
 
     /**
-     * addOrder(): notify admins, zonal heads and the order's caretakers (in-app and by email); their phones honk. An
-     * order offered to several partners ({@code offered}): those partners get "New pickup near you" to accept it, and
-     * their RMs and zonal heads are its caretakers.
+     * addOrder(): notify admins, accountants, zonal heads and the order's caretakers (in-app and by email); their phones
+     * honk. An order offered to several partners ({@code offered}): those partners get "New pickup near you" to accept
+     * it, and their RMs and zonal heads are its caretakers. The customer who placed it is never among them, even when
+     * their account is a staff account (someone from the team testing the Customer app): they get their own
+     * confirmation instead. The partners it goes to then ring (PickupAlarm) until they accept or pause it.
      */
     private void broadcastNewOrder(CustomerOrder order, User routed, List<User> offered, String customerName) {
         try {
             List<User> recipients = new ArrayList<>(people.findByRoleIn(List.of(Roles.SUPER_ADMIN, Roles.ADMIN)));
-            recipients.addAll(people.findByRoleIn(List.of(Roles.ZONAL_HEAD)));
+            recipients.addAll(people.findByRoleIn(List.of(Roles.ZONAL_HEAD, Roles.ACCOUNTANT)));
             List<String> caretakerIds;
             if (offered.isEmpty()) {
                 caretakerIds = notify.caretakers(routed == null ? null : routed.getId());
@@ -426,29 +442,38 @@ public class CustomerOrderService {
             for (User u : recipients) {
                 unique.put(u.getEmail(), u);
             }
+            String customerId = order.getUserId();
+            unique.values().removeIf(u -> Objects.equals(u.getId(), customerId));
+            List<String> offeredIds = offered.stream().map(User::getId).filter(id -> !Objects.equals(id, customerId)).toList();
             String area = JsText.truthy(order.getPincode()) ? order.getPincode() : "unknown area";
             notify.notifyUsers(unique.values().stream().map(User::getId).toList(), "New Order: Action Required",
-                    "Order #" + order.orderNumberValue() + " for " + order.getDevice() + " placed in " + area + ".",
+                    "Order " + order.ref() + " for " + order.getDevice() + " placed in " + area + ".",
                     "order_new", order.getId(), true);
             if (!offered.isEmpty()) {
-                notify.notifyUsers(offered.stream().map(User::getId).toList(), "New pickup near you",
-                        "Order #" + order.orderNumberValue() + ": " + order.getDevice() + " in " + area + ", "
-                                + OrderWorkflow.rupees(order.getPrice()) + ". Accept it before another partner does.",
-                        OrderNotifications.ORDER_OPEN, order.getId(), true);
+                String offer = "Order " + order.ref() + ": " + order.getDevice() + " in " + area + ", "
+                        + OrderWorkflow.rupees(order.getPrice()) + ". Accept it before another partner does.";
+                notify.notifyUsers(offeredIds, "New pickup near you", offer, OrderNotifications.ORDER_OPEN, order.getId(),
+                        true, PickupAlarm.CATEGORY);
+                alarm.ring(order.getId(), offeredIds, "New pickup near you", offer, OrderNotifications.ORDER_OPEN);
                 // The partners it is offered to get the new-order email too, as the routed partner always did.
                 for (User p : offered) {
-                    if (JsText.truthy(p.getEmail())) {
+                    if (JsText.truthy(p.getEmail()) && !Objects.equals(p.getId(), customerId)) {
                         unique.putIfAbsent(p.getEmail(), p);
                     }
                 }
+            } else if (routed != null && !Objects.equals(routed.getId(), customerId)) {
+                // The one partner covering this pincode: the order is already theirs; it rings until they accept or pause it.
+                alarm.ring(order.getId(), List.of(routed.getId()), "New pickup for you",
+                        "Order " + order.ref() + ": " + order.getDevice() + " in " + area + ", "
+                                + OrderWorkflow.rupees(order.getPrice()) + ". Assign an executive.", "order_new");
             }
             notify.notifyRole(Roles.ADMIN, "New Order Placed",
-                    "New global order #" + order.orderNumberValue() + " needs assignment.", "order_new", order.getId());
+                    "New global order " + order.ref() + " needs assignment.", "order_new", order.getId());
 
             String html = newOrderAlertHtml(order, customerName);
             for (User u : unique.values()) {
                 mail.sendSystemEmailAsync(u.getEmail(),
-                        "New Order Alert: #" + order.orderNumberValue() + " (" + order.getPincode() + ")", html);
+                        "New Order Alert: " + order.ref() + " (" + order.getPincode() + ")", html);
             }
         } catch (RuntimeException e) {
             log.error("Critical Notification broadcast failed: {}", e.getMessage());
@@ -480,6 +505,9 @@ public class CustomerOrderService {
 
     private JsonNode withExecutive(AppOrderDto order, String riderId) {
         ObjectNode node = objectMapper.valueToTree(order);
+        if (node.get("answers") instanceof ObjectNode answers) {
+            answers.remove(OrderRefs.KEY); // the customer's own view: our order IDs stay ours
+        }
         Rider rider = JsText.truthy(riderId) ? riders.findById(riderId).orElse(null) : null;
         if (rider == null) {
             node.putNull("executive");
@@ -535,7 +563,7 @@ public class CustomerOrderService {
     private String newOrderAlertHtml(CustomerOrder order, String customerName) {
         return "<div style=\"font-family: sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 2px solid #10b981; border-radius: 15px;\">"
                 + "<h2 style=\"color: #10b981; font-size: 24px;\">🚀 New Order Received!</h2>"
-                + "<p style=\"font-size: 16px; color: #333;\">Order <b>#" + order.orderNumberValue()
+                + "<p style=\"font-size: 16px; color: #333;\">Order <b>" + escape(order.ref())
                 + "</b> has been placed and requires your attention.</p>"
                 + "<div style=\"background-color: #f0fdf4; padding: 20px; border-radius: 12px; margin: 20px 0; border: 1px solid #d1fae5;\">"
                 + "<p style=\"margin: 5px 0;\"><b>Device:</b> " + escape(order.getDevice()) + "</p>"

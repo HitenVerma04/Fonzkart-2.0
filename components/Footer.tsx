@@ -85,7 +85,6 @@ export default function Footer() {
                 <div className="border-t pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
                     <p className="text-sm text-muted-foreground text-foreground">
                         © {new Date().getFullYear()} {COMPANY.legalName} (Fonzkart). All rights reserved.
-                        <span className="block text-xs text-muted-foreground mt-1">GSTIN: {COMPANY.gstin}</span>
                     </p>
                     <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground justify-center md:justify-end">
                         <Link href="/privacy" className="hover:text-primary transition-colors">Privacy Policy</Link>

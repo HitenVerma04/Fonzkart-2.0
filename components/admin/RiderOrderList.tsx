@@ -1,13 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { updateOrderStatus, submitVerification, logoutExecutive, markPayoutPaidByExecutive } from '@/actions/executive';
+import { updateOrderStatus, submitVerification, logoutExecutive, markPayoutPaidByExecutive, confirmPriceCodeByExecutive, resendPriceCodeByExecutive, confirmPaymentCodeByExecutive, resendPaymentCodeByExecutive } from '@/actions/executive';
 import { MapPin, Phone, Calendar, CheckCircle2, Navigation, LogOut, Zap, Eye, X, Camera, AlertTriangle, Package, User, Mail, FileText } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Order } from '@/lib/store';
 import OrderDetails from '@/components/OrderDetails';
 import VerificationModal from '@/components/admin/VerificationModal';
-import { ORDER_STATUS, TONE_BADGE, displayPhone, parseAnswers, payoutOf, telHref, priceReviewOf, quotedPriceOf, statusLabel, statusTone } from '@/lib/order-status';
+import { ORDER_STATUS, TONE_BADGE, displayPhone, orderRef, parseAnswers, payoutOf, telHref, pendingPaymentConfirmOf, pendingPriceConfirmOf, priceReviewOf, quotedPriceOf, statusLabel, statusTone } from '@/lib/order-status';
 
 interface OrderAnswers {
     accessories?: string[];
@@ -36,12 +36,20 @@ export default function RiderOrderList({
     const [viewingOrder, setViewingOrder] = useState<Order | null>(null);
     const [verifyingOrder, setVerifyingOrder] = useState<Order | null>(null);
     const [activeTab, setActiveTab] = useState<'pending' | 'completed'>('pending');
+    /** The customer's code typed for each order waiting for one, and the last message about it. */
+    const [codes, setCodes] = useState<Record<string, string>>({});
+    const [codeNotes, setCodeNotes] = useState<Record<string, { tone: 'ok' | 'error'; text: string }>>({});
+    /** The partner's payment code typed for each order waiting for one, and the last message about it. */
+    const [payCodes, setPayCodes] = useState<Record<string, string>>({});
+    const [payNotes, setPayNotes] = useState<Record<string, { tone: 'ok' | 'error'; text: string }>>({});
 
     const handleStatusUpdate = async (id: string, newStatus: string, reason?: string) => {
         if (!confirm(`Mark order as ${newStatus}?`)) return;
         setUpdatingId(id);
         try {
-            await updateOrderStatus(id, newStatus, reason);
+            const r = await updateOrderStatus(id, newStatus, reason);
+            if (!r.success) alert(r.error || 'Failed to update');
+            else if (r.status === 'awaiting_payment_code') alert("Your partner got the amount and a code by email. Ask them for the code and enter it on the order: the customer is paid from the partner's wallet and the pickup is done.");
             router.refresh();
         } catch {
             alert('Failed to update');
@@ -72,6 +80,12 @@ export default function RiderOrderList({
             });
             if (isDecline) {
                 alert('Order verification declined and failed successfully.');
+            } else if (result.status === 'awaiting_customer_code') {
+                alert(result.emailed === false
+                    ? 'The new price is saved, but the email to the customer could not be sent. Use "Send the code again" on the order.'
+                    : 'No approval needed. The customer got the new price and a code by email: ask for the code and enter it on the order to complete the pickup.');
+            } else if (result.status === 'awaiting_payment_code') {
+                alert("Your partner got the amount and a code by email. Ask them for the code and enter it on the order: the customer is paid from the partner's wallet and the pickup is done.");
             } else if (result.status === ORDER_STATUS.PRICE_REVIEW) {
                 alert('Revised price sent for approval. Do not collect the device or pay yet — please ask the customer to wait.');
             } else {
@@ -81,6 +95,58 @@ export default function RiderOrderList({
             router.refresh();
         } catch (error: any) {
             alert(error?.message || (isDecline ? 'Failed to decline order' : 'Failed to pick up order'));
+        } finally {
+            setUpdatingId(null);
+        }
+    };
+
+    const handleConfirmCode = async (order: Order) => {
+        setUpdatingId(order.id);
+        try {
+            const r = await confirmPriceCodeByExecutive(order.id, codes[order.id] ?? '');
+            setCodeNotes(prev => ({ ...prev, [order.id]: r.success
+                ? { tone: 'ok', text: r.status === 'awaiting_payment_code' ? "Price confirmed. Now enter your partner's payment code." : 'Price confirmed. The device is picked up.' }
+                : { tone: 'error', text: r.error ?? 'Try again.' } }));
+            if (r.success) setCodes(prev => ({ ...prev, [order.id]: '' }));
+            router.refresh();
+        } finally {
+            setUpdatingId(null);
+        }
+    };
+
+    const handleResendCode = async (order: Order) => {
+        setUpdatingId(order.id);
+        try {
+            const r = await resendPriceCodeByExecutive(order.id);
+            setCodeNotes(prev => ({ ...prev, [order.id]: r.success
+                ? { tone: 'ok', text: `A new code was sent${r.sentTo ? ` to ${r.sentTo}` : ''}. The old one no longer works.` }
+                : { tone: 'error', text: r.error ?? 'Try again.' } }));
+            router.refresh();
+        } finally {
+            setUpdatingId(null);
+        }
+    };
+
+    const handleConfirmPayment = async (order: Order) => {
+        setUpdatingId(order.id);
+        try {
+            const r = await confirmPaymentCodeByExecutive(order.id, payCodes[order.id] ?? '');
+            setPayNotes(prev => ({ ...prev, [order.id]: r.success ? { tone: 'ok', text: 'Payment approved. The customer is being paid and the device is picked up.' } : { tone: 'error', text: r.error ?? 'Try again.' } }));
+            if (r.success) setPayCodes(prev => ({ ...prev, [order.id]: '' }));
+            router.refresh();
+        } finally {
+            setUpdatingId(null);
+        }
+    };
+
+    const handleResendPayment = async (order: Order) => {
+        setUpdatingId(order.id);
+        try {
+            const r = await resendPaymentCodeByExecutive(order.id);
+            setPayNotes(prev => ({ ...prev, [order.id]: r.success
+                ? { tone: 'ok', text: `A new code was sent to your partner${r.sentTo ? ` (${r.sentTo})` : ''}. The old one no longer works.` }
+                : { tone: 'error', text: r.error ?? 'Try again.' } }));
+            router.refresh();
         } finally {
             setUpdatingId(null);
         }
@@ -153,8 +219,15 @@ export default function RiderOrderList({
                         const review = priceReviewOf(order);
                         const payout = payoutOf(order);
                         // Show the last rejection only while it is the latest price decision.
-                        const hasRejection = !!answersObj.adminRejectionLog && answersObj.adminRejectionLog.length > 0 && (!review || review.decision === 'rejected');
-                        const priceApproved = review?.decision === 'approved';
+                        const hasRejection = !!answersObj.adminRejectionLog && answersObj.adminRejectionLog.length > 0 && (!review || review.decision === 'rejected')
+                            && !(order.status === ORDER_STATUS.ASSIGNED && pendingPriceConfirmOf(order));
+                        // A changed price waiting for the customer's code (emailed to them).
+                        const priceConfirm = order.status === ORDER_STATUS.ASSIGNED ? pendingPriceConfirmOf(order) : null;
+                        const codeNote = codeNotes[order.id];
+                        // Paying the customer from the partner wallet, waiting for the partner's code (emailed to them).
+                        const paymentConfirm = order.status === ORDER_STATUS.ASSIGNED && !priceConfirm ? pendingPaymentConfirmOf(order) : null;
+                        const payNote = payNotes[order.id];
+                        const priceApproved = review?.decision === 'approved' && !priceConfirm && !paymentConfirm;
                         const isOpen = order.status === ORDER_STATUS.ASSIGNED || order.status === ORDER_STATUS.PRICE_REVIEW;
                         const lastRejection = hasRejection ? answersObj.adminRejectionLog![answersObj.adminRejectionLog!.length - 1] : null;
 
@@ -168,7 +241,7 @@ export default function RiderOrderList({
                                         <div>
                                             <p className="font-bold text-base sm:text-lg text-foreground line-clamp-1">{order.device}</p>
                                             <div className="flex flex-col sm:flex-row sm:items-center gap-2 mt-1 sm:mt-1.5 font-mono text-xs text-muted-foreground">
-                                                <span>FZK-{order.orderNumber || ''}</span>
+                                                <span>{orderRef(order)}</span>
                                                 <span className="hidden sm:inline">•</span>
                                                 <span>{new Date(order.date).toLocaleDateString()}</span>
                                             </div>
@@ -263,6 +336,81 @@ export default function RiderOrderList({
                                     </div>
                                 </div>
 
+                                {priceConfirm && (
+                                    <div className="mx-4 sm:mx-6 mt-4 p-4 rounded-xl border border-green-200 bg-green-50/60 dark:bg-green-950/20 dark:border-green-900/40 space-y-3">
+                                        <h4 className="font-bold text-foreground">Customer's code</h4>
+                                        <p className="text-3xl font-extrabold text-green-600">₹{priceConfirm.price.toLocaleString('en-IN')}</p>
+                                        <p className="text-sm text-muted-foreground">
+                                            {priceConfirm.price !== priceConfirm.quotedPrice ? `Quoted ₹${priceConfirm.quotedPrice.toLocaleString('en-IN')}. ` : ''}
+                                            The customer got this price and a code by email{priceConfirm.sentTo ? ` (${priceConfirm.sentTo})` : ''}. If they accept the price, ask for the 6-digit code and enter it here. Don't take the device without it.
+                                        </p>
+                                        {priceConfirm.emailed === false && !codeNote && (
+                                            <p className="text-sm font-medium text-destructive">The email could not be sent. Send the code again.</p>
+                                        )}
+                                        {codeNote && (
+                                            <p className={`text-sm font-medium ${codeNote.tone === 'ok' ? 'text-green-700 dark:text-green-400' : 'text-destructive'}`}>{codeNote.text}</p>
+                                        )}
+                                        <div className="flex gap-2">
+                                            <input
+                                                value={codes[order.id] ?? ''}
+                                                onChange={e => setCodes(prev => ({ ...prev, [order.id]: e.target.value.replace(/\D/g, '').slice(0, 6) }))}
+                                                inputMode="numeric"
+                                                autoComplete="one-time-code"
+                                                placeholder="6 digits"
+                                                aria-label="Customer's code"
+                                                className="flex-1 min-w-0 h-12 px-4 rounded-xl border bg-card text-lg font-mono tracking-[0.4em] outline-none focus:ring-2 focus:ring-primary/30"
+                                            />
+                                            <button
+                                                onClick={() => handleConfirmCode(order)}
+                                                disabled={!!updatingId || (codes[order.id] ?? '').length !== 6}
+                                                className="px-4 h-12 bg-primary text-white font-bold rounded-xl hover:bg-primary/90 transition-all disabled:opacity-50"
+                                            >
+                                                Confirm and pick up
+                                            </button>
+                                        </div>
+                                        <button onClick={() => handleResendCode(order)} disabled={!!updatingId} className="text-xs font-bold text-primary hover:underline disabled:opacity-50">
+                                            Send the code again
+                                        </button>
+                                    </div>
+                                )}
+
+                                {paymentConfirm && (
+                                    <div className="mx-4 sm:mx-6 mt-4 p-4 rounded-xl border border-green-200 bg-green-50/60 dark:bg-green-950/20 dark:border-green-900/40 space-y-3">
+                                        <h4 className="font-bold text-foreground">Partner's payment code</h4>
+                                        <p className="text-3xl font-extrabold text-green-600">₹{paymentConfirm.price.toLocaleString('en-IN')}</p>
+                                        <p className="text-sm text-muted-foreground">
+                                            Fonzkart pays the customer this amount from your partner's wallet. Your partner got the amount and a code by email{paymentConfirm.sentTo ? ` (${paymentConfirm.sentTo})` : ''}. Ask your partner for the 6-digit code and enter it here: the customer is paid and the pickup is done. You don't pay anything. Don't take the device without it.
+                                        </p>
+                                        {paymentConfirm.emailed === false && !payNote && (
+                                            <p className="text-sm font-medium text-destructive">The email could not be sent. Send the code again.</p>
+                                        )}
+                                        {payNote && (
+                                            <p className={`text-sm font-medium ${payNote.tone === 'ok' ? 'text-green-700 dark:text-green-400' : 'text-destructive'}`}>{payNote.text}</p>
+                                        )}
+                                        <div className="flex gap-2">
+                                            <input
+                                                value={payCodes[order.id] ?? ''}
+                                                onChange={e => setPayCodes(prev => ({ ...prev, [order.id]: e.target.value.replace(/[^0-9]/g, '').slice(0, 6) }))}
+                                                inputMode="numeric"
+                                                autoComplete="one-time-code"
+                                                placeholder="6 digits"
+                                                aria-label="Partner's payment code"
+                                                className="flex-1 min-w-0 h-12 px-4 rounded-xl border bg-card text-lg font-mono tracking-[0.4em] outline-none focus:ring-2 focus:ring-primary/30"
+                                            />
+                                            <button
+                                                onClick={() => handleConfirmPayment(order)}
+                                                disabled={!!updatingId || (payCodes[order.id] ?? '').length !== 6}
+                                                className="px-4 h-12 bg-primary text-white font-bold rounded-xl hover:bg-primary/90 transition-all disabled:opacity-50"
+                                            >
+                                                Pay and pick up
+                                            </button>
+                                        </div>
+                                        <button onClick={() => handleResendPayment(order)} disabled={!!updatingId} className="text-xs font-bold text-primary hover:underline disabled:opacity-50">
+                                            Send the code again
+                                        </button>
+                                    </div>
+                                )}
+
                                 {order.status === 'assigned' && (
                                     <div className="pt-4 space-y-4 mx-4 sm:mx-6 mb-4 sm:mb-6">
                                         {priceApproved && (
@@ -337,6 +485,7 @@ export default function RiderOrderList({
                                                 <Camera className="w-5 h-5" />
                                                 Start Verification
                                             </button>
+                                            {!priceConfirm && !paymentConfirm && (<>
                                             <div className="text-center">
                                                 <span className="text-xs text-muted-foreground mx-2 uppercase tracking-widest font-bold">OR</span>
                                             </div>
@@ -354,6 +503,7 @@ export default function RiderOrderList({
                                                 <CheckCircle2 className="w-5 h-5" />
                                                 {priceApproved ? `Confirm Pickup at ₹${order.price.toLocaleString()}` : 'Condition Matches Perfectly'}
                                             </button>
+                                            </>)}
                                         </div>
                                     </div>
                                 )}

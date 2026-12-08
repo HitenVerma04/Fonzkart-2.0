@@ -29,6 +29,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalLong;
 import java.util.function.Consumer;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -45,6 +46,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 public class OrderWorkflow {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(OrderWorkflow.class);
+
     /** Who made a change; {@code name} is shown to staff (hub receipts, payouts). */
     public record Actor(String role, String id, String name) {
     }
@@ -59,10 +62,12 @@ public class OrderWorkflow {
     private final TransactionTemplate tx;
     private final WalletOrderHooks wallet;
     private final InvoiceService invoices;
+    private final PickupAlarm alarm;
+    private final PriceCodes codes;
 
     public OrderWorkflow(CustomerOrderRepository orders, RiderRepository riders, UserRepository users,
                          OrderNotifications notify, OrderJson json, TransactionTemplate tx, WalletOrderHooks wallet,
-                         InvoiceService invoices) {
+                         InvoiceService invoices, PickupAlarm alarm, PriceCodes codes) {
         this.orders = orders;
         this.riders = riders;
         this.users = users;
@@ -71,6 +76,8 @@ public class OrderWorkflow {
         this.tx = tx;
         this.wallet = wallet;
         this.invoices = invoices;
+        this.alarm = alarm;
+        this.codes = codes;
     }
 
     /** staffActor(staff): the display name for logs shown to staff. */
@@ -118,11 +125,11 @@ public class OrderWorkflow {
         });
 
         notify.notifyUsers(List.of(partner.getId()), "Order routed to you",
-                "Order #" + order.getOrderNumber() + " (" + order.getDevice() + ") is now yours to assign.",
+                "Order " + order.ref() + " (" + order.getDevice() + ") is now yours to assign.",
                 "order_new", order.getId());
         if (hadExecutive) {
             notify.notifyRider(order.getRiderId(), "Order reassigned",
-                    "Order #" + order.getOrderNumber() + " was moved to another partner and is no longer yours.",
+                    "Order " + order.ref() + " was moved to another partner and is no longer yours.",
                     "order_assigned", order.getId());
         }
         return result("changed", true);
@@ -140,6 +147,7 @@ public class OrderWorkflow {
         }
         CustomerOrder order = ctx.order();
         if (staff.id().equals(order.getPartnerId())) {
+            alarm.stop(order.getId()); // already theirs (routed to them): accepting just stops the ringing
             return result("changed", false);
         }
         if (JsText.truthy(order.getPartnerId())) {
@@ -149,6 +157,8 @@ public class OrderWorkflow {
         wallet.requireCanHold(staff.id(), order);
         tx.executeWithoutResult(s -> {
             CustomerOrder current = claimable(order.getId(), staff.id());
+            // Partner wallet: the price is held as soon as the partner takes the order up.
+            wallet.onTakenUp(current, staff.id(), actorKey(staff.role(), staff.id()));
             ObjectNode answers = json.parseAnswers(current.getAnswers());
             ObjectNode entry = F.objectNode();
             entry.put("date", now());
@@ -162,6 +172,7 @@ public class OrderWorkflow {
                 o.setAnswers(json.stringify(answers));
             });
         });
+        alarm.stop(order.getId());
         notify.notifyCustomer(order.getUserId(), "Pickup partner found",
                 "A Fonzkart partner accepted the pickup of your " + order.getDevice()
                         + ". We will assign an executive shortly.", order.getId());
@@ -213,11 +224,11 @@ public class OrderWorkflow {
             });
         });
         notify.notifyRider(rider.getId(), "New Task Assigned",
-                "You have been assigned order #" + order.getOrderNumber() + " for pickup.", "order_assigned", order.getId(),
+                "You have been assigned order " + order.ref() + " for pickup.", "order_assigned", order.getId(),
                 true);
         if (JsText.truthy(order.getRiderId()) && !order.getRiderId().equals(rider.getId())) {
             notify.notifyRider(order.getRiderId(), "Order reassigned",
-                    "Order #" + order.getOrderNumber() + " was given to another executive.", "order_assigned", order.getId());
+                    "Order " + order.ref() + " was given to another executive.", "order_assigned", order.getId());
         }
         notify.notifyCustomer(order.getUserId(), "Executive assigned",
                 rider.getName() + " will pick up your " + order.getDevice() + ". They will call you before arriving.",
@@ -227,9 +238,21 @@ public class OrderWorkflow {
 
     // ------------------------------------------------------------------------------------------------ price review
 
+    /** submitPickup's answer when the customer's code is needed (not an order status: the order stays assigned). */
+    public static final String AWAITING_CODE = "awaiting_customer_code";
+    /** The pickup waits for the partner's payment code (the wallet pays this customer). */
+    public static final String AWAITING_PAYMENT_CODE = "awaiting_payment_code";
+
     /**
-     * The executive's pickup decision. The quoted price stands: picked up. A different price: the order waits for
-     * approval (partner, RM, zonal head or admin) before the device may be collected.
+     * The executive's pickup decision.
+     * <ul>
+     * <li>The quoted price stands: picked up.</li>
+     * <li>The system's price for the checked answers (the check changed it, e.g. a flawless screen found average): no
+     * approval. The customer gets the price and a code by email ({@link PriceCodes}); the executive enters the code
+     * ({@link #confirmPriceCode}) and the device is picked up.</li>
+     * <li>Any other price (the executive changed the system's price): the order waits for approval (partner, RM, zonal
+     * head or admin) before the device may be collected; then the customer's code as above.</li>
+     * </ul>
      */
     public Map<String, Object> submitPickup(CustomerOrder order, JsonNode priceInput, JsonNode riderAnswers,
                                             JsonNode images, JsonNode updatedAnswers) {
@@ -241,37 +264,33 @@ public class OrderWorkflow {
 
         ObjectNode answers = json.parseAnswers(order.getAnswers());
         answers.setAll(json.parseAnswers(updatedAnswers));
+        // A new check replaces the codes still waiting (and the app's copy never sets one).
+        answers.remove(PriceCodes.KEY);
+        answers.remove(PriceCodes.PAYMENT_KEY);
         String[] imageList = strings(images);
         String riderAnswersText = json.stringify(riderAnswers);
 
         if (price == order.getPrice()) {
-            if (!JsValues.truthy(answers.get("hubStatus"))) {
-                answers.put("hubStatus", "pending");
-            }
-            // Partner wallet: charged and the customer's payout recorded in the same transaction as the pickup.
-            boolean walletPays = Boolean.TRUE.equals(tx.execute(s -> {
-                ObjectNode walletPayout = wallet.chargeAtPickup(order, price, answers, executiveKey(order));
-                if (walletPayout != null) {
-                    answers.set("payout", walletPayout);
-                }
-                update(order, o -> {
-                    o.setRiderAnswers(riderAnswersText);
-                    o.setVerificationImages(imageList);
-                    o.setOfferedPrice((int) price);
-                    o.setStatus(OrderStatus.PICKED_UP);
-                    o.setAnswers(json.stringify(answers));
-                });
-                return walletPayout != null;
-            }));
-            notify.notifyCustomer(order.getUserId(), "Device picked up",
-                    "Your " + order.getDevice() + " was picked up at " + rupees(price) + ".", order.getId());
-            notifyPartnerPickedUp(order, price);
-            if (walletPays) {
-                wallet.afterPickup(order.getId());
-            }
-            // The pickup invoice: issued now and emailed to the customer and the partner (never fails the pickup).
-            invoices.afterPickup(order.getId());
-            return result("status", OrderStatus.PICKED_UP);
+            return pickUp(order, price, answers, o -> {
+                o.setRiderAnswers(riderAnswersText);
+                o.setVerificationImages(imageList);
+            });
+        }
+
+        OptionalLong system = codes.systemPrice(order, answers);
+        if (system.isPresent() && price == system.getAsLong() && codes.canEmail(order)) {
+            PriceCodes.Issued issued = codes.issue(order, price, order.getPrice(), 1);
+            answers.set(PriceCodes.KEY, issued.confirm());
+            update(order, o -> {
+                o.setRiderAnswers(riderAnswersText);
+                o.setVerificationImages(imageList);
+                o.setOfferedPrice((int) price);
+                o.setAnswers(json.stringify(answers));
+            });
+            notifyCustomerOfCode(order, price, order.getPrice());
+            Map<String, Object> r = result("status", AWAITING_CODE);
+            r.put("emailed", issued.emailed());
+            return r;
         }
 
         ObjectNode review = F.objectNode();
@@ -282,6 +301,10 @@ public class OrderWorkflow {
             review.put("quotedPrice", order.getPrice());
         }
         review.put("requestedPrice", price);
+        if (system.isPresent()) {
+            // What the system worked out for the checked answers, for the approver.
+            review.put("systemPrice", system.getAsLong());
+        }
         review.put("requestedAt", now());
         review.put("decision", "pending");
         answers.set("priceReview", review);
@@ -296,7 +319,7 @@ public class OrderWorkflow {
         List<String> approvers = new ArrayList<>(notify.caretakers(order.getPartnerId()));
         approvers.addAll(notify.adminIds());
         notify.notifyUsers(approvers, "Price approval needed",
-                "Order #" + order.getOrderNumber() + ": the executive offers ₹" + price + " instead of ₹" + order.getPrice()
+                "Order " + order.ref() + ": the executive offers ₹" + price + " instead of ₹" + order.getPrice()
                         + ". Approve or reject it.", "order_price_review", order.getId());
         notify.notifyCustomer(order.getUserId(), "Revised price under review",
                 "After checking your " + order.getDevice() + ", the executive offered " + rupees(price) + " (quoted "
@@ -344,6 +367,14 @@ public class OrderWorkflow {
             decided.put("decision", "approved");
             decided.put("approvedPrice", price);
             answers.set("priceReview", decided);
+            // A price other than the customer's quote: the customer accepts it with the code from their email.
+            JsonNode quotedNode = answers.get("quotedPrice");
+            long quotedPrice = quotedNode != null && quotedNode.isNumber() ? quotedNode.asLong() : order.getPrice();
+            boolean needsCode = price != quotedPrice && codes.canEmail(order);
+            answers.remove(PriceCodes.KEY);
+            if (needsCode) {
+                answers.set(PriceCodes.KEY, codes.issue(order, price, quotedPrice, 1).confirm());
+            }
             tx.executeWithoutResult(s -> {
                 wallet.onPriceApproved(order, price, actorKey(ctx.staff().role(), ctx.staff().id()));
                 update(order, o -> {
@@ -353,11 +384,16 @@ public class OrderWorkflow {
                     o.setAnswers(json.stringify(answers));
                 });
             });
-            notify.notifyRider(order.getRiderId(), "Price approved",
-                    "Order #" + order.getOrderNumber() + ": ₹" + price + " approved. Pay the customer and confirm the pickup.",
+            notify.notifyRider(order.getRiderId(), "Price approved", needsCode
+                    ? "Order " + order.ref() + ": ₹" + price + " approved. The customer got the price and a code by email: enter the code to complete the pickup."
+                    : "Order " + order.ref() + ": ₹" + price + " approved. Pay the customer and confirm the pickup.",
                     "order_assigned", order.getId());
-            notify.notifyCustomer(order.getUserId(), "Revised price approved",
-                    "The revised price of " + rupees(price) + " for your " + order.getDevice() + " was approved.", order.getId());
+            if (needsCode) {
+                notifyCustomerOfCode(order, price, quotedPrice);
+            } else {
+                notify.notifyCustomer(order.getUserId(), "Revised price approved",
+                        "The revised price of " + rupees(price) + " for your " + order.getDevice() + " was approved.", order.getId());
+            }
             return result("price", price);
         }
 
@@ -386,7 +422,7 @@ public class OrderWorkflow {
             o.setAnswers(json.stringify(answers));
         });
         notify.notifyRider(order.getRiderId(), "Revised price rejected",
-                JsText.trim("Order #" + order.getOrderNumber() + ": the revised price was not approved. " + reason),
+                JsText.trim("Order " + order.ref() + ": the revised price was not approved. " + reason),
                 "order_assigned", order.getId());
         notify.notifyCustomer(order.getUserId(), "Price check continues",
                 "The revised price was not approved. The executive will check your " + order.getDevice() + " again.",
@@ -407,7 +443,7 @@ public class OrderWorkflow {
         entry.put("by", Roles.FIELD_EXECUTIVE.equals(actor.role()) ? "executive" : actor.role());
         OrderJson.appendToLog(answers, "failLog", entry);
         tx.executeWithoutResult(s -> {
-            wallet.onClosed(order.getId(), "Order #" + order.getOrderNumber() + " cancelled", actorKey(actor.role(), actor.id()));
+            wallet.onClosed(order.getId(), "Order " + order.ref() + " cancelled", actorKey(actor.role(), actor.id()));
             update(order, o -> {
                 o.setStatus(OrderStatus.FAILED);
                 o.setAnswers(json.stringify(answers));
@@ -472,7 +508,7 @@ public class OrderWorkflow {
         });
         if (JsText.truthy(order.getPartnerId())) {
             notify.notifyUsers(List.of(order.getPartnerId()), "Delivered to the hub",
-                    "Order #" + order.getOrderNumber() + ": " + executiveName(order) + " delivered the " + order.getDevice()
+                    "Order " + order.ref() + ": " + executiveName(order) + " delivered the " + order.getDevice()
                             + " to the hub.", OrderNotifications.ORDER_PROGRESS, order.getId());
         }
     }
@@ -481,7 +517,7 @@ public class OrderWorkflow {
     private void notifyPartnerPickedUp(CustomerOrder order, long price) {
         if (JsText.truthy(order.getPartnerId())) {
             notify.notifyUsers(List.of(order.getPartnerId()), "Device picked up",
-                    "Order #" + order.getOrderNumber() + ": " + executiveName(order) + " picked up the " + order.getDevice()
+                    "Order " + order.ref() + ": " + executiveName(order) + " picked up the " + order.getDevice()
                             + " at " + rupees(price) + ".", OrderNotifications.ORDER_PROGRESS, order.getId());
         }
     }
@@ -492,10 +528,228 @@ public class OrderWorkflow {
                 : "The executive";
     }
 
-    /** The executive confirms the pickup at the order's current (quoted or approved) price. */
-    public void confirmPickup(CustomerOrder order) {
+    /**
+     * The customer's code for the changed price ({@link PriceCodes}): the right code picks the device up at that price;
+     * a wrong one counts against {@link PriceCodes#MAX_ATTEMPTS}.
+     */
+    public Map<String, Object> confirmPriceCode(CustomerOrder order, String code) {
         requireStatus(OrderStatus.ASSIGNED.equals(OrderStatus.normalize(order.getStatus())));
         ObjectNode answers = json.parseAnswers(order.getAnswers());
+        ObjectNode confirm = PriceCodes.pending(answers);
+        if (confirm == null) {
+            throw invalid("No price is waiting for the customer's code. Check the device again.");
+        }
+        int attempts = confirm.path("attempts").asInt(0);
+        if (attempts >= PriceCodes.MAX_ATTEMPTS) {
+            throw invalid("Too many wrong codes. Send the customer a new code.");
+        }
+        if (PriceCodes.expired(confirm)) {
+            throw invalid("The code has expired. Send the customer a new code.");
+        }
+        if (!codes.matches(order.getId(), confirm, code)) {
+            confirm.put("attempts", attempts + 1);
+            answers.set(PriceCodes.KEY, confirm);
+            update(order, o -> o.setAnswers(json.stringify(answers)));
+            int left = PriceCodes.MAX_ATTEMPTS - attempts - 1;
+            throw invalid(left > 0
+                    ? "That code is not right. " + left + (left == 1 ? " try" : " tries") + " left."
+                    : "That code is not right. Send the customer a new code.");
+        }
+        long price = confirm.path("price").asLong();
+        confirm.put("status", "confirmed");
+        confirm.put("confirmedAt", now());
+        confirm.remove("codeMac");
+        answers.set(PriceCodes.KEY, confirm);
+        JsonNode quoted = answers.get("quotedPrice");
+        if (quoted == null || !quoted.isNumber()) {
+            answers.put("quotedPrice", confirm.path("quotedPrice").asLong(order.getPrice()));
+        }
+        return pickUp(order, price, answers, o -> { });
+    }
+
+    /** A new code for the price waiting for the customer (the email did not arrive, or the code expired). */
+    public Map<String, Object> resendPriceCode(CustomerOrder order) {
+        requireStatus(OrderStatus.ASSIGNED.equals(OrderStatus.normalize(order.getStatus())));
+        ObjectNode answers = json.parseAnswers(order.getAnswers());
+        ObjectNode confirm = PriceCodes.pending(answers);
+        if (confirm == null) {
+            throw invalid("No price is waiting for the customer's code. Check the device again.");
+        }
+        int sends = confirm.path("sends").asInt(1);
+        if (sends >= PriceCodes.MAX_SENDS) {
+            throw invalid("Too many codes sent. Call your partner.");
+        }
+        long price = confirm.path("price").asLong();
+        long quoted = confirm.path("quotedPrice").asLong(order.getPrice());
+        PriceCodes.Issued issued = codes.issue(order, price, quoted, sends + 1);
+        answers.set(PriceCodes.KEY, issued.confirm());
+        update(order, o -> o.setAnswers(json.stringify(answers)));
+        Map<String, Object> r = result("emailed", issued.emailed());
+        r.put("sentTo", issued.confirm().path("sentTo").asText(""));
+        return r;
+    }
+
+    /**
+     * The partner wallet pays this customer: before the pickup the partner approves the payment with the code sent to
+     * their email (the PriceCodes payment code). Returns the reply when the pickup now waits for that code (what the
+     * check gave is saved; a code still valid for this amount is not sent again), or null when the pickup goes ahead:
+     * the wallet does not pay this order, or the partner approved this amount.
+     */
+    private Map<String, Object> awaitPartnerCode(CustomerOrder order, long price, ObjectNode answers, Consumer<CustomerOrder> also) {
+        if (PriceCodes.paymentApproved(answers, price) || !wallet.needsPartnerCode(order, price, answers)) {
+            return null;
+        }
+        if (!codes.canEmailPartner(order)) {
+            log.warn("[payment code] order {}: the partner has no email address; the wallet pays without their code", order.getId());
+            return null;
+        }
+        ObjectNode pending = PriceCodes.pendingPayment(answers);
+        boolean stillValid = pending != null && pending.path("price").asLong() == price && !PriceCodes.expired(pending)
+                && pending.path("attempts").asInt(0) < PriceCodes.MAX_ATTEMPTS && pending.path("emailed").asBoolean(false);
+        boolean emailed = true;
+        if (!stillValid) {
+            String executive = executiveName(order);
+            PriceCodes.Issued issued = codes.issuePayment(order, price, 1, executive, WalletOrderHooks.destinationOf(answers));
+            answers.set(PriceCodes.PAYMENT_KEY, issued.confirm());
+            emailed = issued.emailed();
+            notify.notifyUsers(List.of(order.getPartnerId()), "Approve the payment",
+                    "Order " + order.ref() + ": " + executive + " is paying the customer " + rupees(price)
+                            + " from your wallet. The code is in your email: share it with them to approve.",
+                    "wallet_payout", order.getId());
+        }
+        update(order, o -> {
+            also.accept(o);
+            o.setAnswers(json.stringify(answers));
+        });
+        Map<String, Object> r = result("status", AWAITING_PAYMENT_CODE);
+        r.put("emailed", emailed);
+        return r;
+    }
+
+    /**
+     * The partner's payment code: right, and the wallet pays the customer and the device is picked up at the amount the
+     * partner approved; a wrong one counts against {@link PriceCodes#MAX_ATTEMPTS}.
+     */
+    public Map<String, Object> confirmPaymentCode(CustomerOrder order, String code) {
+        requireStatus(OrderStatus.ASSIGNED.equals(OrderStatus.normalize(order.getStatus())));
+        ObjectNode answers = json.parseAnswers(order.getAnswers());
+        ObjectNode confirm = PriceCodes.pendingPayment(answers);
+        if (confirm == null) {
+            throw invalid("No payment is waiting for your partner's code.");
+        }
+        if (PriceCodes.pending(answers) != null) {
+            throw invalid("Enter the customer's code to confirm the new price.");
+        }
+        int attempts = confirm.path("attempts").asInt(0);
+        if (attempts >= PriceCodes.MAX_ATTEMPTS) {
+            throw invalid("Too many wrong codes. Send your partner a new code.");
+        }
+        if (PriceCodes.expired(confirm)) {
+            throw invalid("The code has expired. Send your partner a new code.");
+        }
+        if (!codes.matchesPayment(order.getId(), confirm, code)) {
+            confirm.put("attempts", attempts + 1);
+            answers.set(PriceCodes.PAYMENT_KEY, confirm);
+            update(order, o -> o.setAnswers(json.stringify(answers)));
+            int left = PriceCodes.MAX_ATTEMPTS - attempts - 1;
+            throw invalid(left > 0
+                    ? "That code is not right. " + left + (left == 1 ? " try" : " tries") + " left."
+                    : "That code is not right. Send your partner a new code.");
+        }
+        long price = confirm.path("price").asLong();
+        confirm.put("status", "confirmed");
+        confirm.put("confirmedAt", now());
+        confirm.remove("codeMac");
+        answers.set(PriceCodes.PAYMENT_KEY, confirm);
+        return pickUp(order, price, answers, o -> { });
+    }
+
+    /** A new payment code for the partner (the email did not arrive, or the code expired or ran out of tries). */
+    public Map<String, Object> resendPaymentCode(CustomerOrder order) {
+        requireStatus(OrderStatus.ASSIGNED.equals(OrderStatus.normalize(order.getStatus())));
+        ObjectNode answers = json.parseAnswers(order.getAnswers());
+        ObjectNode confirm = PriceCodes.pendingPayment(answers);
+        if (confirm == null) {
+            throw invalid("No payment is waiting for your partner's code.");
+        }
+        int sends = confirm.path("sends").asInt(1);
+        if (sends >= PriceCodes.MAX_SENDS) {
+            throw invalid("Too many codes sent. Call your partner.");
+        }
+        long price = confirm.path("price").asLong();
+        wallet.needsPartnerCode(order, price, answers); // refused when the wallet can no longer pay it
+        PriceCodes.Issued issued = codes.issuePayment(order, price, sends + 1, executiveName(order),
+                WalletOrderHooks.destinationOf(answers));
+        answers.set(PriceCodes.PAYMENT_KEY, issued.confirm());
+        update(order, o -> o.setAnswers(json.stringify(answers)));
+        Map<String, Object> r = result("emailed", issued.emailed());
+        r.put("sentTo", issued.confirm().path("sentTo").asText(""));
+        return r;
+    }
+
+    /**
+     * The device is collected at {@code price}: the partner wallet charged (when it pays this customer) in the same
+     * transaction, then the customer and the partner told and the pickup invoice issued.
+     */
+    private Map<String, Object> pickUp(CustomerOrder order, long price, ObjectNode answers, Consumer<CustomerOrder> also) {
+        Map<String, Object> waiting = awaitPartnerCode(order, price, answers, also);
+        if (waiting != null) {
+            return waiting;
+        }
+        if (!JsValues.truthy(answers.get("hubStatus"))) {
+            answers.put("hubStatus", "pending");
+        }
+        boolean walletPays = Boolean.TRUE.equals(tx.execute(s -> {
+            if (price != order.getPrice()) {
+                // The check changed the price without an approval: the wallet's hold follows it, as on approval.
+                wallet.onPriceApproved(order, price, executiveKey(order));
+            }
+            ObjectNode walletPayout = wallet.chargeAtPickup(order, price, answers, executiveKey(order));
+            if (walletPayout != null) {
+                answers.set("payout", walletPayout);
+            }
+            update(order, o -> {
+                also.accept(o);
+                o.setPrice((int) price);
+                o.setOfferedPrice((int) price);
+                o.setStatus(OrderStatus.PICKED_UP);
+                o.setAnswers(json.stringify(answers));
+            });
+            return walletPayout != null;
+        }));
+        notify.notifyCustomer(order.getUserId(), "Device picked up",
+                "Your " + order.getDevice() + " was picked up at " + rupees(price) + ".", order.getId());
+        notifyPartnerPickedUp(order, price);
+        if (walletPays) {
+            wallet.afterPickup(order.getId());
+        }
+        // The pickup invoice: issued now and emailed to the customer and the partner (never fails the pickup).
+        invoices.afterPickup(order.getId());
+        return result("status", OrderStatus.PICKED_UP);
+    }
+
+    /** The customer's inbox and phone: the new price and where the code is (never the code itself). */
+    private void notifyCustomerOfCode(CustomerOrder order, long price, long quoted) {
+        notify.notifyCustomer(order.getUserId(), "Confirm the new price",
+                "After the check of your " + order.getDevice() + " the price is " + rupees(price) + " (quoted " + rupees(quoted)
+                        + "). The code to accept it is in your email: share it with the executive only if you accept.",
+                order.getId());
+    }
+
+    /**
+     * The executive confirms the pickup at the order's current (quoted or approved) price. When the partner wallet pays
+     * the customer, the pickup first waits for the partner's payment code (the reply's status says so).
+     */
+    public Map<String, Object> confirmPickup(CustomerOrder order) {
+        requireStatus(OrderStatus.ASSIGNED.equals(OrderStatus.normalize(order.getStatus())));
+        ObjectNode answers = json.parseAnswers(order.getAnswers());
+        if (PriceCodes.pending(answers) != null) {
+            throw invalid("Enter the customer's code to confirm the new price.");
+        }
+        Map<String, Object> waiting = awaitPartnerCode(order, order.getPrice(), answers, o -> { });
+        if (waiting != null) {
+            return waiting;
+        }
         if (!JsValues.truthy(answers.get("hubStatus"))) {
             answers.put("hubStatus", "pending");
         }
@@ -517,6 +771,7 @@ public class OrderWorkflow {
             wallet.afterPickup(order.getId());
         }
         invoices.afterPickup(order.getId());
+        return result("status", OrderStatus.PICKED_UP);
     }
 
     /**

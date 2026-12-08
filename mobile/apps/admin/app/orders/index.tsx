@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useStaffOrders, type AppOrder } from '@fonzkart/api';
-import { ORDER_STATUS, isFailed, normalizeStatus } from '@fonzkart/core';
+import { ORDER_STATUS, isFailed, normalizeStatus, orderRef } from '@fonzkart/core';
 import { EmptyState, ErrorState, Loading, OrderCard, SearchField, Segmented, colors, font, spacing } from '@fonzkart/ui';
 
 type Filter = 'all' | 'new' | 'review' | 'active' | 'picked' | 'hub' | 'failed';
@@ -30,7 +30,7 @@ export default function Orders() {
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     return (page.data?.orders ?? []).filter(o => (filter === 'all' || filterOf(o) === filter) && (!q
-      || `#${o.orderNumber} ${o.device} ${o.user?.name ?? ''} ${o.user?.phone ?? ''} ${o.pincode ?? ''} ${o.address}`.toLowerCase().includes(q)));
+      || `${orderRef(o)} #${o.orderNumber} ${o.device} ${o.user?.name ?? ''} ${o.user?.phone ?? ''} ${o.pincode ?? ''} ${o.address}`.toLowerCase().includes(q)));
   }, [page.data, filter, query]);
 
   if (page.isPending) return <Loading label="Loading orders…" />;
@@ -66,7 +66,7 @@ export default function Orders() {
       ListEmptyComponent={<EmptyState message="No orders here." />}
       renderItem={({ item }) => (
         <OrderCard
-          orderNumber={item.orderNumber}
+          orderRef={orderRef(item)}
           device={item.device}
           price={item.price}
           status={item.status}

@@ -38,15 +38,16 @@ class PriceCalculatorTest {
     }
 
     @Test
-    void theDeviceAgeCountsOnlyWithTheGstBill() throws Exception {
-        // 0-3 months with the bill takes nothing; the same age without the bill counts as out of warranty.
+    void theQuoteCountsTheDeviceAgeWithOrWithoutTheGstBill() throws Exception {
+        // 0-3 months takes nothing in the quote, bill or not (the executive's check at pickup takes the warranty value
+        // off without the bill: the app prices the age as "no" then); out of warranty takes its share.
         String withBill = "{\"physical_condition\":\"flawless\",\"body_condition\":\"flawless\",\"functional_issues\":[],"
                 + "\"purchase_location\":\"india\",\"accessories\":[\"charger\",\"box\",\"bill\"],\"warranty\":\"0_3_months\"}";
         String noBill = withBill.replace(",\"bill\"", "");
         String noBillOutOfWarranty = noBill.replace("0_3_months", "no");
         assertThat(phone(IPHONE_17_PRO, withBill)).isEqualTo(92_400);
-        assertThat(phone(IPHONE_17_PRO, noBill)).isEqualTo(phone(IPHONE_17_PRO, noBillOutOfWarranty));
-        assertThat(phone(IPHONE_17_PRO, noBill)).isLessThan(phone(IPHONE_17_PRO, withBill));
+        assertThat(phone(IPHONE_17_PRO, noBill)).isGreaterThan(phone(IPHONE_17_PRO, noBillOutOfWarranty));
+        assertThat(phone(IPHONE_17_PRO, noBill)).isLessThan(phone(IPHONE_17_PRO, withBill)); // the bill's own share
     }
 
     @Test
@@ -143,12 +144,12 @@ class PriceCalculatorTest {
     @Test
     void manyProblemsStopAtTheQuestionsCap() throws Exception {
         // All 22 problems would take 78%; phone problems take at most 50%.
-        assertThat(phone(10_000, "{\"functional_issues\":" + ALL_PHONE_ISSUES + ",\"warranty\":\"0_3_months\"}")).isEqualTo(4_280); // 50%, no box/bill/charger: × 0.9314, and without the bill 0-3 months counts as out of warranty: × 0.92
+        assertThat(phone(10_000, "{\"functional_issues\":" + ALL_PHONE_ISSUES + ",\"warranty\":\"0_3_months\"}")).isEqualTo(4_650); // 50%, no box/bill/charger: × 0.9314; 0-3 months takes nothing in the quote, bill or not
     }
 
     @Test
     void anAccessoryListNeverAnsweredMeansNothingTicked() throws Exception {
-        assertThat(phone(10_000, "{\"warranty\":\"0_3_months\"}")).isEqualTo(8_560); // no charger, box or bill: 1 - 0.99 × 0.98 × 0.96 = 6.86%; no bill, so out of warranty: × 0.92
+        assertThat(phone(10_000, "{\"warranty\":\"0_3_months\"}")).isEqualTo(9_310); // no charger, box or bill: 1 - 0.99 × 0.98 × 0.96 = 6.86%; 0-3 months takes nothing in the quote
     }
 
     @Test

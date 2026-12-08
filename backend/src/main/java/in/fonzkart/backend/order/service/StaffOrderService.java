@@ -84,12 +84,13 @@ public class StaffOrderService {
     private final MailService mail;
     private final in.fonzkart.backend.city.repository.CityRepository cities;
     private final in.fonzkart.backend.wallet.WalletOrderHooks wallet;
+    private final PickupAlarm alarm;
 
     public StaffOrderService(StaffAccess staffAccess, OrderAccess access, OrderWorkflow workflow,
                              CustomerOrderRepository orders, OrderPeopleRepository people, UserRepository users,
                              RiderRepository riders, AppOrderMapper mapper, MailService mail,
                              in.fonzkart.backend.city.repository.CityRepository cities,
-                             in.fonzkart.backend.wallet.WalletOrderHooks wallet) {
+                             in.fonzkart.backend.wallet.WalletOrderHooks wallet, PickupAlarm alarm) {
         this.staffAccess = staffAccess;
         this.access = access;
         this.workflow = workflow;
@@ -101,6 +102,20 @@ public class StaffOrderService {
         this.mail = mail;
         this.cities = cities;
         this.wallet = wallet;
+        this.alarm = alarm;
+    }
+
+    // ------------------------------------------------------------------------------------------------ pickup alarm
+
+    /** The new pickups ringing on the calling partner's phone (PickupAlarm). */
+    public List<Map<String, Object>> alarms(Optional<SessionPayload> session) {
+        return alarm.ringing(staffAccess.requireRole(session, List.of(Roles.PARTNER)).id());
+    }
+
+    /** The partner pressed Pause: their phone stops ringing for this order. */
+    public Map<String, Object> pauseAlarm(Optional<SessionPayload> session, String orderId) {
+        alarm.pause(orderId, staffAccess.requireRole(session, List.of(Roles.PARTNER)).id());
+        return Map.of("success", true);
     }
 
     // ------------------------------------------------------------------------------------------------ Orders page

@@ -12,6 +12,9 @@ public interface PushTokenRepository extends JpaRepository<PushToken, String> {
 
     List<PushToken> findByUserIdIn(Collection<String> userIds);
 
+    /** These users' phones, only in these apps (customer, partner, admin). */
+    List<PushToken> findByUserIdInAndAppIn(Collection<String> userIds, Collection<String> apps);
+
     List<PushToken> findByRiderId(String riderId);
 
     @Modifying

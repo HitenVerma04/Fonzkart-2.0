@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SessionProvider, createQueryClient } from '@fonzkart/api';
 import { stackScreenOptions, useRefreshOnAppFocus } from '@fonzkart/ui';
 import { AdminNotifications } from '../src/notifications';
+import { LaunchIntro } from '../src/LaunchIntro';
 import { tokenStorage } from '../src/tokenStorage';
 
 const queryClient = createQueryClient();
@@ -49,6 +50,7 @@ export default function RootLayout() {
           <Stack.Screen name="email/compose" options={{ title: 'New email' }} />
         </Stack>
         <AdminNotifications />
+        <LaunchIntro />
       </SessionProvider>
     </QueryClientProvider>
   );

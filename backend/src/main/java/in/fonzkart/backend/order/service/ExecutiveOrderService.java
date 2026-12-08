@@ -82,7 +82,13 @@ public class ExecutiveOrderService {
             JsonNode why = JsValues.truthy(reason) ? reason : JsonNodeFactory.instance.textNode("Handled by executive");
             workflow.failOrder(own.order(), own.actor(), why);
         } else if ("picked_up".equals(status)) {
-            workflow.confirmPickup(own.order());
+            Map<String, Object> picked = workflow.confirmPickup(own.order());
+            if (OrderWorkflow.AWAITING_PAYMENT_CODE.equals(picked.get("status"))) {
+                // The partner wallet pays this customer: the partner's code comes first.
+                Map<String, Object> m = new LinkedHashMap<>(picked);
+                m.put("success", true);
+                return m;
+            }
         } else if ("completed".equals(status)) {
             workflow.completeAtHub(own.order());
         } else {
@@ -125,6 +131,41 @@ public class ExecutiveOrderService {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("success", true);
         m.put("status", result.get("status"));
+        if (result.containsKey("emailed")) {
+            m.put("emailed", result.get("emailed"));
+        }
+        return m;
+    }
+
+    /** The partner's payment code (body {@code {code}}): right, and the wallet pays the customer and the device is picked up. */
+    public Map<String, Object> confirmPaymentCode(HttpServletRequest request, String orderId, JsonNode code) {
+        Own own = requireOwnOrder(request, orderId);
+        Map<String, Object> m = new LinkedHashMap<>(workflow.confirmPaymentCode(own.order(), code != null && code.isValueNode() ? code.asText() : ""));
+        m.put("success", true);
+        return m;
+    }
+
+    /** A new payment code, emailed to the partner again. */
+    public Map<String, Object> resendPaymentCode(HttpServletRequest request, String orderId) {
+        Own own = requireOwnOrder(request, orderId);
+        Map<String, Object> m = new LinkedHashMap<>(workflow.resendPaymentCode(own.order()));
+        m.put("success", true);
+        return m;
+    }
+
+    /** The customer's code for a changed price (body {@code {code}}): right, and the device is picked up. */
+    public Map<String, Object> confirmPriceCode(HttpServletRequest request, String orderId, JsonNode code) {
+        Own own = requireOwnOrder(request, orderId);
+        Map<String, Object> m = new LinkedHashMap<>(workflow.confirmPriceCode(own.order(), code != null && code.isValueNode() ? code.asText() : ""));
+        m.put("success", true);
+        return m;
+    }
+
+    /** A new code for the changed price, emailed to the customer again. */
+    public Map<String, Object> resendPriceCode(HttpServletRequest request, String orderId) {
+        Own own = requireOwnOrder(request, orderId);
+        Map<String, Object> m = new LinkedHashMap<>(workflow.resendPriceCode(own.order()));
+        m.put("success", true);
         return m;
     }
 

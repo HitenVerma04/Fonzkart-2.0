@@ -39,6 +39,8 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  * db/01 + db/03 + db/04 seeds — since the staff-permission hardening only SUPER_ADMIN and ADMIN may change rules;
  * the calculatePrice steps have since been updated to the pricing engine (PriceSheetService / SheetPricer, 2026-11; -Dgolden.dump=true writes the new outcomes to target/ for review);
  * the outcome of every step and the final "EvaluationRule" table are in golden/pricing-scenario-expected.json.
+ * Step 12 (a device age given without the GST bill) counts the age since 2026-12-08: the customer's quote counts the
+ * age given, and only the executive's check at pickup takes the warranty off when there is no bill.
  */
 @Testcontainers(disabledWithoutDocker = true)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)

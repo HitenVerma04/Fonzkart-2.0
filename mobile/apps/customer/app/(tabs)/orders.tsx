@@ -114,7 +114,6 @@ export default function MyOrders() {
         }
         renderItem={({ item }) => (
           <OrderCard
-            orderNumber={item.orderNumber}
             device={item.device}
             price={item.price}
             status={item.status}
@@ -146,14 +145,14 @@ function BoughtCard({ order, onPress }: { order: RefurbishedOrder; onPress: () =
   const d = useDesign();
   const styles = useStyles();
   return (
-    <Tap onPress={onPress} scaleTo={0.98} accessibilityRole="button" accessibilityLabel={`Order ${order.orderNumber}, ${order.deviceName}, ${formatInr(order.price)}`}
+    <Tap onPress={onPress} scaleTo={0.98} accessibilityRole="button" accessibilityLabel={`Refurbished device, ${order.deviceName}, ${formatInr(order.price)}`}
       style={[styles.card, { boxShadow: d.shadow.sm }]}>
       <View style={styles.cardIcon}>
         <Icon name="buy" color={colors.green} size={22} filled />
       </View>
       <View style={styles.cardText}>
         <View style={styles.cardTop}>
-          <Text style={styles.cardNumber}>Order #{order.orderNumber}</Text>
+          <Text style={styles.cardNumber}>Refurbished device</Text>
           <ShopStatusBadge status={order.status} />
         </View>
         <Text style={styles.cardSummary} numberOfLines={1}>{order.deviceName}, {order.storage}</Text>
@@ -171,14 +170,14 @@ function RepairCard({ booking, onPress }: { booking: RepairBooking; onPress: () 
   const styles = useStyles();
   const issue = REPAIR_ISSUES.find(i => i.id === booking.issue)?.label ?? booking.issue;
   return (
-    <Tap onPress={onPress} scaleTo={0.98} accessibilityRole="button" accessibilityLabel={`Booking ${booking.bookingNumber}, ${issue}, ${booking.model}`}
+    <Tap onPress={onPress} scaleTo={0.98} accessibilityRole="button" accessibilityLabel={`Repair booking, ${issue}, ${booking.model}`}
       style={[styles.card, { boxShadow: d.shadow.sm }]}>
       <View style={styles.cardIcon}>
         <Icon name="repair" color={colors.green} size={22} filled />
       </View>
       <View style={styles.cardText}>
         <View style={styles.cardTop}>
-          <Text style={styles.cardNumber}>Booking #{booking.bookingNumber}</Text>
+          <Text style={styles.cardNumber}>Repair booking</Text>
           <RepairStatusBadge status={booking.status} />
         </View>
         <Text style={styles.cardSummary} numberOfLines={1}>{issue} · {booking.model}</Text>
@@ -198,14 +197,14 @@ function ShopOrderCard({ order, onPress }: { order: ShopOrder; onPress: () => vo
   const first = order.items[0];
   const summary = first ? `${first.name}${order.items.length > 1 ? ` + ${order.items.length - 1} more` : ''}` : '';
   return (
-    <Tap onPress={onPress} scaleTo={0.98} accessibilityRole="button" accessibilityLabel={`Shop order ${order.orderNumber}, ${formatInr(order.total)}`}
+    <Tap onPress={onPress} scaleTo={0.98} accessibilityRole="button" accessibilityLabel={`Shop order, ${formatInr(order.total)}`}
       style={[styles.card, { boxShadow: d.shadow.sm }]}>
       <View style={styles.cardIcon}>
         <Icon name="shield" color={colors.green} size={22} filled />
       </View>
       <View style={styles.cardText}>
         <View style={styles.cardTop}>
-          <Text style={styles.cardNumber}>Order #{order.orderNumber}</Text>
+          <Text style={styles.cardNumber}>Shop order</Text>
           <ShopStatusBadge status={order.status} />
         </View>
         <Text style={styles.cardSummary} numberOfLines={1}>{summary}</Text>

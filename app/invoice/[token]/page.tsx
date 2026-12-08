@@ -29,7 +29,7 @@ export default async function InvoicePage({ params, searchParams }: {
                     <FileText className="mx-auto h-10 w-10 text-muted-foreground" />
                     <h1 className="text-xl font-black">Invoice not found</h1>
                     <p className="text-sm text-muted-foreground">
-                        Check that the link is complete, or write to <a className="font-semibold text-primary underline" href="mailto:connect@fonzkart.in">connect@fonzkart.in</a> with your order number.
+                        Check that the link is complete, or write to <a className="font-semibold text-primary underline" href="mailto:connect@fonzkart.in">connect@fonzkart.in</a> with your invoice number.
                     </p>
                 </div>
             </main>
@@ -42,7 +42,8 @@ export default async function InvoicePage({ params, searchParams }: {
     const rows: [string, string][] = [
         ['Invoice no.', invoice.number],
         ['Invoice date', invoice.issuedOn],
-        ...(invoice.orderNumber ? [['Order no.', `#${invoice.orderNumber}`] as [string, string]] : []),
+        // Our order count stays private: only the partner's copy shows the order number.
+        ...(mine === 'partner' && invoice.orderNumber ? [['Order no.', invoice.orderRef ?? `#${invoice.orderNumber}`] as [string, string]] : []),
         ['Date of sale', day(invoice.saleDate)],
         ['Sold by', invoice.seller],
         ['Bought by', invoice.buyer],

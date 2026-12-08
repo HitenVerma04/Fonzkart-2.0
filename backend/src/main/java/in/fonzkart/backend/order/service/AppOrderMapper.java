@@ -35,6 +35,13 @@ public class AppOrderMapper {
                 answers = null;
             }
         }
+        // The keyed hashes of the customer's price code and the partner's payment code stay on the server (PriceCodes).
+        for (String key : java.util.List.of(PriceCodes.KEY, PriceCodes.PAYMENT_KEY)) {
+            JsonNode confirm = answers == null ? null : answers.get(key);
+            if (confirm instanceof com.fasterxml.jackson.databind.node.ObjectNode c) {
+                c.remove("codeMac");
+            }
+        }
         boolean isCompleted = "completed".equals(o.getStatus());
         JsonNode hubStatus = field(answers, "hubStatus");
         if (!truthy(hubStatus)) {

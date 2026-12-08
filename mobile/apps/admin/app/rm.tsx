@@ -3,7 +3,7 @@
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useRmDashboard } from '@fonzkart/api';
-import { displayPhone } from '@fonzkart/core';
+import { displayPhone, orderRef } from '@fonzkart/core';
 import { Card, EmptyState, ErrorState, Loading, Notice, OrderCard, colors, font, spacing } from '@fonzkart/ui';
 
 export default function RmDashboard() {
@@ -27,7 +27,7 @@ export default function RmDashboard() {
           {p.delayedOrders.length ? <Text style={styles.late}>Running late</Text> : null}
           <View style={styles.orders}>
             {p.delayedOrders.map(o => (
-              <OrderCard key={o.id} orderNumber={o.orderNumber} device={o.device} price={o.price} status={o.status} date={o.date} audience="staff"
+              <OrderCard key={o.id} orderRef={orderRef(o)} device={o.device} price={o.price} status={o.status} date={o.date} audience="staff"
                 onPress={() => router.push({ pathname: '/orders/[id]', params: { id: o.id } })} />
             ))}
           </View>

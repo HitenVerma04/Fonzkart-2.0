@@ -187,8 +187,8 @@ public class InvoicePdf {
         PdfPTable facts = table(new float[]{45, 55});
         fact(facts, "Invoice no.", invoice.number(), true);
         fact(facts, "Invoice date", InvoiceService.day(invoice.issuedAt()), false);
-        if (d.path("orderNumber").isNumber()) {
-            fact(facts, "Order no.", "#" + d.get("orderNumber").asInt(), false);
+        if (partnerCopy && d.path("orderNumber").isNumber()) { // the customer's copy never shows our order count
+            fact(facts, "Order no.", d.path("orderRef").isTextual() ? d.get("orderRef").asText() : "#" + d.get("orderNumber").asInt(), false);
         }
         fact(facts, "Date of sale", isoDay(d.path("saleDate").asText("")), false);
         String state = d.path("buyer").path("state").asText("");

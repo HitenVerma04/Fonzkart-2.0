@@ -21,8 +21,7 @@ export function StatusBadge({ status }: { status: string }) {
   );
 }
 
-export function OrderCard({ orderNumber, device, price, status, date, subtitle, onPress }: {
-  orderNumber: number;
+export function OrderCard({ device, price, status, date, subtitle, onPress }: {
   device: string;
   price: number;
   status: string;
@@ -37,7 +36,7 @@ export function OrderCard({ orderNumber, device, price, status, date, subtitle, 
       onPress={onPress}
       scaleTo={0.98}
       accessibilityRole="button"
-      accessibilityLabel={`Order ${orderNumber}, ${device}, ${statusLabel(status, 'customer')}`}
+      accessibilityLabel={`Sell order, ${device}, ${statusLabel(status, 'customer')}`}
       style={styles.card}
     >
       <View style={styles.cardTop}>
@@ -46,7 +45,7 @@ export function OrderCard({ orderNumber, device, price, status, date, subtitle, 
         </View>
         <View style={styles.cardTitle}>
           <Text style={styles.device} numberOfLines={2}>{device}</Text>
-          <Text style={styles.number}>Order #{orderNumber}</Text>
+          <Text style={styles.number}>Sell order</Text>
         </View>
         <Icon name="chevronRight" color={colors.muted} size={18} />
       </View>

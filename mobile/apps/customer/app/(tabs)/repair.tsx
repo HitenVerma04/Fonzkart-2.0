@@ -11,6 +11,7 @@ import {
   useTabBarSpace,
 } from '../../src/design';
 import { readDeviceSpecs } from '../../src/home/thisDevice';
+import { Behind, COMING_SOON, ComingSoonOverlay } from '../../src/navigation/ComingSoon';
 import { ServiceHero } from '../../src/shop/ServiceHero';
 
 const PROMISES = ['Price shown before you book', 'Repaired at your doorstep', 'Pay after the repair'];
@@ -91,20 +92,27 @@ export default function Repair() {
 
   return (
     <View style={styles.screen}>
-      <TabTitle title="Repair" />
-      <FlatList
-        data={ready ? shown : []}
-        keyExtractor={p => `${p.brand}|${p.model}`}
-        renderItem={renderItem}
-        ListHeaderComponent={header}
-        ListEmptyComponent={empty()}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={prices.isRefetching} onRefresh={() => void prices.refetch()} colors={[colors.green]} tintColor={colors.green} />}
-        contentContainerStyle={[styles.page, { paddingBottom: bottom + 16 }]}
-        initialNumToRender={10}
-        windowSize={5}
-      />
+      <Behind soon={COMING_SOON.repair}>
+        <TabTitle title="Repair" />
+        <FlatList
+          data={ready ? shown : []}
+          keyExtractor={p => `${p.brand}|${p.model}`}
+          renderItem={renderItem}
+          ListHeaderComponent={header}
+          ListEmptyComponent={empty()}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          scrollEnabled={!COMING_SOON.repair}
+          refreshControl={<RefreshControl refreshing={prices.isRefetching} onRefresh={() => void prices.refetch()} colors={[colors.green]} tintColor={colors.green} />}
+          contentContainerStyle={[styles.page, { paddingBottom: bottom + 16 }]}
+          initialNumToRender={10}
+          windowSize={5}
+        />
+      </Behind>
+      {COMING_SOON.repair ? (
+        <ComingSoonOverlay icon="repair" title="Doorstep phone repair"
+          message="Phone repairs at your home or office, with the price shown before you book. Until then, sell your old phone in minutes." />
+      ) : null}
     </View>
   );
 }

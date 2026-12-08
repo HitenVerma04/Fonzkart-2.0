@@ -167,14 +167,13 @@ public class InvoiceService {
             ObjectNode d = invoice.data();
             String device = d.path("item").path("description").asText(order.getDevice());
             String amount = "₹" + IndianNumbers.amount(d.path("amount").asLong()).replace(".00", "");
-            String orderNo = "#" + d.path("orderNumber").asText("");
+            String orderNo = d.path("orderRef").isTextual() ? d.get("orderRef").asText() : "#" + d.path("orderNumber").asText("");
 
             users.findById(order.getUserId()).map(User::getEmail).filter(InvoiceService::mailable).ifPresent(to ->
                     mail.sendSystemEmailAsync(to, "Your sale invoice " + invoice.number() + " · " + device,
                             emailHtml("Your sale invoice is ready",
                                     "Hi " + firstName(d.path("seller").path("name").asText("")) + ", your " + esc(device)
-                                            + " was picked up and sold for <b>" + amount + "</b> (order " + orderNo
-                                            + "). Your invoice <b>" + invoice.number() + "</b> is ready.",
+                                            + " was picked up and sold for <b>" + amount + "</b>. Your invoice <b>" + invoice.number() + "</b> is ready.",
                                     links(invoice, CUSTOMER))));
 
             if (order.getPartnerId() != null && !order.getPartnerId().isEmpty()) {
@@ -230,6 +229,7 @@ public class InvoiceService {
         m.put("issuedOn", day(invoice.issuedAt()));
         m.put("saleDate", d.path("saleDate").asText(""));
         m.put("orderNumber", d.path("orderNumber").isNumber() ? d.get("orderNumber").asInt() : null);
+        m.put("orderRef", d.path("orderRef").isTextual() ? d.get("orderRef").asText() : null);
         m.put("device", d.path("item").path("description").asText(""));
         m.put("category", d.path("item").path("category").asText(""));
         m.put("amount", d.path("amount").asLong());
@@ -290,6 +290,7 @@ public class InvoiceService {
         d.put("orderId", order.getId());
         if (order.orderNumberValue() != null) {
             d.put("orderNumber", order.orderNumberValue());
+            d.put("orderRef", order.ref()); // staff ID, shown on the partner's copy only
         }
         d.put("saleDate", saleDate(order, rider));
         d.set("issuer", mapper.valueToTree(issuer));

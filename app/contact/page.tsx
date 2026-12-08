@@ -93,7 +93,7 @@ function ContactContent() {
                             <Info icon={Mail} title="Email" lines={[TEAM.email, 'CEO Direct: ceo@fonzkart.in']} />
                             <Info icon={MapPin} title="Headquarters" lines={['Bengaluru, Karnataka, India.']} />
                             <Info icon={Clock} title="Hours" lines={[TEAM.hours]} />
-                            <Info icon={Building2} title="Company" lines={[COMPANY.legalName, `GSTIN: ${COMPANY.gstin}`]} />
+                            <Info icon={Building2} title="Company" lines={[COMPANY.legalName]} />
                         </div>
                     </div>
 

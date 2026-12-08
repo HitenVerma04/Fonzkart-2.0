@@ -8,20 +8,21 @@ import * as Icons from 'lucide-react';
 import Image from 'next/image';
 
 /**
- * Options of which exactly one must be ticked when a list shows them (an iPhone's battery health is below or above
+ * Options of which exactly one must be ticked when a list shows them (a phone's battery health is below or above
  * 85%): ticking one unticks the other. As in the apps (mobile/packages/core/src/questionnaire.ts).
  */
 const ONE_OF: string[][] = [['battery_health_low', 'battery_health_high']];
-/** The heading of an iPhone's battery health choice, apart from the charging port. */
+/** The heading of a phone's battery health choice, apart from the charging port. */
 const BATTERY_HEALTH = 'Battery health';
 
 /**
- * Questions asked only when a list has an option ticked: the device age (its warranty) only with the original GST bill.
- * Without the bill it is hidden and counts as `otherwise` (out of warranty), as the server prices it; once shown it
- * must be answered (it has a "No warranty" choice), under the one-line `hint`. As in the apps (SHOWN_WITH).
+ * Questions asked only when a list has an option ticked (hidden, they count as `otherwise`). None at the moment: the
+ * device age (its warranty) is asked of everyone, with or without the original GST bill, under its one-line hint
+ * (QUESTION_HINTS); the executive's check at pickup takes the warranty value off when there is no bill. As in the apps.
  */
-const SHOWN_WITH: Record<string, { list: string; option: string; otherwise: string; hint: string }> = {
-    warranty: { list: 'accessories', option: 'bill', otherwise: 'no', hint: 'Warranty counts only with the original GST bill.' },
+const SHOWN_WITH: Record<string, { list: string; option: string; otherwise: string; hint: string }> = {};
+const QUESTION_HINTS: Record<string, string> = {
+    warranty: 'Warranty counts only with the original GST bill.',
 };
 const isShown = (key: string, answers: Record<string, unknown>) => {
     const need = SHOWN_WITH[key];
@@ -96,10 +97,9 @@ export default function ChecklistWizard({ deviceInfo, category, onComplete, onBa
     }, [currentStepIndex]);
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    // Customize steps based on device type (iPhone Battery Logic)
+    // Customize steps based on device type (battery health on every phone)
     const activeCategory = category === 'smartwatch' ? 'watch' : (category === 'smarttv' ? 'tv' : (category || 'smartphone'));
     const traits = deviceTraits(deviceInfo?.name ?? '');
-    const isApple = traits.apple;
     // Steps, sections and options marked showFor appear only on those devices (iCloud lock on iPhones, hinge on folds,
     // the side key on phones that have one).
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -112,7 +112,11 @@ export default function ChecklistWizard({ deviceInfo, category, onComplete, onBa
         ...(step.sections ? { sections: keep(step.sections)!.map((sec: any) => (sec.options ? { ...sec, options: keep(sec.options) } : sec)) } : {}),
     }));
 
-    if (isApple) {
+    // Every phone (iPhone, Android, fold or flip) gives its battery health, below or above 85%, instead of ticking
+    // "Battery"; tablets, watches and the rest keep "Battery". As in the apps (stepsForDevice).
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const isPhone = activeCategory === 'smartphone' || !(questionnaireSteps as any)[activeCategory];
+    if (isPhone) {
         steps = steps.map((step: any) => {
             if (step.id === 'functional_issues' && step.options) {
                 // Create a shallow copy of options to modify "Battery"
@@ -160,7 +164,7 @@ export default function ChecklistWizard({ deviceInfo, category, onComplete, onBa
             setCurrentStepIndex(prev => prev + 1);
             triggerScrollReset();
         } else {
-            // Without the GST bill the device age counts as out of warranty (the server prices it the same way).
+            // Hidden questions (SHOWN_WITH) as they count; none at the moment.
             const filled = { ...answers };
             for (const step of steps) {
                 for (const key of [step.id, ...(step.sections ?? []).map((sec: Opt) => sec.id)]) {
@@ -330,8 +334,8 @@ export default function ChecklistWizard({ deviceInfo, category, onComplete, onBa
                                             {section.title}
                                             {section.type === 'single-select' || requiredGroups(section.options).length ? <Required /> : null}
                                         </h3>
-                                        {SHOWN_WITH[section.id] ? (
-                                            <p className="-mt-2 text-[13px] text-muted-foreground sm:text-sm">{SHOWN_WITH[section.id].hint}</p>
+                                        {QUESTION_HINTS[section.id] ? (
+                                            <p className="-mt-2 text-[13px] text-muted-foreground sm:text-sm">{QUESTION_HINTS[section.id]}</p>
                                         ) : null}
                                         <div className={`grid gap-4 ${section.type === 'single-select' ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-2' : 'grid-cols-1 md:grid-cols-2'}`}>
                                             {section.options?.map((opt: { id: string; label: string; description?: string; icon?: string }) => {

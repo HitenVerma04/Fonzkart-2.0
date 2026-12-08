@@ -17,6 +17,7 @@
     "@fonzkart/ui": "*",
     "@tanstack/react-query": "^5.104.1",
     "expo": "~58.0.19",
+    "expo-audio": "~58.0.11",
     "expo-camera": "~58.0.14",
     "expo-constants": "~58.0.13",
     "expo-image-picker": "~58.0.10",

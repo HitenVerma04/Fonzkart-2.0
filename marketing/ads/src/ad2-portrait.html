@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<style>
+  body { width: 1080px; height: 1350px; }
+  .ad { width: 1080px; height: 1350px; color: var(--ink);
+    background:
+      radial-gradient(40% 30% at 100% 0%, rgba(34, 197, 94, 0.20) 0%, rgba(34, 197, 94, 0) 70%),
+      radial-gradient(50% 30% at 0% 100%, rgba(163, 230, 53, 0.22) 0%, rgba(163, 230, 53, 0) 70%),
+      linear-gradient(180deg, #effcf3 0%, #ffffff 48%, #f3fdf6 100%);
+  }
+  .dots { position: absolute; inset: 0; opacity: 0.55;
+    background-image: radial-gradient(rgba(21, 156, 79, 0.16) 1.4px, transparent 1.4px); background-size: 28px 28px;
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 38%); }
+  .logo { left: 64px; top: 62px; height: 54px; }
+  .where { right: 64px; top: 64px; font-size: 22px; padding: 12px 22px; color: var(--ink); background: #fff;
+    box-shadow: 0 0 0 1.5px rgba(15, 23, 42, 0.08) inset, 0 6px 18px -8px rgba(15, 23, 42, 0.25); }
+  .h1 { left: 60px; top: 158px; font-size: 104px; line-height: 1.0; font-weight: 900; letter-spacing: -0.055em; }
+  .h1 .g { color: var(--green); position: relative; }
+  .swoosh { position: absolute; left: 536px; top: 350px; width: 262px; height: 34px; }
+  .sub { left: 64px; top: 410px; font-size: 32px; font-weight: 500; color: var(--slate); letter-spacing: -0.01em; }
+  .sub b { color: var(--ink); font-weight: 700; }
+
+  .steps { left: 52px; top: 490px; width: 976px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; }
+  .card { position: relative; height: 520px; border-radius: 38px; background: #fff; padding: 26px 26px 0;
+    box-shadow: 0 0 0 1.5px rgba(21, 156, 79, 0.10) inset, 0 30px 60px -28px rgba(15, 60, 35, 0.35); }
+  .num { font-size: 26px; font-weight: 800; color: var(--green); letter-spacing: 0.04em; display: flex; align-items: center; gap: 10px; }
+  .num i { display: inline-block; width: 40px; height: 2px; background: rgba(21, 156, 79, 0.35); }
+  .art { position: relative; height: 262px; margin: 14px 0 22px; border-radius: 26px; overflow: hidden;
+    background: radial-gradient(90% 80% at 50% 100%, #d9f7e3 0%, #f1fcf4 70%); }
+  .card h3 { font-size: 34px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; }
+  .card p { font-size: 22px; line-height: 1.32; color: var(--slate); margin-top: 10px; font-weight: 500; }
+  .arrow { position: absolute; z-index: 3; top: 248px; right: -36px; width: 46px; height: 46px; border-radius: 50%; padding: 11px; color: #fff;
+    background: var(--green); box-shadow: 0 0 0 6px #fff, 0 10px 20px -6px rgba(21, 156, 79, 0.6); }
+
+  /* step 1: a phone showing the price */
+  .p1 { --w: 128px; left: 50%; top: 22px; transform: translateX(-50%) rotate(-6deg); }
+  .p1 .screen { background: linear-gradient(180deg, #ffffff 0%, #f0fdf4 100%); }
+  .p1 .q { position: absolute; left: 8em; right: 8em; color: var(--ink); }
+  .bar { height: 5em; border-radius: 3em; background: #e2e8f0; margin-top: 4.5em; }
+  .bar.g { background: #bbf7d0; width: 70%; }
+  .price-pill { position: absolute; left: 50%; top: 150px; transform: translateX(-38%) rotate(4deg); padding: 12px 18px; border-radius: 18px;
+    background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%); color: #fff; box-shadow: 0 16px 30px -12px rgba(22, 163, 74, 0.65); white-space: nowrap; }
+  .price-pill small { display: block; font-size: 14px; color: #dcfce7; font-weight: 700; letter-spacing: 0.08em; }
+  .price-pill b { font-size: 34px; font-weight: 900; letter-spacing: -0.03em; }
+
+  /* step 2: pickup booked, a route to the door */
+  .route { left: 0; top: 0; width: 100%; height: 100%; }
+  .slot { left: 22px; top: 26px; width: 212px; padding: 14px 16px; border-radius: 20px; background: #fff;
+    box-shadow: 0 16px 30px -14px rgba(15, 60, 35, 0.45); font-size: 15px; color: var(--muted); font-weight: 600; }
+  .slot b { display: block; font-size: 22px; color: var(--ink); font-weight: 800; letter-spacing: -0.02em; margin-top: 2px; }
+  .slot .free { display: inline-block; margin-top: 8px; padding: 4px 10px; border-radius: 99px; background: #dcfce7; color: var(--green); font-size: 14px; font-weight: 800; }
+  .home { right: 24px; bottom: 24px; width: 84px; height: 84px; border-radius: 26px; padding: 20px; color: #fff;
+    background: linear-gradient(180deg, #22c55e, #16a34a); box-shadow: 0 14px 24px -10px rgba(22, 163, 74, 0.6); }
+  .rider { left: 34px; bottom: 30px; width: 64px; height: 64px; border-radius: 50%; padding: 15px; color: var(--green); background: #fff;
+    box-shadow: 0 10px 20px -8px rgba(15, 60, 35, 0.5); }
+
+  /* step 3: paid */
+  .paid { left: 50%; top: 34px; transform: translateX(-50%); width: 206px; text-align: center; }
+  .paid .tick { margin: 0 auto; width: 92px; height: 92px; box-shadow: 0 0 0 14px rgba(34, 197, 94, 0.16), 0 0 0 30px rgba(34, 197, 94, 0.08), 0 16px 30px -10px rgba(21, 156, 79, 0.8); }
+  .paid b { display: block; margin-top: 34px; font-size: 40px; font-weight: 900; letter-spacing: -0.035em; }
+  .paid > span { display: inline-flex; gap: 6px; align-items: center; margin-top: 6px; font-size: 16px; font-weight: 700; color: var(--green); background: #dcfce7; padding: 5px 12px; border-radius: 99px; }
+
+  .trust { left: 64px; right: 64px; top: 1046px; display: flex; justify-content: space-between; font-size: 24px; font-weight: 700; color: var(--ink); }
+  .trust div { display: flex; align-items: center; gap: 12px; }
+  .trust .icon { width: 44px; height: 44px; padding: 10px; border-radius: 14px; color: var(--green); background: #dcfce7; }
+  .cta { left: 64px; top: 1136px; font-size: 40px; padding: 18px 18px 18px 40px; }
+  .url { right: 64px; top: 1158px; text-align: right; font-size: 34px; font-weight: 800; letter-spacing: -0.02em; }
+  .url small { display: block; font-size: 18px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
+  .fine { left: 64px; bottom: 26px; font-size: 16px; }
+</style></head>
+<body><div class="ad">
+  <div class="dots"></div>
+  <img class="abs logo" src="fonzkart_wordmark.png" alt="Fonzkart">
+  <div class="abs chip where"><i class="dot"></i>Now buying in Bengaluru</div>
+
+  <div class="abs h1">Sell your phone<br><span class="g">from your sofa.</span></div>
+  <svg class="abs swoosh" viewBox="0 0 262 34" fill="none"><path d="M6 24 C 70 8, 160 6, 256 16" stroke="#a3e635" stroke-width="10" stroke-linecap="round"/></svg>
+  <div class="abs sub"><b>No shop visits.</b> No haggling. No waiting for buyers.</div>
+
+  <div class="abs steps">
+    <div class="card">
+      <div class="num">01 <i></i></div>
+      <div class="art">
+        <div class="phone p1"><div class="screen"><div class="island"></div>
+          <div class="q" style="top: 26em; font-size: 1em"><div style="font-size: 9em; font-weight: 800; letter-spacing: -0.02em">Your phone</div>
+            <div class="bar"></div><div class="bar g"></div><div class="bar" style="width: 55%"></div><div class="bar g" style="width: 85%"></div></div>
+        </div></div>
+        <div class="abs price-pill"><small>YOUR PRICE</small><b><span class="rupee">₹</span>18,400</b></div>
+      </div>
+      <h3>Get your price</h3>
+      <p>Answer a few quick questions. See your price instantly.</p>
+      <i class="arrow" data-i="arrow" data-sw="3"></i>
+    </div>
+    <div class="card">
+      <div class="num">02 <i></i></div>
+      <div class="art">
+        <svg class="abs route" viewBox="0 0 274 262" fill="none"><path d="M70 214 C 120 150, 150 250, 210 200" stroke="#16a34a" stroke-width="5" stroke-dasharray="1 13" stroke-linecap="round"/></svg>
+        <div class="abs slot">Pickup booked<b>Sat, 4 – 6 PM</b><span class="free">FREE</span></div>
+        <i class="abs rider" data-i="truck" data-sw="2.2"></i>
+        <i class="abs home" data-i="home" data-sw="2.2"></i>
+      </div>
+      <h3>We come to you</h3>
+      <p>Free pickup from your door. We check it right there.</p>
+      <i class="arrow" data-i="arrow" data-sw="3"></i>
+    </div>
+    <div class="card">
+      <div class="num">03 <i></i></div>
+      <div class="art">
+        <div class="abs paid"><div class="tick"><i class="icon" data-i="check" data-sw="3"></i></div>
+          <b><span class="rupee">₹</span>18,400</b><span>Paid via UPI</span></div>
+      </div>
+      <h3>Paid instantly</h3>
+      <p>Straight to your UPI or bank, before we leave.</p>
+    </div>
+  </div>
+
+  <div class="abs trust">
+    <div><i class="icon" data-i="shield" data-sw="2.2"></i>Certified data wipe</div>
+    <div><i class="icon" data-i="zap" data-sw="2.2"></i>Instant payment</div>
+    <div><i class="icon" data-i="laptop" data-sw="2.2"></i>Laptops &amp; more too</div>
+  </div>
+
+  <div class="abs cta">Get my price<span class="go"><i class="icon" data-i="arrow" data-sw="2.6" style="width:0.95em;height:0.95em"></i></span></div>
+  <div class="abs url">fonzkart.in<small>It's free to check</small></div>
+  <div class="abs fine">Example amount. The final price is confirmed after a quick check at pickup. Pickup slots depend on your area.</div>
+</div>
+<script src="icons.js"></script>
+</body></html>

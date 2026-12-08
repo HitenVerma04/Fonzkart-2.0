@@ -11,6 +11,8 @@ import {
   toggleOption,
   withAnswer,
   withSkippedAnswers,
+  withBillRule,
+  QUESTION_HINTS,
   type Questionnaire,
   type QuestionStep,
 } from './questionnaire';
@@ -46,10 +48,15 @@ test('category mapping matches the website', () => {
   assert.deepEqual(stepsForDevice(questionnaire, 'drone', 'X').map(s => s.id), ['physical_condition', 'functional_issues', 'device_details']);
 });
 
-test('iPhones get battery health options instead of "Battery"', () => {
-  const ids = (name: string) => stepsForDevice(questionnaire, 'smartphone', name)[1]!.options!.map(o => o.id);
-  assert.deepEqual(ids('iPhone 14 Pro'), ['wifi', 'battery_health_low', 'battery_health_high', 'camera']);
-  assert.deepEqual(ids('Galaxy S24'), ['wifi', 'battery', 'camera']);
+test('every phone gets battery health options instead of "Battery"; other devices keep "Battery"', () => {
+  const ids = (name: string, category = 'smartphone') => stepsForDevice(questionnaire, category, name)[1]!.options!.map(o => o.id);
+  const split = ['wifi', 'battery_health_low', 'battery_health_high', 'camera'];
+  assert.deepEqual(ids('iPhone 14 Pro'), split);
+  assert.deepEqual(ids('Galaxy S24'), split);
+  assert.deepEqual(ids('Oppo Find X9 Pro'), split);
+  assert.deepEqual(stepsForDevice(questionnaire, undefined, 'Oppo Find X9 Pro')[1]!.options!.map(o => o.id), split, 'no category: a phone');
+  const tablets: Questionnaire = { ...questionnaire, tablet: [single, issues] };
+  assert.deepEqual(stepsForDevice(tablets, 'tablet', 'iPad Air')[1]!.options!.map(o => o.id), ['wifi', 'battery', 'camera']);
   assert.deepEqual(questionnaire.smartphone![1]!.options!.map(o => o.id), ['wifi', 'battery', 'camera'], 'source untouched');
   // Under their own heading, apart from the charging port.
   const health = stepsForDevice(questionnaire, 'smartphone', 'iPhone 14 Pro')[1]!.options!.filter(o => o.id.startsWith('battery_health'));
@@ -66,19 +73,21 @@ test('step completion follows the website rules', () => {
   assert.equal(isStepComplete(combined, { purchase_location: 'india' }), true);
 });
 
-test('an iPhone must give exactly one battery health', () => {
-  const iphoneIssues = stepsForDevice(questionnaire, 'smartphone', 'iPhone 15')[1]!;
-  assert.equal(isStepComplete(iphoneIssues, {}), false, 'battery health is required');
-  assert.equal(isStepComplete(iphoneIssues, { functional_issues: ['wifi'] }), false);
-  assert.equal(isStepComplete(iphoneIssues, { functional_issues: ['battery_health_high'] }), true);
-  assert.equal(isRequired('functional_issues', iphoneIssues.type, iphoneIssues.options), true);
-  assert.equal(isRequired('functional_issues', issues.type, issues.options), false, 'other phones: optional');
+test('every phone must give exactly one battery health', () => {
+  for (const name of ['iPhone 15', 'Oppo Find X9 Pro', 'Galaxy Z Fold 6']) {
+    const phoneIssues = stepsForDevice(questionnaire, 'smartphone', name)[1]!;
+    assert.equal(isStepComplete(phoneIssues, {}), false, name + ': battery health is required');
+    assert.equal(isStepComplete(phoneIssues, { functional_issues: ['wifi'] }), false, name);
+    assert.equal(isStepComplete(phoneIssues, { functional_issues: ['battery_health_high'] }), true, name);
+    assert.equal(isRequired('functional_issues', phoneIssues.type, phoneIssues.options), true, name);
+  }
+  assert.equal(isRequired('functional_issues', issues.type, issues.options), false, 'a list without battery health: optional');
   // Ticking one health replaces the other; tapping the ticked one keeps it.
   assert.deepEqual(toggleOption(['wifi', 'battery_health_low'], 'battery_health_high'), ['wifi', 'battery_health_high']);
   assert.deepEqual(toggleOption(['battery_health_high'], 'battery_health_high'), ['battery_health_high']);
 });
 
-test('the device age must be answered once asked, and counts as out of warranty without the bill', () => {
+test('the device age is asked of everyone and must be answered, with or without the bill', () => {
   const details: QuestionStep = {
     id: 'device_details', title: 'Details', type: 'combined-step',
     sections: [
@@ -86,33 +95,26 @@ test('the device age must be answered once asked, and counts as out of warranty 
       { id: 'warranty', title: 'Device age', type: 'single-select', options: [{ id: '0_3_months', label: '0 - 3 Months' }, { id: 'no', label: 'No warranty' }] },
     ],
   };
-  // Without the bill the question is not asked, so the step is complete without it.
-  assert.equal(isStepComplete(details, { purchase_location: 'india' }), true);
-  // With the bill it must be answered: an age or "No warranty".
-  assert.equal(isStepComplete(details, { purchase_location: 'india', accessories: ['bill'] }), false);
-  assert.equal(isStepComplete(details, { purchase_location: 'india', accessories: ['bill'], warranty: 'no' }), true);
+  assert.equal(isShown('warranty', {}), true);
+  assert.equal(isShown('warranty', { accessories: ['box'] }), true);
+  assert.equal(QUESTION_HINTS.warranty, 'Warranty counts only with the original GST bill.');
+  // Asked without the bill too, so it must be answered: an age or "No warranty".
+  assert.equal(isStepComplete(details, { purchase_location: 'india' }), false);
+  assert.equal(isStepComplete(details, { purchase_location: 'india', warranty: '0_3_months' }), true);
   assert.equal(isRequired('warranty', 'single-select'), true);
-  assert.equal(isRequired('purchase_location', 'single-select'), true);
-  assert.deepEqual(withSkippedAnswers([details], { purchase_location: 'india' }), { purchase_location: 'india', warranty: 'no' });
-  const withBill = { accessories: ['bill'], warranty: '0_3_months' };
-  assert.deepEqual(withSkippedAnswers([details], withBill), withBill);
-  assert.deepEqual(withSkippedAnswers([single], {}), {}, 'only where the question is asked');
+  // The customer's answers are sent as given: unticking the bill keeps the age.
+  const answered = withAnswer({ accessories: ['bill'] }, 'warranty', '0_3_months');
+  assert.deepEqual(withAnswer(answered, 'accessories', ['box']), { accessories: ['box'], warranty: '0_3_months' });
+  assert.deepEqual(withSkippedAnswers([details], { accessories: ['box'], warranty: '0_3_months' }), { accessories: ['box'], warranty: '0_3_months' });
 });
 
-test('the device age is asked only with the GST bill, and unticking the bill clears it', () => {
-  assert.equal(isShown('warranty', {}), false);
-  assert.equal(isShown('warranty', { accessories: ['box'] }), false);
-  assert.equal(isShown('warranty', { accessories: ['box', 'bill'] }), true);
-  assert.equal(isShown('purchase_location', {}), true);
-  const answered = withAnswer({ accessories: ['bill'] }, 'warranty', '0_3_months');
-  assert.deepEqual(answered, { accessories: ['bill'], warranty: '0_3_months' });
-  assert.deepEqual(withAnswer(answered, 'accessories', ['box']), { accessories: ['box'] });
-  // An age left behind without the bill (an older draft) is sent as out of warranty.
-  const details: QuestionStep = {
-    id: 'device_details', title: 'Details', type: 'combined-step',
-    sections: [{ id: 'warranty', title: 'Device age', type: 'single-select', options: [{ id: '0_3_months', label: '0 - 3 Months' }] }],
-  };
-  assert.deepEqual(withSkippedAnswers([details], { accessories: ['box'], warranty: '0_3_months' }), { accessories: ['box'], warranty: 'no' });
+test('at pickup the device age counts only with the original GST bill', () => {
+  const withBill = { accessories: ['box', 'bill'], warranty: '0_3_months' };
+  assert.equal(withBillRule(withBill), withBill);
+  assert.deepEqual(withBillRule({ accessories: ['box'], warranty: '0_3_months' }), { accessories: ['box'], warranty: 'no' });
+  assert.deepEqual(withBillRule({ warranty: '3_6_months' }), { warranty: 'no' });
+  const noAge = { accessories: ['box'] };
+  assert.equal(withBillRule(noAge), noAge, 'devices without the age question are left as they are');
 });
 
 test('multi-select toggling keeps selection order', () => {

@@ -50,7 +50,7 @@ public final class PricingDefaults {
                         "camera_glass", 5, "finger_sensor", 5, "face_sensor", 15, "power_button", 4, "volume_button", 3,
                         "silent_button", 2, "speaker", 5, "earpiece", 5, "microphone", 6, "audio_ic", 10,
                         "charging_port", 6, "proximity", 4, "vibrator", 2, "battery", 8,
-                        // iPhones ask for the battery health instead of "Battery"; above 85% is healthy.
+                        // Phones ask for the battery health instead of "Battery"; above 85% is healthy.
                         "battery_health_low", 8, "battery_health_high", 0,
                         "front_camera_blur", 5, "back_camera_blur", 8, "screen_replaced", 30,
                         "touch_faulty", 30, "screen_discoloration", 8, "loose_screen", 6, "audio_jack", 3)

@@ -5,8 +5,8 @@ import { Alert, Linking, RefreshControl, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { customerOrdersApi, useMyOrder } from '@fonzkart/api';
 import {
-  displayPhone, failureReasonOf, formatInr, isFailed, isPickedUpOrLater, parseAnswers, payoutOf, priceReviewOf, telHref,
-  trackerSteps,
+  displayPhone, failureReasonOf, formatInr, isFailed, isPickedUpOrLater, parseAnswers, payoutOf, pendingPriceConfirmOf, priceReviewOf,
+  telHref, trackerSteps,
 } from '@fonzkart/core';
 import { formatDateTime, makeStyles, useColors } from '@fonzkart/ui';
 import {
@@ -54,16 +54,18 @@ export default function OrderTracker() {
   const payout = payoutOf(o);
   const review = priceReviewOf(o);
   const failure = isFailed(o.status) ? failureReasonOf(o) : null;
+  // A changed price waiting for the customer's code (sent by email): shown until the pickup.
+  const confirm = !isFailed(o.status) && !isPickedUpOrLater(o.status) ? pendingPriceConfirmOf(o) : null;
   const slot = answers.isExpress ? 'Express pickup' : typeof answers.scheduledSlot === 'string' ? answers.scheduledSlot : '';
   const day = typeof answers.scheduledDate === 'string' ? formatDateTime(answers.scheduledDate).split(',').slice(0, 1).join('') : '';
 
   return (
     <Page refreshControl={<RefreshControl refreshing={order.isRefetching} onRefresh={() => void order.refetch()}
       colors={[colors.green]} tintColor={colors.green} />}>
-      {placed && o.status !== 'pending_details' ? <Appear><Notice tone="success" text={`Pickup booked! Order #${o.orderNumber}. We'll assign an executive shortly.`} /></Appear> : null}
+      {placed && o.status !== 'pending_details' ? <Appear><Notice tone="success" text={"Pickup booked! We'll assign an executive shortly."} /></Appear> : null}
       {o.status === 'pending_details' ? (
         <Appear>
-          <Notice tone="success" text={`Order #${o.orderNumber} is saved. Choose a pickup slot and address to confirm it.`} />
+          <Notice tone="success" text={"Your order is saved. Choose a pickup slot and address to confirm it."} />
           <Button title="Continue to book" icon="check"
             onPress={() => router.push({ pathname: '/book', params: { orderId: o.id, device: o.device, price: String(o.price), pincode: o.pincode ?? '' } })} />
         </Appear>
@@ -72,7 +74,7 @@ export default function OrderTracker() {
       <Appear index={1}>
         <View style={[styles.summary, { boxShadow: d.shadow.md }]}>
           <View style={styles.top}>
-            <Text style={styles.number}>Order #{o.orderNumber}</Text>
+            <Text style={styles.number}>Sell order</Text>
             <StatusBadge status={o.status} />
           </View>
           <Text style={styles.device}>{o.device}</Text>
@@ -80,6 +82,9 @@ export default function OrderTracker() {
           <Text style={styles.price}>{formatInr(o.price)}</Text>
           {review?.decision === 'pending' ? (
             <Notice text={`The executive offered ${formatInr(review.requestedPrice)} after checking the device. Fonzkart is reviewing it.`} />
+          ) : null}
+          {confirm ? (
+            <Notice text={`After the check, the new price is ${formatInr(confirm.price)} (quoted ${formatInr(confirm.quotedPrice)}). The code to accept it is in your email${confirm.sentTo ? ` (${confirm.sentTo})` : ''}. Share it with the executive only if you accept the price.`} />
           ) : null}
           {failure ? <Notice tone="error" text={`Cancelled: ${failure}`} /> : null}
         </View>

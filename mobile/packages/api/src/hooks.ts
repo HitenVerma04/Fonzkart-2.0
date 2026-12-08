@@ -260,6 +260,7 @@ export const staffKeys = {
   riders: ['staff', 'riders'] as const,
   inbox: ['staff', 'inbox'] as const,
   unassigned: ['staff', 'unassigned'] as const,
+  alarms: ['staff', 'alarms'] as const,
 };
 
 /** The Orders page data for the signed-in staff member (orders in their scope, executives, partners, permissions). */

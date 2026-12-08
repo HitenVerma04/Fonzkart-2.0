@@ -116,7 +116,7 @@ function Checkout({ device, signedIn, defaultName, onClose }: { device: Refurbis
                 {placed ? (
                     <div className="py-6 text-center">
                         <h2 className="text-2xl font-black">Order placed</h2>
-                        <p className="mt-2 text-muted-foreground">Order #{placed.orderNumber} · {inr(placed.price)} · cash on delivery. We&apos;ll call you before delivery.</p>
+                        <p className="mt-2 text-muted-foreground">{inr(placed.price)} · cash on delivery. We&apos;ll call you before delivery.</p>
                         <Link href="/orders" className="mt-6 inline-block rounded-full bg-primary px-6 py-3 font-bold text-primary-foreground">See my orders</Link>
                     </div>
                 ) : signedIn ? (

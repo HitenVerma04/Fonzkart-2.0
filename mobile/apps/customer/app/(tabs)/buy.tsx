@@ -10,6 +10,7 @@ import {
   type, useDesign, useTabBarSpace,
 } from '../../src/design';
 import { GRID_GAP, useTileWidth } from '../../src/grid';
+import { Behind, COMING_SOON, ComingSoonOverlay } from '../../src/navigation/ComingSoon';
 import { GradeBadge } from '../../src/shop/GradeBadge';
 import { ServiceHero } from '../../src/shop/ServiceHero';
 import { PriceBlock } from '../../src/shop/ShopBits';
@@ -78,23 +79,30 @@ export default function Buy() {
 
   return (
     <View style={styles.screen}>
-      <TabTitle title="Buy" />
-      <FlatList
-        data={ready ? shown : []}
-        keyExtractor={i => i.id}
-        renderItem={renderItem}
-        numColumns={2}
-        columnWrapperStyle={styles.row}
-        ListHeaderComponent={header}
-        ListEmptyComponent={empty()}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={store.isRefetching} onRefresh={() => void store.refetch()} colors={[colors.green]} tintColor={colors.green} />}
-        contentContainerStyle={[styles.page, { paddingBottom: bottom + 16 }]}
-        initialNumToRender={6}
-        maxToRenderPerBatch={6}
-        windowSize={5}
-      />
+      <Behind soon={COMING_SOON.buy}>
+        <TabTitle title="Buy" />
+        <FlatList
+          data={ready ? shown : []}
+          keyExtractor={i => i.id}
+          renderItem={renderItem}
+          numColumns={2}
+          columnWrapperStyle={styles.row}
+          ListHeaderComponent={header}
+          ListEmptyComponent={empty()}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          scrollEnabled={!COMING_SOON.buy}
+          refreshControl={<RefreshControl refreshing={store.isRefetching} onRefresh={() => void store.refetch()} colors={[colors.green]} tintColor={colors.green} />}
+          contentContainerStyle={[styles.page, { paddingBottom: bottom + 16 }]}
+          initialNumToRender={6}
+          maxToRenderPerBatch={6}
+          windowSize={5}
+        />
+      </Behind>
+      {COMING_SOON.buy ? (
+        <ComingSoonOverlay icon="buy" title="Refurbished devices"
+          message="Checked refurbished phones with a warranty, delivered to your door. Until then, sell your old phone in minutes." />
+      ) : null}
     </View>
   );
 }

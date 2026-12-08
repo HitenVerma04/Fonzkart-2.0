@@ -6,10 +6,10 @@ import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import {
-  engineKeys, pricingEngineApi, useDeviceSales, useEngineOverview, useEngineSuggestions, useRepairCosts,
+  engineKeys, pricingEngineApi, useDeviceSales, useEngineOverview, useEngineSuggestions, useRepairCosts, useStaffOrders,
   type RecordSaleInput, type Suggestion,
 } from '@fonzkart/api';
-import { PART_LABELS } from '@fonzkart/core';
+import { PART_LABELS, orderRef } from '@fonzkart/core';
 import { Button, Card, EmptyState, ErrorState, InfoRow, Loading, Notice, Segmented, colors, font, radius, spacing } from '@fonzkart/ui';
 
 type Tab = 'overview' | 'suggestions' | 'resales' | 'repairs';
@@ -191,6 +191,8 @@ function Suggestions() {
 function Resales() {
   const client = useQueryClient();
   const sales = useDeviceSales();
+  const staffOrders = useStaffOrders(true);
+  // The order ID staff see (#NRWMMKA1); an older order's plain number still works.
   const [orderNumber, setOrderNumber] = useState('');
   const [salePrice, setSalePrice] = useState('');
   const [grade, setGrade] = useState<(typeof GRADES)[number]>('good');
@@ -202,8 +204,11 @@ function Resales() {
     setBusy(true);
     setMessage(null);
     try {
+      const typed = orderNumber.trim().toUpperCase().replace(/^#?/, '#');
+      const found = /^#d+$/.test(typed) ? undefined : staffOrders.data?.orders.find(o => orderRef(o).toUpperCase() === typed);
+      if (!/^#d+$/.test(typed) && !found) throw new Error(`No order ${typed}.`);
       const input: RecordSaleInput = {
-        orderNumber: Number(orderNumber), salePrice: Number(salePrice), grade,
+        ...(found ? { orderId: found.id } : { orderNumber: Number(typed.slice(1)) }), salePrice: Number(salePrice), grade,
         repairs: Object.entries(repairs).filter(([, c]) => Number(c) > 0).map(([part, cost]) => ({ part, cost: Number(cost) })),
       };
       const r = await pricingEngineApi.recordSale(input);
@@ -223,7 +228,11 @@ function Resales() {
     <View style={styles.stack}>
       <Card title="Record a resale">
         <Text style={styles.muted}>What a bought device sold for and what its repairs cost: the engine learns its prices from these.</Text>
-        <NumberField label="Order number" value={orderNumber} onChange={setOrderNumber} />
+        <View style={styles.field}>
+          <Text style={styles.label}>Order ID</Text>
+          <TextInput style={styles.input} value={orderNumber} onChangeText={setOrderNumber} autoCapitalize="characters" autoCorrect={false}
+            placeholder="#NRWMMKA1" placeholderTextColor={colors.muted} />
+        </View>
         <NumberField label="Sold for (₹)" value={salePrice} onChange={setSalePrice} />
         <Text style={styles.label}>Grade sold as</Text>
         <Chips options={GRADES.map(g => ({ id: g, label: g }))} value={grade} onChange={setGrade} />

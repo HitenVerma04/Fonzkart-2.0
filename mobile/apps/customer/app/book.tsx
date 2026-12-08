@@ -6,16 +6,17 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Location from 'expo-location';
 import { customerOrdersApi, usePincodeAvailability, usePlaceOrder, useProfile, useQuote, useSession } from '@fonzkart/api';
 import {
-  PAYMENT_METHODS, addressProblem, availableSlots, bankAccountProblem, bookingAnswers, bookingProblems, cleanPhone, cleanPincode,
+  addressProblem, availableSlots, bankAccountProblem, bookingAnswers, bookingProblems, cleanPhone, cleanPincode,
   expressAvailable, formatInr, ifscProblem, nameProblem, phoneProblem, pincodeProblem, upiProblem,
   isCompletePincode, pickupDays, type PaymentMethod,
 } from '@fonzkart/core';
 import { makeStyles, useColors } from '@fonzkart/ui';
 import { networkMessage } from '../src/authFlow';
 import {
-  Appear, Button, Card, ChoiceCard, Chip, EmptyState, Icon, LoadingDots, Notice, Page, ProductImage, deviceKindOf, radii, TextField,
+  Appear, Button, Card, Chip, EmptyState, Icon, LoadingDots, Notice, Page, ProductImage, deviceKindOf, radii, TextField,
   type, useDesign,
 } from '../src/design';
+import { PayoutPicker } from '../src/booking/PayoutPicker';
 import { useQuoteDraft } from '../src/quoteDraft';
 import { clearSellProgress } from '../src/sellProgress';
 
@@ -228,10 +229,7 @@ export default function Book() {
 
       <Appear index={3}>
         <Card title="How would you like to be paid?" icon="wallet">
-          {PAYMENT_METHODS.map(m => (
-            <ChoiceCard key={m.id} label={m.label} description={m.detail} selected={paymentMethod === m.id}
-              onPress={() => setPaymentMethod(m.id)} />
-          ))}
+          <PayoutPicker value={paymentMethod} onChange={setPaymentMethod} />
           {paymentMethod === 'upi' ? (
             <TextField label="UPI ID" value={upiId} onChangeText={t => setUpiId(t.trim())} autoCapitalize="none" autoCorrect={false}
               placeholder="name@bank" error={upiProblem(upiId)} showError={tried} />

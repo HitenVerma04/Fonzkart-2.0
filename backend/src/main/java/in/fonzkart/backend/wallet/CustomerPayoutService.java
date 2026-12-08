@@ -1,5 +1,6 @@
 package in.fonzkart.backend.wallet;
 
+import in.fonzkart.backend.order.rules.OrderRefs;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -57,7 +58,8 @@ public class CustomerPayoutService {
     public record Payout(String id, String orderId, String partnerId, String customerId, long amountPaise, String method,
                          String destination, String mode, String status, int attempts, String razorpayPayoutId,
                          String utr, String failureReason, String paidBy, LocalDateTime createdAt,
-                         LocalDateTime updatedAt, LocalDateTime paidAt, Integer orderNumber, String device) {
+                         LocalDateTime updatedAt, LocalDateTime paidAt, Integer orderNumber, String device,
+                         String orderRef) {
     }
 
     /** Where the money goes, read from the order (what the customer gave at booking). */
@@ -195,7 +197,7 @@ public class CustomerPayoutService {
                     "Fonzkart will transfer " + WalletLedger.rupees(p.amountPaise()) + " for your " + device + " to "
                             + p.destination() + " shortly.", orderId);
             notify.notifyUsers(notify.adminIds(), "Customer transfer due",
-                    "Order #" + number(order) + ": transfer " + WalletLedger.rupees(p.amountPaise()) + " to "
+                    "Order " + number(order) + ": transfer " + WalletLedger.rupees(p.amountPaise()) + " to "
                             + p.destination() + " and enter the UTR in Wallets → Payouts.", "wallet_payout", orderId);
         }
     }
@@ -380,7 +382,7 @@ public class CustomerPayoutService {
                 people.addAll(notify.caretakers(p.partnerId()));
             }
             notify.notifyUsers(people, "Customer payout failed",
-                    "Order #" + number(order) + ": " + WalletLedger.rupees(p.amountPaise()) + " to " + p.destination()
+                    "Order " + number(order) + ": " + WalletLedger.rupees(p.amountPaise()) + " to " + p.destination()
                             + " did not go through (" + reason + "). Retry it or transfer by hand in Wallets → Payouts.",
                     "wallet_payout", p.orderId());
         }
@@ -409,7 +411,7 @@ public class CustomerPayoutService {
         body.put("purpose", "payout");
         body.put("queue_if_low_balance", true);
         body.put("reference_id", p.id());
-        body.put("narration", ("Fonzkart order " + number(order)).replaceAll("[^A-Za-z0-9 ]", ""));
+        body.put("narration", "Fonzkart device sale"); // on the customer's statement: no order ID
         ObjectNode notes = body.putObject("notes");
         notes.put("orderId", order.getId());
         notes.put("partnerId", p.partnerId());
@@ -458,7 +460,7 @@ public class CustomerPayoutService {
     }
 
     private static String select() {
-        return "SELECT p.*, o.\"orderNumber\" AS \"orderNumber\", o.device AS device FROM \"CustomerPayout\" p "
+        return "SELECT p.*, o.\"orderNumber\" AS \"orderNumber\", o.device AS device, o.answers AS \"orderAnswers\" FROM \"CustomerPayout\" p "
                 + "LEFT JOIN \"Order\" o ON o.id = p.\"orderId\"";
     }
 
@@ -470,11 +472,12 @@ public class CustomerPayoutService {
                 rs.getString("destination"), rs.getString("mode"), rs.getString("status"), rs.getInt("attempts"),
                 rs.getString("razorpayPayoutId"), rs.getString("utr"), rs.getString("failureReason"),
                 rs.getString("paidBy"), WalletLedger.time(rs, "createdAt"), WalletLedger.time(rs, "updatedAt"),
-                WalletLedger.time(rs, "paidAt"), orderNumber, rs.getString("device"));
+                WalletLedger.time(rs, "paidAt"), orderNumber, rs.getString("device"),
+                orderNumber == null ? null : OrderRefs.display(rs.getString("orderAnswers"), orderNumber));
     }
 
     private static String number(CustomerOrder order) {
-        return order == null || order.getOrderNumber() == null ? "?" : String.valueOf(order.getOrderNumber());
+        return order == null ? "#?" : order.ref();
     }
 
     static String text(JsonNode v) {

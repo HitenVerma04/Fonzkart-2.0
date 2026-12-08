@@ -58,6 +58,8 @@
     { "actor": "rm", "action": "route:order", "input": { "orderId": "$order:#1", "body": { "action": "approve_verification" } } },
     { "actor": "r1", "action": "markPayoutPaidByExecutive", "input": { "orderId": "$order:#1", "reference": "UPI-1" } },
     { "actor": "r1", "action": "updateOrderStatus", "input": { "orderId": "$order:#1", "status": "picked_up" } },
+    { "actor": "r1", "action": "confirmPriceCode", "input": { "orderId": "$order:#1", "code": "$wrongPriceCode:cust@example.test" }, "note": "backend: the approved revised price waits for the customer's code; a wrong code is refused" },
+    { "actor": "r1", "action": "confirmPriceCode", "input": { "orderId": "$order:#1", "code": "$priceCode:cust@example.test" }, "note": "backend: the code from the customer's email picks the device up at the approved price" },
     { "actor": "r1", "action": "markPayoutPaidByExecutive", "input": { "orderId": "$order:#1", "reference": "  UPI-REF-0001  " } },
     { "actor": "r1", "action": "markPayoutPaidByExecutive", "input": { "orderId": "$order:#1", "reference": "again" } },
     { "actor": "p1", "action": "markPayoutPaid", "input": { "orderId": "$order:#1", "reference": "dup" } },

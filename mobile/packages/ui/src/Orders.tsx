@@ -28,8 +28,9 @@ export function formatDateTime(iso: string | null | undefined): string {
   return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}, ${h % 12 || 12}:${minutes} ${h < 12 ? 'AM' : 'PM'}`;
 }
 
-export function OrderCard({ orderNumber, device, price, status, date, subtitle, audience, onPress }: {
-  orderNumber: number;
+export function OrderCard({ orderRef, device, price, status, date, subtitle, audience, onPress }: {
+  /** The order ID staff see ("#NRWMMKA1", orderRef() from @fonzkart/core). */
+  orderRef: string;
   device: string;
   price: number;
   status: string;
@@ -43,11 +44,11 @@ export function OrderCard({ orderNumber, device, price, status, date, subtitle, 
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`Order ${orderNumber}, ${device}, ${statusLabel(status, audience)}`}
+      accessibilityLabel={`Order ${orderRef}, ${device}, ${statusLabel(status, audience)}`}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
       <View style={styles.cardTop}>
-        <Text style={styles.number}>#{orderNumber}</Text>
+        <Text style={styles.number}>{orderRef}</Text>
         <StatusBadge status={status} audience={audience} />
       </View>
       <Text style={styles.device}>{device}</Text>

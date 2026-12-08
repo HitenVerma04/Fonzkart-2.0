@@ -55,6 +55,18 @@ public class StaffOrderController {
         return orders.acceptOrder(sessions.getSession(request), id);
     }
 
+    /** The new pickups ringing on this partner's phone: [{orderId, title, body}] (PickupAlarm). */
+    @GetMapping("/alarms")
+    public java.util.List<Map<String, Object>> alarms(HttpServletRequest request) {
+        return orders.alarms(sessions.getSession(request));
+    }
+
+    /** The partner pressed Pause on a ringing pickup. */
+    @PostMapping("/{id}/alarm/pause")
+    public Map<String, Object> pauseAlarm(HttpServletRequest request, @PathVariable String id) {
+        return orders.pauseAlarm(sessions.getSession(request), id);
+    }
+
     /** assignRider(orderId, riderId): body {@code {riderId}} */
     @PostMapping("/{id}/rider")
     public Map<String, Object> assignRider(HttpServletRequest request, @PathVariable String id,

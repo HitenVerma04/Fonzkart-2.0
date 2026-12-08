@@ -1,6 +1,7 @@
 
 'use client';
 
+import { orderRef } from '@/lib/order-status';
 import { useState, useEffect } from 'react';
 import { addRider, deleteRider, updateRiderPartner, addFieldExecutive } from '@/actions/admin';
 import { Trash2, Plus, Loader2, User, Phone, ChevronDown, ChevronUp, Package, AlertTriangle, Building2, ExternalLink, Mail, Table, LayoutGrid, CheckCircle2, Clock } from 'lucide-react';
@@ -694,7 +695,7 @@ export default function RiderManager({ initialRiders, partners = [], currentUser
                                             <div className="flex items-start justify-between gap-2">
                                                 <div>
                                                     <span className="text-[10px] font-bold text-primary bg-primary/10 px-1.5 py-0.5 rounded uppercase">
-                                                        # FZK-{order.orderNumber || ''}
+                                                        {orderRef(order)}
                                                     </span>
                                                     <p className="font-bold text-foreground mt-1 line-clamp-1">{order.device}</p>
                                                 </div>

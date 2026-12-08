@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import in.fonzkart.backend.support.PostgresTestBase;
+import in.fonzkart.backend.support.RecordingMailTransport;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.URI;
@@ -21,6 +22,8 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.MethodOrderer;
@@ -80,6 +83,11 @@ class WalletFlowIntegrationTest {
     private JdbcTemplate jdbc;
     @Autowired
     private WalletService wallets;
+    @Autowired
+    private RecordingMailTransport mail;
+
+    /** The 6-digit code in a code email (PriceCodes). */
+    private static final Pattern EMAILED_CODE = Pattern.compile("letter-spacing: 8px[^>]*>(\\d{6})<");
 
     private final ObjectMapper mapper = new ObjectMapper();
     private final HttpClient http = HttpClient.newHttpClient();
@@ -189,11 +197,41 @@ class WalletFlowIntegrationTest {
         assertThat(call("POST", "/api/staff/orders/" + cash + "/rider", p1, Map.of("riderId", "r1")).status()).isEqualTo(200);
         assertThat(held("u-p1")).isEqualTo(20000);
 
-        // The executive picks up at the quoted price: wallet charged, customer paid through RazorpayX at once.
-        Res picked = call("POST", "/api/executive/orders/" + upi + "/verification", rider, Map.of("offeredPrice", 20000,
+        // The executive goes to pay at the quoted price: the partner gets the amount and a code by email first;
+        // nothing is paid or picked up yet.
+        mail.clear();
+        Res waiting = call("POST", "/api/executive/orders/" + upi + "/verification", rider, Map.of("offeredPrice", 20000,
                 "riderAnswers", Map.of("answers", Map.of(), "notes", ""), "verificationImages", List.of()));
+        assertThat(waiting.status()).isEqualTo(200);
+        assertThat(waiting.body().get("status").asText()).isEqualTo("awaiting_payment_code");
+        assertThat(waiting.body().get("emailed").asBoolean()).isTrue();
+        assertThat(status(upi)).isEqualTo("assigned");
+        assertThat(held("u-p1")).isEqualTo(20000);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM \"CustomerPayout\" WHERE \"orderId\" = ?", Integer.class, upi)).isZero();
+        RecordingMailTransport.Sent toPartner = codeEmail("p1@example.test");
+        assertThat(toPartner.message().subject()).startsWith("Payment code: ₹20,000 for order #");
+        assertThat(toPartner.message().html()).contains("font-size: 44px").contains("UPI cu***@okaxis").contains("Ravi");
+        String code = codeIn(toPartner);
+        JsonNode forRider = call("GET", "/api/executive/orders/" + upi, rider, null).body().at("/answers/paymentConfirm");
+        assertThat(forRider.get("status").asText()).isEqualTo("pending");
+        assertThat(forRider.get("price").asLong()).isEqualTo(20000);
+        assertThat(forRider.get("sentTo").asText()).isEqualTo("p***@example.test");
+        assertThat(forRider.has("codeMac")).isFalse();
+        // Asking again before the code does not send another one.
+        assertThat(call("POST", "/api/executive/orders/" + upi + "/status", rider, Map.of("status", "picked_up")).body()
+                .get("status").asText()).isEqualTo("awaiting_payment_code");
+        assertThat(mail.sent().stream().filter(s -> s.message().subject().startsWith("Payment code")).count()).isEqualTo(1);
+        Res wrong = call("POST", "/api/executive/orders/" + upi + "/payment-code", rider, Map.of("code", code.equals("000000") ? "111111" : "000000"));
+        assertThat(wrong.status()).isEqualTo(400);
+        assertThat(wrong.body().get("error").asText()).isEqualTo("That code is not right. 4 tries left.");
+        assertThat(held("u-p1")).isEqualTo(20000);
+
+        // The partner's code: wallet charged, customer paid through RazorpayX at once, device picked up.
+        Res picked = call("POST", "/api/executive/orders/" + upi + "/payment-code", rider, Map.of("code", code));
         assertThat(picked.status()).isEqualTo(200);
         assertThat(picked.body().get("status").asText()).isEqualTo("picked_up");
+        assertThat(status(upi)).isEqualTo("picked_up");
+        assertThat(answers(upi).path("paymentConfirm").path("status").asText()).isEqualTo("confirmed");
         assertThat(available("u-p1")).isEqualTo(10000);
         assertThat(held("u-p1")).isZero();
 
@@ -298,9 +336,19 @@ class WalletFlowIntegrationTest {
         setAvailable("u-p1", 10000);
         String o = order(1500, "{\"paymentMethod\":\"upi\",\"upiId\":\"refuse@okaxis\"}");
         call("POST", "/api/staff/orders/" + o + "/rider", p1, Map.of("riderId", "r1"));
-        // "Confirm pickup" (the other way to pick up): charged the same way; RazorpayX refuses the UPI ID.
-        assertThat(call("POST", "/api/executive/orders/" + o + "/status", rider, Map.of("status", "picked_up")).status())
-                .isEqualTo(200);
+        // "Confirm pickup" (the other way to pick up): the partner's code, then charged the same way; RazorpayX
+        // refuses the UPI ID.
+        mail.clear();
+        Res waiting = call("POST", "/api/executive/orders/" + o + "/status", rider, Map.of("status", "picked_up"));
+        assertThat(waiting.status()).isEqualTo(200);
+        assertThat(waiting.body().get("status").asText()).isEqualTo("awaiting_payment_code");
+        assertThat(status(o)).isEqualTo("assigned");
+        Res resent = call("POST", "/api/executive/orders/" + o + "/payment-code/resend", rider, null);
+        assertThat(resent.status()).isEqualTo(200);
+        assertThat(resent.body().get("sentTo").asText()).isEqualTo("p***@example.test");
+        // Only the newest code works.
+        assertThat(call("POST", "/api/executive/orders/" + o + "/payment-code", rider,
+                Map.of("code", codeIn(mail.sent().get(mail.sent().size() - 1)))).status()).isEqualTo(200);
         assertThat(status(o)).isEqualTo("picked_up");
         Map<String, Object> payout = jdbc.queryForMap("SELECT * FROM \"CustomerPayout\" WHERE \"orderId\" = ?", o);
         assertThat(payout.get("status")).isEqualTo("failed");
@@ -329,7 +377,48 @@ class WalletFlowIntegrationTest {
                 .isEqualTo(400);
     }
 
+    @Test
+    @Order(5)
+    void takingUpAnOrderHoldsItsPriceAndALowWalletCannotTakeItUp() throws Exception {
+        setAvailable("u-p1", 3000);
+        long heldBefore = held("u-p1");
+        String open = openOrder(2000, "{\"paymentMethod\":\"upi\",\"upiId\":\"open@okaxis\"}");
+        Res accepted = call("POST", "/api/staff/orders/" + open + "/accept", p1, null);
+        assertThat(accepted.status()).isEqualTo(200);
+        assertThat(held("u-p1") - heldBefore).isEqualTo(2000);
+        assertThat(available("u-p1")).isEqualTo(1000);
+        // Assigning the executive afterwards holds nothing more.
+        assertThat(call("POST", "/api/staff/orders/" + open + "/rider", p1, Map.of("riderId", "r1")).status()).isEqualTo(200);
+        assertThat(held("u-p1") - heldBefore).isEqualTo(2000);
+
+        String tooBig = openOrder(5000, "{\"paymentMethod\":\"upi\",\"upiId\":\"big@okaxis\"}");
+        Res refused = call("POST", "/api/staff/orders/" + tooBig + "/accept", p1, null);
+        assertThat(refused.status()).isEqualTo(400);
+        assertThat(refused.body().get("error").asText()).startsWith("Wallet balance too low");
+        assertThat(jdbc.queryForObject("SELECT \"partnerId\" FROM \"Order\" WHERE id = ?", String.class, tooBig)).isNull();
+    }
+
     // ------------------------------------------------------------------------------------------------ helpers
+
+    private RecordingMailTransport.Sent codeEmail(String to) {
+        return mail.sent().stream().filter(s -> s.message().to().equals(to) && s.message().subject().startsWith("Payment code"))
+                .reduce((a, b) -> b).orElseThrow(() -> new AssertionError("no payment code emailed to " + to));
+    }
+
+    private static String codeIn(RecordingMailTransport.Sent email) {
+        Matcher m = EMAILED_CODE.matcher(email.message().html());
+        assertThat(m.find()).as("a code in the email").isTrue();
+        return m.group(1);
+    }
+
+    /** An order offered to every partner covering its pincode (no partner yet). */
+    private String openOrder(int price, String answers) {
+        String id = "w-" + UUID.randomUUID();
+        jdbc.update("INSERT INTO \"Order\" (id, \"userId\", device, price, status, address, answers, \"createdAt\", "
+                        + "\"updatedAt\", pincode) VALUES (?, 'u-cust', 'iPhone 13 (128GB)', ?, 'Pending Pickup', "
+                        + "'2 Open St, Chennai', ?, now(), now(), '600001')", id, price, answers);
+        return id;
+    }
 
     private record Res(int status, JsonNode body) {
     }

@@ -6,8 +6,8 @@ import { Alert, Image, Linking, Platform, RefreshControl, ScrollView, StyleSheet
 import { useQueryClient } from '@tanstack/react-query';
 import { staffOrdersApi, useStaffOrders, type OrderAction } from '@fonzkart/api';
 import {
-  ORDER_STATUS, displayPhone, failureReasonOf, formatInr, imageUrl, isAssignable, isCompleted, isFailed, normalizeStatus,
-  parseAnswers, payoutOf, priceReviewOf, telHref, trackerSteps,
+  ORDER_STATUS, displayPhone, failureReasonOf, orderRef, formatInr, imageUrl, isAssignable, isCompleted, isFailed, normalizeStatus,
+  parseAnswers, payoutOf, pendingPaymentConfirmOf, pendingPriceConfirmOf, priceReviewOf, telHref, trackerSteps,
 } from '@fonzkart/core';
 import {
   Button, Card, EmptyState, ErrorState, InfoRow, ListPicker, Loading, Notice, StatusBadge, TextPrompt, Tracker, colors, font,
@@ -33,12 +33,18 @@ export function StaffOrderDetail({ orderId, onDeleted }: { orderId: string; onDe
   const { permissions: can, riders, partners } = page.data;
   const status = normalizeStatus(o.status);
   const review = priceReviewOf(o);
+  const priceConfirm = status === ORDER_STATUS.ASSIGNED ? pendingPriceConfirmOf(o) : null;
+  const paymentConfirm = status === ORDER_STATUS.ASSIGNED && !priceConfirm ? pendingPaymentConfirmOf(o) : null;
   const payout = payoutOf(o);
   const answers = parseAnswers(o.answers);
   const riderAnswers = parseAnswers(o.riderAnswers);
   const executive = riders.find(r => r.id === o.riderId);
   const partner = partners.find(p => p.id === o.partnerId);
   const phone = (typeof answers.phone === 'string' && answers.phone) || o.user?.phone || null;
+  // A partner sees only themselves among the partners: the order's partner is the signed-in partner.
+  const partnerIsMe = page.data.role === 'PARTNER' && !!partner;
+  // A test order booked from the partner's own account shows the same person as customer and partner.
+  const bookedByPartner = !!o.partnerId && o.userId === o.partnerId;
 
   const run = async (label: string, task: () => Promise<unknown>) => {
     setBusy(true);
@@ -77,7 +83,7 @@ export function StaffOrderDetail({ orderId, onDeleted }: { orderId: string; onDe
       await staffOrdersApi.remove(o.id);
       onDeleted?.();
     });
-    const text = `Delete order #${o.orderNumber}? This cannot be undone.`;
+    const text = `Delete order ${orderRef(o)}? This cannot be undone.`;
     if (Platform.OS === 'web') {
       if ((globalThis as { confirm?: (t: string) => boolean }).confirm?.(text)) go();
     } else {
@@ -88,11 +94,21 @@ export function StaffOrderDetail({ orderId, onDeleted }: { orderId: string; onDe
   return (
     <ScrollView contentContainerStyle={styles.page}
       refreshControl={<RefreshControl refreshing={page.isRefetching} onRefresh={() => void page.refetch()} />}>
-      <Card title={`Order #${o.orderNumber}`} right={<StatusBadge status={o.status} audience="staff" />}>
+      <Card title={`Order ${orderRef(o)}`} right={<StatusBadge status={o.status} audience="staff" />}>
         <Text style={styles.device}>{o.device}</Text>
         <Text style={styles.price}>{formatInr(o.price)}</Text>
         {status === ORDER_STATUS.PRICE_REVIEW && review ? (
-          <Notice text={`The executive offers ${formatInr(review.requestedPrice)} instead of ${formatInr(review.quotedPrice)}.`} />
+          <Notice text={`The executive offers ${formatInr(review.requestedPrice)} instead of ${formatInr(review.quotedPrice)}.`
+            + (typeof review.systemPrice === 'number' && review.systemPrice !== review.requestedPrice
+              ? ` The system's price for the checked answers is ${formatInr(review.systemPrice)}.` : '')} />
+        ) : null}
+        {priceConfirm ? (
+          <Notice text={`Waiting for the customer's code: ${formatInr(priceConfirm.price)} (quoted ${formatInr(priceConfirm.quotedPrice)}) was emailed to the customer${priceConfirm.sentTo ? ` (${priceConfirm.sentTo})` : ''}. The executive enters the code to pick the device up.`} />
+        ) : null}
+        {paymentConfirm ? (
+          <Notice text={page.data.role === 'PARTNER'
+            ? `The executive is paying the customer ${formatInr(paymentConfirm.price)} from your wallet. The code is in your email${paymentConfirm.sentTo ? ` (${paymentConfirm.sentTo})` : ''}: share it with your executive to approve the payment.`
+            : `Waiting for the partner's code: ${formatInr(paymentConfirm.price)} from the partner's wallet. The partner got the code by email${paymentConfirm.sentTo ? ` (${paymentConfirm.sentTo})` : ''} and shares it with the executive.`} />
         ) : null}
         {isFailed(status) ? <Notice tone="error" text={`Failed: ${failureReasonOf(o) ?? 'no reason given'}`} /> : null}
         <Text style={styles.muted}>Placed {formatDateTime(o.date)}{o.pincode ? ` · ${o.pincode}` : ''}</Text>
@@ -111,11 +127,14 @@ export function StaffOrderDetail({ orderId, onDeleted }: { orderId: string; onDe
         <InfoRow label="Phone" value={phone ? displayPhone(phone) : null} />
         <InfoRow label="Email" value={o.user?.email} />
         <InfoRow label="Address" value={o.address} />
+        {bookedByPartner ? <Text style={styles.muted}>Booked from the partner's own account, so the partner below has the same name.</Text> : null}
         {phone ? <Button title="Call customer" variant="secondary" onPress={() => void Linking.openURL(telHref(phone))} /> : null}
       </Card>
 
       <Card title="Assignment">
-        <InfoRow label="Partner" value={partner ? partner.name : o.partnerId ? '(another partner)' : 'Not routed yet'} />
+        <InfoRow label="Partner" value={partnerIsMe ? `You (${partner!.name})`
+          : partner ? [partner.name, partner.phone ? displayPhone(partner.phone) : null].filter(Boolean).join(' · ')
+          : o.partnerId ? '(another partner)' : 'Not routed yet'} />
         <InfoRow label="Executive" value={executive ? `${executive.name} · ${displayPhone(executive.phone)}` : o.riderId ? '(another team)' : 'None yet'} />
         <InfoRow label="Hub" value={o.hubStatus === 'handed_over' ? `Received${o.hubReceivedBy ? ` by ${o.hubReceivedBy}` : ''}` : isCompleted(status) ? 'Waiting for receipt' : '—'} />
       </Card>

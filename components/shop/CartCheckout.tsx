@@ -41,7 +41,7 @@ export function CartCheckout({ store, signedIn, defaultName }: { store: ScreenGu
         return (
             <div className="mx-auto max-w-xl px-4 py-16 text-center">
                 <h1 className="text-3xl font-black">Order placed</h1>
-                <p className="mt-2 text-muted-foreground">Order #{placed.orderNumber} · {inr(placed.total)} · cash on delivery</p>
+                <p className="mt-2 text-muted-foreground">{inr(placed.total)} · cash on delivery</p>
                 <Link href="/orders" className="mt-6 inline-block rounded-full bg-primary px-6 py-3 font-bold text-primary-foreground">See my orders</Link>
             </div>
         );
