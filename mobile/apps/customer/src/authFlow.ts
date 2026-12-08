@@ -15,7 +15,8 @@ export function useAuthOutcome(returnTo: string | undefined) {
       return null;
     }
     await signIn(outcome.token);
-    router.dismissTo((returnTo || '/account') as Href);
+    // No page to return to (Sign in from the Profile tab): back to Profile. There is no /account screen.
+    router.dismissTo((returnTo || '/profile') as Href);
     return null;
   };
 }
