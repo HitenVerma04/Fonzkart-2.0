@@ -72,6 +72,10 @@ class ShopIntegrationTest {
         assertThat(put("/api/app/admin/theme", admin, Map.of("theme", "holi")).statusCode()).isEqualTo(400);
         assertThat(json(get("/api/app/theme", null)).get("theme").asText()).isEqualTo("diwali");
 
+        // Winter, a season rather than a festival day
+        assertThat(json(put("/api/app/admin/theme", admin, Map.of("theme", "winter"))).get("success").asBoolean()).isTrue();
+        assertThat(json(get("/api/app/theme", null)).get("theme").asText()).isEqualTo("winter");
+
         assertThat(json(put("/api/app/admin/theme", admin, Map.of("theme", "none"))).get("success").asBoolean()).isTrue();
         assertThat(json(get("/api/app/theme", null)).get("theme").asText()).isEqualTo("none");
     }

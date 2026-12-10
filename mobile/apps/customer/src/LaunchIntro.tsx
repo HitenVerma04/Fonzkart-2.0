@@ -1,12 +1,14 @@
 // The launch animation, played once per app start over the first screen. Behind it lies a green circuit board, drawn
 // dimmed so the dial leads: grooves engraved in the board run from the edges to a ring round the logo, where five
 // sockets sit, and pairs of data pulses run along them, one each way (./launch/circuit.ts, ./launch/CircuitBoard.tsx).
-// The Fonzkart cart appears and the FONZKART lettering is unveiled under it (./launch/Wordmark.tsx), while Fonzkart's services (Sell, Buy, Repair, Screen Guard,
-// Refurbish) turn round the upright ring like a precision dial: small round icons snap from socket to socket, smearing
-// as they surge. Each stop is one service's moment: it pops forward, large and glowing, with a pulse ring, the others
-// dim, and its name appears under the logo. When the app has loaded, the board fades away and each icon flies to its
-// real button with a trail of stardust, landing with a ripple: Sell, Buy and Repair on the tab bar (Refurbish with
-// Buy), Screen Guard on its card further down home.
+// A festive theme tints the board in its colour. In the Winter theme the aurora ripples over the board, frost grows in
+// from the corners, snow falls and banks up along the bottom (./launch/WinterLaunch.tsx), and snow lies on the letters. The
+// Fonzkart cart appears and the FONZKART lettering is unveiled under it (./launch/Wordmark.tsx), while Fonzkart's
+// services (Sell, Buy, Repair, Screen Guard, Refurbish) turn round the upright ring like a precision dial: small
+// round icons snap from socket to socket, smearing as they surge. Each stop is one service's moment: it pops forward,
+// large and glowing, with a pulse ring, the others dim, and its name appears under the logo. When the app has loaded,
+// the board fades away and each icon flies to its real button with a trail of stardust, landing with a ripple: Sell,
+// Buy and Repair on the tab bar (Refurbish with Buy), Screen Guard on its card further down home.
 //
 // Smoothness rules, as this is the app's first impression: only transforms and opacity animate (never width, zIndex or
 // shadows, which redo layout or repainting every frame); two clocks drive everything that loops (`angle` the board's
@@ -23,7 +25,8 @@ import { useColors, useTheme } from '@fonzkart/ui';
 import { festiveGreeting, useDesign } from './design';
 import { buildBoard } from './launch/circuit';
 import { CircuitBoard } from './launch/CircuitBoard';
-import { Wordmark, WORDMARK_RATIO } from './launch/Wordmark';
+import { WinterLaunch } from './launch/WinterLaunch';
+import { Wordmark, wordmarkHeight } from './launch/Wordmark';
 import { ServiceGlyph, type ServiceGlyphName } from './launchGlyphs';
 import { launchCovering, measureLaunchTarget } from './launchTargets';
 
@@ -70,6 +73,12 @@ function place(angle: number, radius: number) {
   return { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius * TILT, depth: Math.sin(angle) };
 }
 
+/** "#0369a1" as "3,105,161", or null for any other kind of colour. */
+function rgbOf(hex: string) {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
+  return m ? m.slice(1).map(h => parseInt(h, 16)).join(',') : null;
+}
+
 /** How far through the current click: 0 at a stop, surging to 1 at the next one. */
 function click(spin: number) {
   'worklet';
@@ -113,7 +122,8 @@ export function LaunchIntro() {
   const [done, setDone] = useState(false);
 
   const full = Math.min(screen * 0.52, 230); // the lettering's width
-  const height = full / WORDMARK_RATIO;
+  const winter = d.festive === 'winter';
+  const height = wordmarkHeight(full, winter);
   const cartWidth = full * 0.6;
   const markHeight = cartWidth / CART_RATIO;
   const radius = Math.min(screen * 0.365, 180);
@@ -192,7 +202,11 @@ export function LaunchIntro() {
   const [glowA] = d.launchGlow;
   const dark = d.scheme === 'dark';
   const ring = useMemo(() => ({ cx, cy, radius, tilt: TILT }), [cx, cy, radius]);
-  const ink = useMemo(() => ({ glow: glowA, head: dark ? '#ffffff' : colors.greenDark, dark }), [glowA, dark, colors.greenDark]);
+  const festive = d.festive !== 'none';
+  const ink = useMemo(() => {
+    const deep = rgbOf(colors.greenDark);
+    return { glow: glowA, head: dark ? '#ffffff' : colors.greenDark, dark, tone: festive && deep ? { glow: glowA, deep } : undefined };
+  }, [glowA, dark, colors.greenDark, festive]);
   const base =useAnimatedStyle(() => ({ opacity: 1 - exit.value }));
   const gradient = useAnimatedStyle(() => ({ opacity: sky.value * (1 - exit.value) }));
   const stack = useAnimatedStyle(() => ({
@@ -214,6 +228,7 @@ export function LaunchIntro() {
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundImage: d.launchGradient }, gradient]} />
 
       <CircuitBoard board={board} width={screen} height={tall} ring={ring} ink={ink} clock={angle} sky={sky} exit={exit} loop={SKY_SECONDS} />
+      {winter ? <WinterLaunch width={screen} height={tall} dark={dark} clock={angle} sky={sky} exit={exit} loop={SKY_SECONDS} /> : null}
 
       <Animated.View style={[styles.place, {
         left: cx - radius, top: cy - radius, width: radius * 2, height: radius * 2, borderRadius: radius,
@@ -226,7 +241,7 @@ export function LaunchIntro() {
         <View style={{ height, width: full, overflow: 'hidden' }}>
           <Animated.View style={[{ height, width: full, overflow: 'hidden' }, reveal]}>
             <Animated.View style={lettering}>
-              <Wordmark width={full} dark={scheme === 'dark'} />
+              <Wordmark width={full} dark={scheme === 'dark'} snow={winter} />
               <Animated.View style={[styles.light, { height, width: full * 0.28 }, light]} />
             </Animated.View>
           </Animated.View>

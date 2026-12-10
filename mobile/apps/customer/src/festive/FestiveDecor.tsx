@@ -1,13 +1,15 @@
 // The moving decorations on the home header while a festive theme is on: the tricolour and Ashoka Chakra for the
 // national days (with kites on Independence Day), lanterns, lights and a diya for Diwali, the crescent and lanterns for
-// Eid, falling snow and baubles for Christmas. Only transforms and opacity animate, and they pause with the home
-// screen's other drawings. The tricolour is used as a ribbon and never as the flag itself.
+// Eid, falling snow and baubles for Christmas, and for Winter a night scene under the aurora (drawn in ./Winter).
+// Only transforms and opacity animate, and they pause with the home screen's other drawings. The tricolour is used as
+// a ribbon and never as the flag itself.
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 import { lerp, useLoop, useSpin } from '../categoryArt/motion';
+import { WinterHeader, WinterIcicles } from './Winter';
 import { radii, useDesign } from '../design';
 
 const SAFFRON = '#ff9933';
@@ -20,13 +22,17 @@ export function FestiveDecor() {
   if (festive === 'none') return null;
   const top = insets.top;
   return (
+    <>
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.clip]} accessible={false} importantForAccessibility="no-hide-descendants">
       {festive === 'republic' ? <NationalDay top={top} /> : null}
       {festive === 'independence' ? <NationalDay top={top} kites /> : null}
       {festive === 'diwali' ? <Diwali top={top} /> : null}
       {festive === 'eid' ? <Eid top={top} /> : null}
       {festive === 'christmas' ? <Christmas top={top} /> : null}
+      {festive === 'winter' ? <WinterHeader top={top} /> : null}
     </View>
+    {festive === 'winter' ? <WinterIcicles /> : null}
+    </>
   );
 }
 

@@ -1,6 +1,6 @@
 // The festive themes an administrator can switch on. Their colours are in globals.css (html[data-festive=...]); the
-// Customer app has the same five.
-export type FestiveThemeId = 'none' | 'republic' | 'independence' | 'diwali' | 'eid' | 'christmas';
+// Customer app has the same six.
+export type FestiveThemeId = 'none' | 'republic' | 'independence' | 'diwali' | 'eid' | 'christmas' | 'winter';
 
 export const FESTIVE_THEMES: { id: Exclude<FestiveThemeId, 'none'>; label: string; greeting: string; when: string; colors: [string, string, string] }[] = [
     { id: 'republic', label: 'Republic Day', greeting: 'Happy Republic Day', when: '26 January', colors: ['#0a2a6b', '#ea6a0c', '#138808'] },
@@ -8,6 +8,7 @@ export const FESTIVE_THEMES: { id: Exclude<FestiveThemeId, 'none'>; label: strin
     { id: 'eid', label: 'Eid', greeting: 'Eid Mubarak', when: 'Date changes each year', colors: ['#04342c', '#0b5d4e', '#d4a72c'] },
     { id: 'diwali', label: 'Diwali', greeting: 'Happy Diwali', when: 'October or November', colors: ['#3b0f52', '#c2570c', '#fbbf24'] },
     { id: 'christmas', label: 'Christmas', greeting: 'Merry Christmas', when: '25 December', colors: ['#7f1d1d', '#c81e1e', '#15803d'] },
+    { id: 'winter', label: 'Winter', greeting: 'Warm winter wishes', when: 'December to February', colors: ['#0b2545', '#1d6fa5', '#bae6fd'] },
 ];
 
 export const festiveGreeting = (id: string) => FESTIVE_THEMES.find(t => t.id === id)?.greeting ?? null;

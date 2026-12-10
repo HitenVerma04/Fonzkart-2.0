@@ -87,6 +87,21 @@ const LOOKS: Record<Exclude<FestiveThemeId, 'none'>, Look> = {
     deepAccent: '#fecaca',
     glow: '34,197,94',
   },
+  // Winter: a clear night sky over fresh snow, ice blue with an aurora of teal light.
+  winter: {
+    light: { accent: '#0369a1', deep: '#075985', soft: '#f0f9ff', tint: '#e0f2fe', border: '#bae6fd', background: '#f3f7fb' },
+    dark: { accent: '#7dd3fc', bright: '#bae6fd', rgb: '125,211,252' },
+    hero: {
+      // a night sky, darkest overhead and glowing towards the horizon, where the snowy landscape stands
+      light: 'linear-gradient(180deg, #071a33 0%, #0e3460 45%, #1c64a0 80%, #3687c2 100%)',
+      dark: 'linear-gradient(180deg, #020813 0%, #061630 45%, #0b2a4e 80%, #123f6e 100%)',
+    },
+    heroAccent: '#e0f2fe',
+    heroOnAccent: '#0c4a6e',
+    deepGradient: 'linear-gradient(135deg, #04121f 0%, #0b2f52 55%, #155e75 100%)',
+    deepAccent: '#bae6fd',
+    glow: '94,234,212',
+  },
 };
 
 export type FestiveLook = { palettes: { light: Palette; dark: Palette }; designs: { light: Design; dark: Design } };

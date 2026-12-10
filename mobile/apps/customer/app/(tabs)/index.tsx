@@ -2,8 +2,9 @@
 // "Buy • Sell • Repair • Refurbish", the bell, profile and the search bar; then "Pick up where you left off" (when a valuation was left part-way), the
 // carousel, "Sell this phone" (Cashify's), the animated sell categories, Repair & Protect, a row of top phone brands,
 // the Fonzkart promise in a dark card (CRED's style), and at the very bottom the brand sign-off (Bengaluru live, the
-// other cities coming soon).
-import { useCallback } from 'react';
+// other cities coming soon). While the Winter theme is on, snow falls over the page and the cards, the search bar and
+// the brand tiles wear snow.
+import { useCallback, useState } from 'react';
 import { Platform, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
   runOnUI, useAnimatedReaction, useAnimatedScrollHandler, useSharedValue, withDelay, withTiming,
@@ -13,9 +14,10 @@ import { useFocusEffect, useNavigation, useRouter } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
 import { useBrands, useNotifications, useRepairPrices, useSession } from '@fonzkart/api';
 import { SELL_CATEGORIES } from '@fonzkart/core';
-import { makeStyles, useColors, useTheme } from '@fonzkart/ui';
+import { makeStyles, radius, useColors, useTheme } from '@fonzkart/ui';
 import { CategoryCard } from '../../src/categoryArt/CategoryCard';
 import { FestiveDecor } from '../../src/festive/FestiveDecor';
+import { SnowCapped, WinterSnowfall } from '../../src/festive/Winter';
 import { ArtActivity, MotionActivity } from '../../src/categoryArt/motion';
 import {
   Appear, ErrorState, festiveGreeting, IconButton, MAX_CONTENT, ProductImage, radii, SearchBar, SectionHeader, Tap, type, useDesign,
@@ -58,7 +60,9 @@ export default function Home() {
   const colors = useColors();
   const dark = useTheme().scheme === 'dark';
   const festive = d.festive !== 'none';
+  const winter = d.festive === 'winter';
   const onDark = festive || dark;
+  const [heroHeight, setHeroHeight] = useState(0);
 
   // The status bar over the header: white on the festive (coloured) and dark headers, black on the plain light one.
   // Other screens get the theme's style back when this one loses focus.
@@ -160,7 +164,8 @@ export default function Home() {
       keyboardShouldPersistTaps="handled" onScroll={onScroll} scrollEventThrottle={16}
       onContentSizeChange={(_, h) => { contentHeight.value = h; }}>
       <View style={[styles.hero, festive ? styles.heroFestive : dark ? styles.heroDark : styles.heroLight,
-        festive && { backgroundImage: d.heroGradient }, { paddingTop: insets.top + 12 }]}>
+        festive && { backgroundImage: d.heroGradient }, winter && styles.heroWinter, { paddingTop: insets.top + 12 }]}
+        onLayout={e => setHeroHeight(e.nativeEvent.layout.height)}>
         <FestiveDecor />
         <View style={styles.heroInner}>
           {greeting || firstName ? (
@@ -174,18 +179,20 @@ export default function Home() {
               <IconButton icon="profile" label="Profile" tint={festive ? 'onGreen' : 'outline'} onPress={() => router.navigate('/profile')} />
             </View>
           </View>
-          <SearchBar glass={festive} placeholder="Search for devices, brands or services" suggestions={SUGGESTIONS}
-            onPress={() => router.push('/search')} />
+          <SnowCapped seed={4} radius={22} glints={1}>
+            <SearchBar glass={festive} placeholder="Search for devices, brands or services" suggestions={SUGGESTIONS}
+              onPress={() => router.push('/search')} />
+          </SnowCapped>
         </View>
       </View>
 
       <View style={styles.body} onLayout={e => { bodyTop.value = e.nativeEvent.layout.y; }}>
         <ResumeCard />
         <Appear index={0}>
-          <HomeCarousel width={carouselWidth} />
+          <SnowCapped seed={1}><HomeCarousel width={carouselWidth} /></SnowCapped>
         </Appear>
         <Appear index={1}>
-          <SellThisDevice />
+          <SnowCapped seed={2} radius={radii.xl}><SellThisDevice /></SnowCapped>
         </Appear>
 
         <View style={styles.cards} onLayout={e => {
@@ -197,14 +204,15 @@ export default function Home() {
           <SectionHeader big title="Sell Your Device" subtitle="Choose a category to see your price" />
           <View style={styles.grid}>
             {SELL_CATEGORIES.map((category, index) => (
-              <CategoryCard
-                key={category.id}
-                id={category.id}
-                name={category.name}
-                width={categoryWidth}
-                index={index}
-                onPress={() => router.push({ pathname: '/category/[id]', params: { id: category.id } })}
-              />
+              <SnowCapped key={category.id} seed={10 + index} radius={radius.lg} glints={index % 2 ? 0 : 1}>
+                <CategoryCard
+                  id={category.id}
+                  name={category.name}
+                  width={categoryWidth}
+                  index={index}
+                  onPress={() => router.push({ pathname: '/category/[id]', params: { id: category.id } })}
+                />
+              </SnowCapped>
             ))}
           </View>
         </Appear>
@@ -212,7 +220,9 @@ export default function Home() {
         <Appear index={2} style={styles.block}>
           <SectionHeader big title="Bulk Orders" subtitle="For businesses: sell your company's devices in bulk" />
           <View style={styles.grid}>
-            <CategoryCard id="bulk" name="Bulk Orders" width={categoryWidth} index={0} onPress={() => router.push('/bulk')} />
+            <SnowCapped seed={20} radius={radius.lg} glints={1}>
+              <CategoryCard id="bulk" name="Bulk Orders" width={categoryWidth} index={0} onPress={() => router.push('/bulk')} />
+            </SnowCapped>
           </View>
         </Appear>
 
@@ -220,10 +230,14 @@ export default function Home() {
           <SectionHeader big title="Repair & Protect" subtitle="Fix, guard or extend your device life"
             action={{ label: 'See all', onPress: () => router.navigate('/repair') }} />
           <View style={styles.grid}>
-            <CategoryCard id="repair" name="Repair" width={categoryWidth} index={0} onPress={() => router.navigate('/repair')}
-              {...(repairsOpen ? {} : { badge: 'SOON', caption: 'Doorstep repairs · coming soon' })} />
+            <SnowCapped seed={21} radius={radius.lg} glints={1}>
+              <CategoryCard id="repair" name="Repair" width={categoryWidth} index={0} onPress={() => router.navigate('/repair')}
+                {...(repairsOpen ? {} : { badge: 'SOON', caption: 'Doorstep repairs · coming soon' })} />
+            </SnowCapped>
             <View ref={launchTarget('screenguard')} collapsable={false}>
-              <CategoryCard id="screenguard" name="Screen Guard" badge="SOON" width={categoryWidth} index={1} onPress={() => router.push('/screen-guard')} />
+              <SnowCapped seed={22} radius={radius.lg} glints={0}>
+                <CategoryCard id="screenguard" name="Screen Guard" badge="SOON" width={categoryWidth} index={1} onPress={() => router.push('/screen-guard')} />
+              </SnowCapped>
             </View>
           </View>
         </Appear>
@@ -239,20 +253,22 @@ export default function Home() {
           ) : brands.isError ? (
             <ErrorState error={brands.error} onRetry={() => brands.refetch()} />
           ) : (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.brandScroll} contentContainerStyle={styles.brandRow}>
-              {brands.data.slice(0, TOP_BRANDS).map(brand => (
-                <Tap key={brand.id} scaleTo={0.92} accessibilityRole="button" accessibilityLabel={brand.name}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.brandScroll} contentContainerStyle={[styles.brandRow, winter && styles.brandRowWinter]}>
+              {brands.data.slice(0, TOP_BRANDS).map((brand, index) => (
+                <SnowCapped key={brand.id} seed={30 + index} radius={radii.md} glints={0}>
+                <Tap scaleTo={0.92} accessibilityRole="button" accessibilityLabel={brand.name}
                   onPress={() => router.push({ pathname: '/brand/[id]', params: { id: brand.id, category: 'smartphone', name: brand.name } })}
                   style={[styles.brandTile, { width: brandWidth, height: brandWidth, boxShadow: d.shadow.sm }]}>
                   <ProductImage uri={brand.logo} label={brand.name} size={Math.round(brandWidth * 0.6)} kind="logo" />
                 </Tap>
+                </SnowCapped>
               ))}
             </ScrollView>
           )}
         </Appear>
 
         <Appear index={4}>
-          <PromiseCard />
+          <SnowCapped seed={3} radius={radii.xl}><PromiseCard /></SnowCapped>
         </Appear>
 
         <Appear index={5}>
@@ -262,9 +278,17 @@ export default function Home() {
     </Animated.ScrollView>
     </MotionActivity.Provider>
     </ArtActivity.Provider>
-    {/* Behind the clock and the Dynamic Island: the header's colour stays there while the page scrolls under it. */}
+    {winter ? (
+      <ArtActivity.Provider value={factoryActive}>
+        <WinterSnowfall />
+      </ArtActivity.Provider>
+    ) : null}
+    {/* Behind the clock and the Dynamic Island: the header's colour stays there while the page scrolls under it. A
+        festive gradient is laid out at the header's full height and cut to the strip, so the two line up exactly. */}
     <View pointerEvents="none" style={[styles.topInset, { height: insets.top },
-      festive ? { backgroundImage: d.heroGradient } : { backgroundColor: dark ? '#050a07' : '#ffffff' }]} />
+      festive ? styles.topInsetCut : { backgroundColor: dark ? '#050a07' : '#ffffff' }]}>
+      {festive ? <View style={{ height: Math.max(heroHeight, insets.top), backgroundImage: d.heroGradient }} /> : null}
+    </View>
     </View>
   );
 }
@@ -279,7 +303,10 @@ const useStyles = makeStyles(colors => ({
   heroLight: { backgroundImage: 'linear-gradient(180deg, #ffffff 0%, #f1faf4 100%)', borderBottomWidth: 1, borderColor: colors.border },
   heroDark: { backgroundImage: 'linear-gradient(180deg, #050a07 0%, #0b1610 100%)', borderBottomWidth: 1, borderColor: 'rgba(74,222,128,0.14)' },
   heroFestive: {},
+  // room under the search bar for the snowy landscape
+  heroWinter: { paddingBottom: 46 },
   topInset: { position: 'absolute', top: 0, left: 0, right: 0 },
+  topInsetCut: { overflow: 'hidden' },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   kicker: { ...type.small, fontSize: 13, fontWeight: '700', marginBottom: -6 },
   actions: { flexDirection: 'row', gap: 8, flexShrink: 0 },
@@ -294,4 +321,6 @@ const useStyles = makeStyles(colors => ({
     alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
   },
   brandSkeleton: { backgroundColor: colors.placeholder, borderWidth: 0 },
+  // room above the tiles for their snow (the row scrolls, so it would be cut off)
+  brandRowWinter: { paddingTop: 11 },
 }));

@@ -30,11 +30,20 @@ type Clock = {
   loop: number;
 };
 type Ring = { cx: number; cy: number; radius: number; tilt: number };
-/** `glow` is an "r,g,b" colour; `head` the bright core of each pulse. */
-export type CircuitInk = { glow: string; head: string; dark: boolean };
+/**
+ * `glow` is an "r,g,b" colour; `head` the bright core of each pulse. `tone` tints the board for a festive theme
+ * (its accent and a deep shade of it, as "r,g,b"); without it the board is Fonzkart green.
+ */
+export type CircuitInk = { glow: string; head: string; dark: boolean; tone?: { glow: string; deep: string } };
 
-/** The board's colours: the green tint, its dot grid, and a groove's channel, shadowed lip and lit lip. */
-function palette(dark: boolean) {
+/** The board's colours: the tint, its dot grid, and a groove's channel, shadowed lip and lit lip. */
+function palette(dark: boolean, tone?: CircuitInk['tone']) {
+  if (tone) {
+    const { glow: g, deep: d } = tone;
+    return dark
+      ? { mask: `rgba(${g},0.12)`, grid: `rgba(${g},0.17)`, channel: 'rgba(0,0,0,0.5)', shade: 'rgba(0,0,0,0.62)', lit: `rgba(${g},0.34)`, part: 'rgba(0,0,0,0.3)' }
+      : { mask: `rgba(${g},0.1)`, grid: `rgba(${d},0.2)`, channel: `rgba(${d},0.2)`, shade: `rgba(${d},0.36)`, lit: 'rgba(255,255,255,0.95)', part: `rgba(${d},0.07)` };
+  }
   return dark
     ? { mask: 'rgba(22,163,74,0.16)', grid: 'rgba(74,222,128,0.17)', channel: 'rgba(0,0,0,0.5)', shade: 'rgba(0,0,0,0.62)', lit: 'rgba(110,231,160,0.36)', part: 'rgba(0,0,0,0.3)' }
     : { mask: 'rgba(22,163,74,0.09)', grid: 'rgba(21,128,61,0.2)', channel: 'rgba(20,83,45,0.2)', shade: 'rgba(20,83,45,0.36)', lit: 'rgba(255,255,255,0.95)', part: 'rgba(22,101,52,0.07)' };
@@ -48,7 +57,7 @@ export const CircuitBoard = memo(function CircuitBoard({ board, width, height, r
   ink: CircuitInk;
 }) {
   const { glow, dark } = ink;
-  const c = palette(dark);
+  const c = palette(dark, ink.tone);
   const { u } = board;
   const fade = useAnimatedStyle(() => ({ opacity: sky.value * (1 - exit.value) * DIM }));
   const shine = useAnimatedStyle(() => ({ opacity: sky.value * (1 - exit.value) * GLOW }));

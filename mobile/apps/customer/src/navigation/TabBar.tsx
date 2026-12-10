@@ -9,6 +9,7 @@ import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { useRefurbishedStore, useRepairPrices } from '@fonzkart/api';
 import { makeStyles, useColors } from '@fonzkart/ui';
 import { Glass, Icon, motion, TAB_BAR_HEIGHT, Tap, type IconName } from '../design';
+import { SnowCapped } from '../festive/Winter';
 import { launchTarget } from '../launchTargets';
 import { COMING_SOON } from './ComingSoon';
 
@@ -53,6 +54,8 @@ export function FonzkartTabBar({ state, descriptors, emitter, navigateToTab }: B
 
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+      {/* While Winter is on, snow lies along the top of the bar. */}
+      <SnowCapped seed={6} radius={26} glints={1} style={styles.snowy}>
       <Glass strong radius={26} shadow="lg" style={styles.bar} onLayout={e => setWidth(e.nativeEvent.layout.width)} role="tablist">
         {tabWidth ? <Animated.View pointerEvents="none" style={[styles.tile, { width: tile }, tileStyle]} /> : null}
         {routes.map((route, index) => {
@@ -70,6 +73,7 @@ export function FonzkartTabBar({ state, descriptors, emitter, navigateToTab }: B
           );
         })}
       </Glass>
+      </SnowCapped>
     </View>
   );
 }
@@ -121,6 +125,7 @@ function Tab({ label, icon, target, focused, onPress, onLongPress, soon }: {
 const useStyles = makeStyles(colors => ({
   wrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 14, alignItems: 'center' },
   bar: { flexDirection: 'row', height: TAB_BAR_HEIGHT, padding: PAD, width: '100%', maxWidth: 520 },
+  snowy: { width: '100%', maxWidth: 520 },
   // the soft green tile behind the chosen tab
   tile: {
     position: 'absolute', top: PAD, bottom: PAD, left: PAD, borderRadius: 18,

@@ -442,6 +442,34 @@ html[data-festive='christmas'].dark {
   --lit: linear-gradient(135deg, #fca5a5 0%, #f87171 100%);
 }
 
+html[data-festive='winter'] {
+  --fest: #0369a1;
+  --primary: 201 96% 32%;
+  --ring: 201 96% 32%;
+  --hero: linear-gradient(180deg, #071a33 0%, #0e3460 45%, #1c64a0 80%, #3687c2 100%);
+  --deep: linear-gradient(135deg, #04121f 0%, #0b2f52 55%, #155e75 100%);
+  --deep-accent: #bae6fd;
+  --launch: linear-gradient(165deg, #f0f9ff 0%, #e0f2fe 48%, #bae6fd 100%);
+  --lit: linear-gradient(135deg, #0369a1 0%, #075985 100%);
+  --glow-a: 125, 211, 252;
+  --glow-b: 94, 234, 212;
+  --fz-hill: #164874;
+  --fz-pine: #0b2d50;
+  --fz-snow-shade: #d4eaf8;
+}
+
+html[data-festive='winter'].dark {
+  --fest: #7dd3fc;
+  --primary: 199 95% 74%;
+  --ring: 199 95% 74%;
+  --hero: linear-gradient(180deg, #020813 0%, #061630 45%, #0b2a4e 80%, #123f6e 100%);
+  --launch: var(--hero);
+  --lit: linear-gradient(135deg, #bae6fd 0%, #7dd3fc 100%);
+  --fz-hill: #0c2442;
+  --fz-pine: #06162b;
+  --fz-snow-shade: #b9d8ee;
+}
+
 /* Festive decorations: only transforms and opacity move. */
 @keyframes fz-sway { from { transform: rotate(var(--sway)); } to { transform: rotate(calc(var(--sway) * -1)); } }
 @keyframes fz-twinkle { from { opacity: 0.25; transform: scale(0.8); } to { opacity: 1; transform: scale(1.1); } }
@@ -460,6 +488,49 @@ html[data-festive='christmas'].dark {
 .fz-flame { transform-origin: bottom; animation: fz-flame 0.45s ease-in-out infinite alternate; }
 .fz-bob { animation: fz-bob 2s ease-in-out infinite alternate; }
 .fz-fall { animation: fz-fall 8s linear infinite; }
+/* Winter snow (components/festive/FestiveBanner.tsx): the outer span falls at a steady pace on the breeze and fades in
+   and out at the edges; the inner one sways from side to side, easing at each end, so the path is a smooth wander. */
+@keyframes fz-drop {
+  from { transform: translate(0, -10px); opacity: 0; }
+  6% { opacity: 1; }
+  92% { opacity: 1; }
+  to { transform: translate(var(--breeze, 8px), 130px); opacity: 0; }
+}
+@keyframes fz-drift { from { transform: translateX(calc(var(--sway, 3px) * -1)); } to { transform: translateX(var(--sway, 3px)); } }
+.fz-drop { animation: fz-drop 12s linear infinite; }
+.fz-drift { animation: fz-drift 2s ease-in-out infinite alternate; }
+/* Winter: the aurora's curtains drift and breathe, the front one shimmers; a shooting star now and then, the moon's
+   halo, chimney smoke, the cabin's window and drops falling from the icicles. */
+@keyframes fz-curtain-a { from { opacity: 0.6; transform: translateX(-22px) scaleY(0.88); } to { opacity: 1; transform: translateX(22px) scaleY(1.12); } }
+@keyframes fz-curtain-b { from { opacity: 1; transform: translateX(16px) scaleY(1.1); } to { opacity: 0.55; transform: translateX(-16px) scaleY(0.9); } }
+@keyframes fz-shimmer { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fz-shoot {
+  from { opacity: 0; transform: translate(0, 0) rotate(17deg); }
+  7% { opacity: 1; }
+  14% { opacity: 0; transform: translate(150px, 46px) rotate(17deg); }
+  to { opacity: 0; transform: translate(150px, 46px) rotate(17deg); }
+}
+@keyframes fz-halo-soft { from { opacity: 0.65; transform: scale(0.94); } to { opacity: 1; transform: scale(1.08); } }
+@keyframes fz-smoke {
+  from { opacity: 0; transform: translate(0, 0) scale(0.5); }
+  15% { opacity: 0.65; }
+  to { opacity: 0; transform: translate(10px, -34px) scale(1.8); }
+}
+@keyframes fz-glow { from { opacity: 0.82; } to { opacity: 1; } }
+@keyframes fz-drip {
+  from { opacity: 0; transform: translateY(0) scale(0.3); }
+  60% { opacity: 1; transform: translateY(0) scale(1); }
+  85% { opacity: 0; transform: translateY(30px) scale(1); }
+  to { opacity: 0; transform: translateY(30px) scale(1); }
+}
+.fz-curtain-a { transform-origin: bottom; animation: fz-curtain-a 9s ease-in-out infinite alternate; }
+.fz-curtain-b { transform-origin: bottom; animation: fz-curtain-b 13s ease-in-out infinite alternate; }
+.fz-shimmer { animation: fz-shimmer 2.6s ease-in-out infinite alternate; }
+.fz-shoot { opacity: 0; animation: fz-shoot 7.5s linear infinite; }
+.fz-halo-soft { animation: fz-halo-soft 3s ease-in-out infinite alternate; }
+.fz-smoke { opacity: 0; animation: fz-smoke 5s ease-out infinite; }
+.fz-glow { animation: fz-glow 1.2s ease-in-out infinite alternate; }
+.fz-drip { opacity: 0; animation: fz-drip 3.8s ease-in infinite; }
 
 /* Screen guard pictures */
 @keyframes guard-float { from { transform: translateY(-2%); } to { transform: translateY(2%); } }
@@ -528,7 +599,8 @@ html[data-festive='christmas'].dark {
 .fz-launch-name img { width: 100%; height: auto; }
 
 @media (prefers-reduced-motion: reduce) {
-  .fz-sway, .fz-twinkle, .fz-turn, .fz-flame, .fz-bob, .fz-fall, .guard-float, .guard-drift, .guard-glint,
+  .fz-sway, .fz-twinkle, .fz-turn, .fz-flame, .fz-bob, .fz-fall, .fz-drop, .fz-drift, .fz-curtain-a, .fz-curtain-b, .fz-shimmer,
+  .fz-shoot, .fz-halo-soft, .fz-smoke, .fz-glow, .fz-drip, .guard-float, .guard-drift, .guard-glint,
   .fac-spin, .fac-ride, .fac-beam, .fac-arm, .fac-press, .fac-puff, .fac-flow { animation: none; }
 }
 
