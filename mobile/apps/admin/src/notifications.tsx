@@ -12,6 +12,7 @@ import { ADMIN_APP_ROLES } from './menu';
 function openAbout(orderId: string | null, title: string) {
   if (orderId) router.push({ pathname: '/orders/[id]', params: { id: orderId } });
   else if (/pincode/i.test(title)) router.push('/pincode-requests');
+  else if (/partner.application/i.test(title)) router.push('/partner-applications');
   else router.push('/inbox');
 }
 

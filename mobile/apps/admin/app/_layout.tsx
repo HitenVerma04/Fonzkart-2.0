@@ -20,6 +20,7 @@ export default function RootLayout() {
           <Stack.Screen name="orders/index" options={{ title: 'Orders' }} />
           <Stack.Screen name="orders/[id]" options={{ title: 'Order' }} />
           <Stack.Screen name="partners" options={{ title: 'Partners' }} />
+          <Stack.Screen name="partner-applications" options={{ title: 'Partner applications' }} />
           <Stack.Screen name="pincode-requests" options={{ title: 'Pincode requests' }} />
           <Stack.Screen name="category-requests" options={{ title: 'Category requests' }} />
           <Stack.Screen name="wallets" options={{ title: 'Partner wallets' }} />

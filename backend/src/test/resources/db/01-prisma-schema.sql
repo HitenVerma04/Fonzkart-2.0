@@ -253,6 +253,43 @@ CREATE TABLE "PartnerCity" (
 -- CreateIndex
 CREATE INDEX "PartnerCity_cityId_idx" ON "PartnerCity"("cityId");
 
+-- CreateTable (the backend also creates it on startup: PartnerApplications.ensureTable)
+CREATE TABLE "PartnerApplication" (
+    "id" TEXT NOT NULL,
+    "status" TEXT NOT NULL DEFAULT 'unverified',
+    "source" TEXT NOT NULL DEFAULT 'website',
+    "name" TEXT NOT NULL,
+    "email" TEXT NOT NULL,
+    "phone" TEXT,
+    "businessName" TEXT NOT NULL,
+    "gstin" TEXT,
+    "address" TEXT,
+    "cityId" TEXT,
+    "pincodes" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+    "incorporationDoc" TEXT NOT NULL,
+    "gstDoc" TEXT,
+    "passwordHash" TEXT,
+    "codeHash" TEXT,
+    "codeExpiry" TIMESTAMP(3),
+    "codeTries" INTEGER NOT NULL DEFAULT 0,
+    "submittedBy" TEXT,
+    "reviewedBy" TEXT,
+    "reviewedByName" TEXT,
+    "reviewedAt" TIMESTAMP(3),
+    "reviewNote" TEXT,
+    "userId" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "PartnerApplication_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateIndex
+CREATE INDEX "PartnerApplication_status_idx" ON "PartnerApplication"("status");
+
+-- CreateIndex
+CREATE INDEX "PartnerApplication_email_idx" ON "PartnerApplication"("email");
+
 -- CreateTable
 CREATE TABLE "PincodeRequest" (
     "id" TEXT NOT NULL,

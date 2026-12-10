@@ -9,6 +9,7 @@ import { findVariantByName } from '@/actions/catalog';
 import ImeiScanner from './ImeiScanner';
 import { cleanSerial, deviceIdKind, serialProblem } from '@/lib/validate';
 import { batteryCycleBand } from '@/lib/device-traits';
+import { checkImeiByExecutive, type ImeiCheckResult } from '@/actions/executive';
 
 /**
  * The answers as the check at pickup prices them: without the original GST bill ticked under accessories, the device
@@ -16,6 +17,39 @@ import { batteryCycleBand } from '@/lib/device-traits';
  */
 const withBillRule = (a: Record<string, unknown>): Record<string, unknown> =>
     (Array.isArray(a.accessories) && a.accessories.includes('bill')) || !('warranty' in a) ? a : { ...a, warranty: 'no' };
+
+/**
+ * Under an IMEI field: whether a full IMEI belongs to the phone on the order. Another model shows a red warning with the
+ * model the IMEI is registered to; it never blocks the pickup.
+ */
+function ImeiResult({ orderId, imei }: { orderId: string; imei: string }) {
+    const [result, setResult] = useState<ImeiCheckResult | null>(null);
+    const [checking, setChecking] = useState(false);
+    useEffect(() => {
+        setResult(null);
+        if (!orderId || !/^[0-9]{15}$/.test(imei)) return;
+        let live = true;
+        setChecking(true);
+        checkImeiByExecutive(orderId, imei)
+            .then(r => { if (live) setResult(r); })
+            .finally(() => { if (live) setChecking(false); });
+        return () => { live = false; };
+    }, [orderId, imei]);
+    if (imei.length !== 15) return null;
+    if (checking) return <p className="text-xs text-muted-foreground pl-1">Checking the IMEI…</p>;
+    if (!result) return null;
+    const style = result.verdict === 'match'
+        ? 'bg-green-500/10 border-green-500/30 text-green-700'
+        : result.verdict === 'mismatch' || result.verdict === 'invalid'
+            ? 'bg-red-500/10 border-red-500/30 text-red-700'
+            : 'bg-amber-500/10 border-amber-500/30 text-amber-800';
+    return (
+        <div role={result.verdict === 'mismatch' ? 'alert' : undefined} className={`flex items-start gap-2 p-3 rounded-xl border text-sm font-medium ${style}`}>
+            {result.verdict === 'match' ? <Check className="w-4 h-4 mt-0.5 shrink-0" /> : <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />}
+            <span>{result.message}</span>
+        </div>
+    );
+}
 
 export default function VerificationModal({ order, onClose, onSubmit }: { order: any, onClose: () => void, onSubmit: (data: any) => void }) {
     const [step, setStep] = useState<'photos' | 'conditions' | 'imei' | 'summary'>('photos');
@@ -298,6 +332,7 @@ export default function VerificationModal({ order, onClose, onSubmit }: { order:
                                                     className="w-full h-14 px-5 rounded-2xl border bg-card text-lg font-mono tracking-[0.2em] outline-none focus:ring-4 focus:ring-primary/10 transition-all text-center"
                                                     placeholder="Manual Entry Fallback"
                                                 />
+                                                <ImeiResult orderId={order?.id} imei={imei} />
                                             </div>
 
                                             {imei2 && (
@@ -310,6 +345,7 @@ export default function VerificationModal({ order, onClose, onSubmit }: { order:
                                                         className="w-full h-14 px-5 rounded-2xl border bg-card text-lg font-mono tracking-[0.2em] outline-none focus:ring-4 focus:ring-primary/10 transition-all text-center opacity-70"
                                                         placeholder="Secondary IMEI"
                                                     />
+                                                    <ImeiResult orderId={order?.id} imei={imei2} />
                                                 </div>
                                             )}
                                         </div>

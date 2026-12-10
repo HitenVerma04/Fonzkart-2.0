@@ -168,6 +168,24 @@ export interface VerificationInput {
   status?: 'failed';
 }
 
+/**
+ * Which phone a scanned IMEI belongs to (from its first 8 digits) and whether it is the phone on the order. Advice for
+ * the executive; it never blocks the pickup.
+ */
+export interface ImeiCheck {
+  imei: string;
+  valid: boolean;
+  tac?: string;
+  /** match: the right phone; mismatch: another phone; check / unknown: look at Settings > About phone. */
+  verdict: 'match' | 'mismatch' | 'check' | 'unknown' | 'invalid';
+  /** The model the IMEI is registered to, when known. */
+  detected: string | null;
+  source: 'tac_list' | 'pickups' | null;
+  /** The order's model. */
+  expected: string;
+  message: string;
+}
+
 export const executiveApi = {
   /** Phone login. First time (no password yet): { needsOnboarding, id }; then onboard() sets the password. */
   login: async (phone: string, password?: string) =>
@@ -201,6 +219,9 @@ export const executiveApi = {
     (await request<{ success: boolean; emailed: boolean; sentTo: string }>('POST', `/api/executive/orders/${enc(id)}/payment-code/resend`)).data,
   markPaid: async (id: string, reference?: string) =>
     (await request<{ success: boolean; payout: unknown }>('POST', `/api/executive/orders/${enc(id)}/payout`, { body: { reference } })).data,
+  /** Which phone this IMEI belongs to, compared with the order's device. */
+  imeiCheck: async (id: string, imei: string, signal?: AbortSignal) =>
+    (await request<ImeiCheck>('GET', `/api/executive/orders/${enc(id)}/imei`, { query: { imei }, signal })).data,
   /** The purchase invoice of a picked-up order (the partner's copy). */
   invoice: async (id: string) => (await request<OrderInvoice>('GET', `/api/executive/orders/${enc(id)}/invoice`)).data,
 

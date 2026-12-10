@@ -260,3 +260,23 @@ export async function markPayoutPaidByExecutive(orderId: string, reference?: str
     revalidateOrderPages();
     return { success: true, payout };
 }
+
+export type ImeiCheckResult = {
+    imei: string;
+    verdict: 'match' | 'mismatch' | 'check' | 'unknown' | 'invalid';
+    detected: string | null;
+    expected: string;
+    message: string;
+};
+
+// Which phone a full IMEI belongs to, compared with the order's device (the backend's IMEI check). Advice only: null
+// when the check is not available, and the pickup goes on as before.
+export async function checkImeiByExecutive(orderId: string, imei: string): Promise<ImeiCheckResult | null> {
+    if (!process.env.BACKEND_URL || !/^[0-9]{15}$/.test(imei)) return null;
+    try {
+        const r = await backendRequest<ImeiCheckResult>('GET', executiveOrderPath(orderId, 'imei'), { query: { imei }, keepErrors: true });
+        return r.status < 300 ? r.data : null;
+    } catch {
+        return null;
+    }
+}

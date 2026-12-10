@@ -233,6 +233,17 @@ export function useExecutiveOrders(enabled: boolean) {
   });
 }
 
+/** The IMEI check for a full 15-digit IMEI on the executive's order (nothing while fewer digits are typed). */
+export function useImeiCheck(orderId: string | undefined, imei: string) {
+  return useQuery({
+    queryKey: ['executive', 'imei', orderId ?? '', imei] as const,
+    queryFn: ({ signal }) => executiveApi.imeiCheck(orderId!, imei, signal),
+    enabled: !!orderId && /^[0-9]{15}$/.test(imei),
+    staleTime: 10 * 60 * 1000,
+    retry: 1,
+  });
+}
+
 export function useExecutiveOrder(id: string | undefined) {
   return useQuery({
     queryKey: executiveKeys.order(id ?? ''),

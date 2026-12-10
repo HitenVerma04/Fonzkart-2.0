@@ -20,6 +20,7 @@ import {
     MapPin,
     Briefcase,
     Building2,
+    FileCheck2,
     ChevronRight,
     ChevronLeft,
     Camera,
@@ -258,6 +259,10 @@ export default function AdminSidebar({ role = 'SUPER_ADMIN' }: { role?: string }
 
                     {(isPrivileged || isRM || isZonal) && (
                         renderLink('/admin/partners', 'Partners', Building2, pathname.includes('/admin/partners'))
+                    )}
+
+                    {(isPrivileged || isZonal) && (
+                        renderLink('/admin/partner-applications', 'Partner Applications', FileCheck2, pathname.includes('/admin/partner-applications'))
                     )}
 
                     {(isPrivileged || isPartner) && (

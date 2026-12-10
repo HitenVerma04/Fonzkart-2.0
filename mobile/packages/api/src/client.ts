@@ -142,3 +142,28 @@ export async function uploadImage(file: UploadFile, signal?: AbortSignal): Promi
   }
   return ((await response.json()) as { url: string }).url;
 }
+
+/**
+ * POSTs a form with files (multipart): text fields plus named files from the device (blank fields and missing files
+ * are left out). The JSON answer, or an ApiError with the server's message.
+ */
+export async function postMultipart<T>(path: string, fields: Record<string, string | undefined>,
+  files: Record<string, UploadFile | null | undefined>, signal?: AbortSignal): Promise<T> {
+  const form = new FormData();
+  for (const [key, value] of Object.entries(fields)) {
+    if (value !== undefined && value !== '') form.append(key, value);
+  }
+  for (const [key, file] of Object.entries(files)) {
+    if (!file) continue;
+    if ('document' in globalThis) form.append(key, await (await fetch(file.uri)).blob(), file.name);
+    else form.append(key, file as unknown as Blob);
+  }
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (authToken) headers.Authorization = `Bearer ${authToken}`;
+  const response = await fetch(buildUrl(config.apiUrl, path), { method: 'POST', headers, body: form, signal });
+  if (!response.ok) {
+    const detail = await response.json().catch(() => null) as { error?: unknown } | null;
+    throw new ApiError(friendlyError(typeof detail?.error === 'string' ? detail.error : null, response.status), response.status);
+  }
+  return (await response.json()) as T;
+}

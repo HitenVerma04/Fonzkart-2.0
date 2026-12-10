@@ -4,14 +4,15 @@
 // as out of warranty here (withBillRule), so its warranty value comes off the quote. The quoted price stands: picked
 // up. The system's price for the checked answers: no approval; the customer accepts it with the code from their email.
 // A price the executive typed: the partner's or Fonzkart's approval first, then the customer's code.
+// A full IMEI is checked against the order's phone (ImeiResult): another model gives a warning with its name.
 import { useEffect, useMemo, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useQueryClient } from '@tanstack/react-query';
-import { executiveApi, executiveKeys, uploadImage, useExecutiveOrder, usePriceSheet, useQuestionnaire, useQuote } from '@fonzkart/api';
+import { executiveApi, executiveKeys, uploadImage, useExecutiveOrder, useImeiCheck, usePriceSheet, useQuestionnaire, useQuote } from '@fonzkart/api';
 import {
-  batteryCycleBand, cleanSerial, deviceIdKind, formatInr, imageUrl, parseAnswers, requiredGroups, priceFromSheet, serialProblem,
+  batteryCycleBand, cleanSerial, deviceIdKind, formatInr, imageUrl, imeiProblem, parseAnswers, requiredGroups, priceFromSheet, serialProblem,
   splitDevice, stepsForDevice, withBatteryHealth, withBillRule, type Answers,
 } from '@fonzkart/core';
 import { Button, Card, EmptyState, ErrorState, Loading, Notice, QuestionStepView, TextField, colors, font, radius, spacing } from '@fonzkart/ui';
@@ -194,8 +195,10 @@ export default function DeviceCheck() {
         <Card title="IMEI">
           <TextField label="IMEI 1" value={imei} onChangeText={t => setImei(t.replace(/\D/g, '').slice(0, 15))} keyboardType="number-pad"
             hint="Dial *#06# on the phone, or scan the box label." />
+          <ImeiResult orderId={id} imei={imei} />
           <Button title="Scan IMEI 1" variant="link" onPress={() => setScanning('imei')} />
           <TextField label="IMEI 2 (dual SIM)" value={imei2} onChangeText={t => setImei2(t.replace(/\D/g, '').slice(0, 15))} keyboardType="number-pad" />
+          <ImeiResult orderId={id} imei={imei2} />
           <Button title="Scan IMEI 2" variant="link" onPress={() => setScanning('imei2')} />
         </Card>
       )}
@@ -242,6 +245,27 @@ export default function DeviceCheck() {
       />
     </ScrollView>
   );
+}
+
+/**
+ * Under an IMEI field: whether the IMEI is valid and belongs to the phone on the order. Another model pops up a warning
+ * once, with the model the IMEI is registered to; the executive decides what to do (it never blocks the pickup).
+ */
+function ImeiResult({ orderId, imei }: { orderId: string | undefined; imei: string }) {
+  const problem = imei.length === 15 ? imeiProblem(imei) : null;
+  const check = useImeiCheck(orderId, problem ? '' : imei);
+  const result = check.data;
+  useEffect(() => {
+    if (result?.verdict === 'mismatch' && result.imei === imei) {
+      Alert.alert('Not the same phone', result.message);
+    }
+  }, [result, imei]);
+  if (imei.length !== 15) return null;
+  if (problem) return <Notice tone="error" text={problem} />;
+  if (check.isLoading) return <Text style={styles.muted}>Checking the IMEI…</Text>;
+  if (!result) return null;
+  const tone = result.verdict === 'match' ? 'success' : result.verdict === 'mismatch' ? 'error' : 'info';
+  return <Notice tone={tone} text={result.message} />;
 }
 
 const styles = StyleSheet.create({

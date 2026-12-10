@@ -603,3 +603,39 @@ model PartnerBusiness {
   updatedBy    String?
   updatedAt    DateTime @default(now())
 }
+
+// A business asking to become a partner (website or Partner app), or a partner an admin onboarded, with its documents
+// (file names in the backend's private partner-docs folder). unverified: waiting for the applicant's email code;
+// pending: waiting for a Super Admin, an Accountant or the city's Zonal Head; then approved (userId: the partner
+// account) or rejected (reviewNote: the reason the applicant was emailed). The backend creates this table on startup
+// (PartnerApplications.ensureTable), so a deploy needs no hand-run SQL.
+model PartnerApplication {
+  id               String    @id
+  status           String    @default("unverified")
+  source           String    @default("website")
+  name             String
+  email            String
+  phone            String?
+  businessName     String
+  gstin            String?
+  address          String?
+  cityId           String?
+  pincodes         String[]  @default([])
+  incorporationDoc String
+  gstDoc           String?
+  passwordHash     String?
+  codeHash         String?
+  codeExpiry       DateTime?
+  codeTries        Int       @default(0)
+  submittedBy      String?
+  reviewedBy       String?
+  reviewedByName   String?
+  reviewedAt       DateTime?
+  reviewNote       String?
+  userId           String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @default(now())
+
+  @@index([status])
+  @@index([email])
+}

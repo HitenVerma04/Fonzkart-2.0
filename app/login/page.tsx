@@ -88,6 +88,12 @@ export default function LoginPage() {
                         Sign Up
                     </Link>
                 </div>
+                <div className="mt-3 text-center text-sm text-muted-foreground">
+                    Run a phone business?{' '}
+                    <Link href="/become-a-partner" className="text-primary font-bold hover:underline">
+                        Become a partner
+                    </Link>
+                </div>
             </motion.div>
         </div>
     );

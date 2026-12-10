@@ -18,6 +18,7 @@ export default function RootLayout() {
         <StatusBar style="dark" />
         <Stack screenOptions={stackScreenOptions}>
           <Stack.Screen name="index" options={{ headerShown: false, title: 'Fonzkart Partner' }} />
+          <Stack.Screen name="apply" options={{ title: 'Become a partner' }} />
           <Stack.Screen name="rider/index" options={{ title: 'My pickups', headerBackVisible: false }} />
           <Stack.Screen name="rider/[id]" options={{ title: 'Pickup' }} />
           <Stack.Screen name="rider/check/[id]" options={{ title: 'Device check' }} />

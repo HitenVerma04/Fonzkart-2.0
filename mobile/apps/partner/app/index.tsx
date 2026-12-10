@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Redirect } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { authApi, executiveApi, setAuthToken } from '@fonzkart/api';
 import { cleanPhone, emailOrPhoneProblem, passwordProblem, phoneProblem } from '@fonzkart/core';
@@ -11,6 +11,7 @@ type Mode = 'account' | 'rider';
 
 export default function Start() {
   const { session, signIn } = usePartnerSession();
+  const router = useRouter();
   const [mode, setMode] = useState<Mode>('account');
   const [id, setId] = useState('');
   const [phone, setPhone] = useState('');
@@ -117,6 +118,12 @@ export default function Start() {
           </>
         )}
         {error ? <Notice tone="error" text={error} /> : null}
+        {mode === 'account' ? (
+          <View style={styles.apply}>
+            <Text style={styles.applyText}>New to Fonzkart? Apply with your business documents.</Text>
+            <Button title="Become a partner" variant="secondary" onPress={() => router.push('/apply')} />
+          </View>
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );
@@ -126,5 +133,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   page: { padding: spacing.lg, gap: spacing.md, maxWidth: 480, width: '100%', alignSelf: 'center', paddingTop: spacing.xxl },
   brand: { alignItems: 'center', gap: spacing.xs, marginBottom: spacing.md },
+  apply: { marginTop: spacing.lg, gap: spacing.sm, alignItems: 'stretch' },
+  applyText: { fontSize: font.small, color: colors.muted, textAlign: 'center' },
   app: { fontSize: font.heading, fontWeight: '800', color: colors.green, letterSpacing: 1, textTransform: 'uppercase' },
 });

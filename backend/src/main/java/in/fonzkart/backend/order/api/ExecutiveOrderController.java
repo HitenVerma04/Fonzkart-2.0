@@ -3,6 +3,7 @@ package in.fonzkart.backend.order.api;
 import com.fasterxml.jackson.databind.JsonNode;
 import in.fonzkart.backend.order.dto.AppOrderDto;
 import in.fonzkart.backend.order.service.ExecutiveOrderService;
+import in.fonzkart.backend.order.service.ImeiCheckService;
 import in.fonzkart.backend.order.service.NotificationService;
 import in.fonzkart.backend.rider.service.ExecutiveAuthService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -27,12 +29,14 @@ public class ExecutiveOrderController {
     private final ExecutiveOrderService orders;
     private final NotificationService notifications;
     private final ExecutiveAuthService executives;
+    private final ImeiCheckService imeiCheck;
 
     public ExecutiveOrderController(ExecutiveOrderService orders, NotificationService notifications,
-                                    ExecutiveAuthService executives) {
+                                    ExecutiveAuthService executives, ImeiCheckService imeiCheck) {
         this.orders = orders;
         this.notifications = notifications;
         this.executives = executives;
+        this.imeiCheck = imeiCheck;
     }
 
     /** getExecutiveOrders() */
@@ -44,6 +48,16 @@ public class ExecutiveOrderController {
     @GetMapping("/orders/{id}")
     public AppOrderDto order(HttpServletRequest request, @PathVariable String id) {
         return orders.getExecutiveOrder(request, id);
+    }
+
+    /**
+     * Which phone a scanned IMEI belongs to and whether it is the phone on this order (advice at the pickup check):
+     * {@code {verdict: match|mismatch|check|unknown|invalid, detected, expected, message}}.
+     */
+    @GetMapping("/orders/{id}/imei")
+    public Map<String, Object> imeiCheck(HttpServletRequest request, @PathVariable String id,
+                                         @RequestParam(required = false) String imei) {
+        return imeiCheck.check(imei, orders.getExecutiveOrder(request, id).device());
     }
 
     /** updateOrderStatus(orderId, status, reason?): body {@code {status, reason?}} */
