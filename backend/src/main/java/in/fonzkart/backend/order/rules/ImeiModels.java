@@ -3,6 +3,7 @@ package in.fonzkart.backend.order.rules;
 import in.fonzkart.backend.catalog.rules.CatalogModelRules;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -30,7 +31,10 @@ public final class ImeiModels {
             Map.entry("galaxy", "samsung"), Map.entry("pixel", "google"), Map.entry("moto", "motorola"),
             Map.entry("nord", "oneplus"), Map.entry("cmf", "nothing"), Map.entry("hmd", "nokia"));
 
-    private static final Pattern PARENS = Pattern.compile("\\([^)]*\\)|\\[[^]]*]");
+    private static final Pattern PARENS = Pattern.compile("\\(([^)]*)\\)|\\[([^]]*)]");
+    /** Brackets that name the model and are kept: Nothing Phone (3a), iPad (10th Gen). Others are codes and noise. */
+    private static final Pattern MODEL_IN_PARENS = Pattern.compile("\\s*(\\d{1,2}[a-z]?|\\d{1,2}(st|nd|rd|th)\\s*gen(eration)?)\\s*",
+            Pattern.CASE_INSENSITIVE);
     private static final Pattern YEAR = Pattern.compile("\\b(19|20)\\d\\d\\b");
     private static final Pattern STORAGE = Pattern.compile("\\b\\d+\\s?(gb|tb)\\b", Pattern.CASE_INSENSITIVE);
     private static final Pattern NOISE = Pattern.compile("\\b(dual\\s?sim|single\\s?sim|ds|global|india|lte|nfc)\\b",
@@ -84,7 +88,9 @@ public final class ImeiModels {
             return "";
         }
         int open = device.lastIndexOf(" (");
-        return (open > 0 && device.endsWith(")") ? device.substring(0, open) : device).trim();
+        boolean variant = open > 0 && device.endsWith(")")
+                && !MODEL_IN_PARENS.matcher(device.substring(open + 2, device.length() - 1)).matches(); // not "Phone (3a)"
+        return (variant ? device.substring(0, open) : device).trim();
     }
 
     /** A model name made comparable: no maker's code, year, storage, "5G" or brand words ("find x9 pro" → "findx9pro"). */
@@ -92,18 +98,34 @@ public final class ImeiModels {
         if (name == null) {
             return "";
         }
-        String n = PARENS.matcher(name).replaceAll(" ");
+        String n = withoutBrackets(name).replaceAll("(?i)\\bgeneration\\b", "gen");
         n = YEAR.matcher(n).replaceAll(" ");
         n = STORAGE.matcher(n).replaceAll(" ");
         n = NOISE.matcher(n).replaceAll(" ");
-        // Brand names the catalog rules do not strip (theirs cover the big Indian brands).
-        n = n.replaceAll("(?i)\\b(nothing|nokia|honor|huawei|tecno|infinix|lava|micromax|asus|sony|lenovo|lg|htc|itel|hmd|cmf|nord)\\b", " ");
+        // Brand names the catalog rules do not strip (theirs cover the big Indian brands). Nord and CMF stay: the
+        // OnePlus Nord 3 is not the OnePlus 3, the CMF Phone 1 is not the Nothing Phone 1.
+        n = n.replaceAll("(?i)\\b(nothing|nokia|honor|huawei|tecno|infinix|lava|micromax|asus|sony|lenovo|lg|htc|itel|hmd)\\b", " ");
+        // "Redmi 13" is not the "Xiaomi 13" (the catalog rules drop "Redmi"), but the Mi 11T Pro is the Xiaomi 11T Pro
+        // and the Moto Edge 20 the Motorola Edge 20.
+        n = n.replaceAll("(?i)\\bredmi\\s+(?=\\d)", " rdm").replaceAll("(?i)\\b(mi|moto)\\s+(?=\\S)", " ");
         return CatalogModelRules.canonicalModelKey(n);
+    }
+
+    /** Brackets dropped, except the ones that name the model: "Find X9 Pro (CPH2791)" → "Find X9 Pro ", "Phone (3a)" → "Phone 3a". */
+    static String withoutBrackets(String name) {
+        Matcher m = PARENS.matcher(name);
+        StringBuilder out = new StringBuilder();
+        while (m.find()) {
+            String inner = m.group(1) != null ? m.group(1) : m.group(2);
+            m.appendReplacement(out, Matcher.quoteReplacement(MODEL_IN_PARENS.matcher(inner).matches() ? " " + inner + " " : " "));
+        }
+        m.appendTail(out);
+        return out.toString();
     }
 
     /** True when the name is only a maker's model code ("OPPO CPH2581"), which cannot be compared with a model name. */
     public static boolean isMakerCode(String name) {
-        String n = YEAR.matcher(PARENS.matcher(name == null ? "" : name).replaceAll(" ")).replaceAll(" ").trim();
+        String n = YEAR.matcher(withoutBrackets(name == null ? "" : name)).replaceAll(" ").trim();
         n = n.replaceAll("(?i)^(" + String.join("|", FAMILY.keySet()) + "|samsung|oppo|vivo|xiaomi|apple|oneplus|realme|google|motorola|nothing|nokia)\\s+", "");
         return MAKER_CODE.matcher(n.replace(" ", "")).matches();
     }

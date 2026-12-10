@@ -14,8 +14,11 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.zip.GZIPInputStream;
 import org.slf4j.Logger;
@@ -38,11 +41,12 @@ public class ImeiCheckService {
 
     private static final Logger log = LoggerFactory.getLogger(ImeiCheckService.class);
     private static final long LEARNED_TTL_MS = 10 * 60 * 1000L;
+    static final String TAC_LIST = "imei/tac.tsv.gz";
 
     private final CustomerOrderRepository orders;
     private final OrderJson json;
 
-    private volatile Map<Integer, String> tacList;
+    private volatile TacList tacList;
     private volatile Map<String, String> learned = Map.of();
     private volatile long learnedAt;
 
@@ -123,8 +127,25 @@ public class ImeiCheckService {
 
     // ------------------------------------------------------------------------------------------------ sources
 
-    private Map<Integer, String> tacList() {
-        Map<Integer, String> list = tacList;
+    /**
+     * The TAC list kept small in memory (about 280,000 TACs): the TACs sorted, and for each the index of its
+     * "brand<TAB>model name", which many TACs share.
+     */
+    record TacList(int[] tacs, int[] names, String[] values) {
+        static final TacList EMPTY = new TacList(new int[0], new int[0], new String[0]);
+
+        String get(int tac) {
+            int i = Arrays.binarySearch(tacs, tac);
+            return i < 0 ? null : values[names[i]];
+        }
+
+        int size() {
+            return tacs.length;
+        }
+    }
+
+    private TacList tacList() {
+        TacList list = tacList;
         if (list == null) {
             synchronized (this) {
                 if (tacList == null) {
@@ -136,35 +157,65 @@ public class ImeiCheckService {
         return list;
     }
 
-    private Map<Integer, String> loadTacList() {
+    private TacList loadTacList() {
         String path = System.getenv("TAC_LIST_PATH");
         try (InputStream raw = path != null && !path.isBlank() ? Files.newInputStream(Path.of(path))
-                : new ClassPathResource("imei/tac.tsv.gz").exists() ? new ClassPathResource("imei/tac.tsv.gz").getInputStream()
+                : new ClassPathResource(TAC_LIST).exists() ? new ClassPathResource(TAC_LIST).getInputStream()
                 : null) {
             if (raw == null) {
                 log.info("IMEI check: no TAC list; models come from past pickups only");
-                return Map.of();
+                return TacList.EMPTY;
             }
-            InputStream in = path != null && path.endsWith(".tsv") ? raw : new GZIPInputStream(raw);
-            Map<Integer, String> map = new HashMap<>(1 << 18);
-            Map<String, String> brands = new HashMap<>();
-            try (BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    String[] parts = line.split("\t", 3);
-                    if (parts.length < 3 || !parts[0].matches("\\d{1,8}")) {
-                        continue;
-                    }
-                    String brand = brands.computeIfAbsent(parts[1].trim(), b -> b);
-                    map.put(Integer.parseInt(parts[0]), brand + "\t" + parts[2].trim());
-                }
-            }
-            log.info("IMEI check: {} TACs loaded", map.size());
-            return map;
+            TacList list = readTacList(path != null && path.endsWith(".tsv") ? raw : new GZIPInputStream(raw));
+            log.info("IMEI check: {} TACs loaded", list.size());
+            return list;
         } catch (IOException | RuntimeException e) {
             log.error("IMEI check: the TAC list could not be read: {}", e.getMessage());
-            return Map.of();
+            return TacList.EMPTY;
         }
+    }
+
+    /** Reads {@code tac<TAB>brand<TAB>model name} lines (a TAC listed twice keeps one of its names). */
+    static TacList readTacList(InputStream in) throws IOException {
+        Map<String, Integer> index = new HashMap<>();
+        List<String> values = new ArrayList<>();
+        long[] packed = new long[1 << 18];
+        int n = 0;
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                String[] parts = line.split("\t", 3);
+                if (parts.length < 3 || !parts[0].matches("\\d{1,8}") || parts[2].isBlank()) {
+                    continue;
+                }
+                String value = parts[1].trim() + "\t" + parts[2].trim();
+                Integer at = index.get(value);
+                if (at == null) {
+                    at = values.size();
+                    values.add(value);
+                    index.put(value, at);
+                }
+                if (n == packed.length) {
+                    packed = Arrays.copyOf(packed, n * 2);
+                }
+                packed[n++] = ((long) Integer.parseInt(parts[0]) << 32) | at; // TAC (8 digits) high, name index low
+
+            }
+        }
+        Arrays.sort(packed, 0, n);
+        int[] tacs = new int[n];
+        int[] names = new int[n];
+        int m = 0;
+        for (int i = 0; i < n; i++) {
+            int tac = (int) (packed[i] >>> 32);
+            if (m > 0 && tacs[m - 1] == tac) {
+                continue;
+            }
+            tacs[m] = tac;
+            names[m] = (int) packed[i];
+            m++;
+        }
+        return new TacList(Arrays.copyOf(tacs, m), Arrays.copyOf(names, m), values.toArray(String[]::new));
     }
 
     /** TAC → model from devices already picked up, the most recent pickup first. Rebuilt every 10 minutes. */
