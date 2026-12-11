@@ -43,8 +43,8 @@ export function IndiaJourney({ cityNames }: { cityNames: string[] }) {
     const shown = all ? cities : cities.slice(0, CHIPS_SHOWN);
 
     return (
-        <section className="w-full px-4 py-16 md:px-6 md:py-24">
-            <div className="relative mx-auto max-w-6xl overflow-hidden rounded-[2.5rem] border border-emerald-400/20 bg-[linear-gradient(172deg,#020617_0%,#071a24_45%,#053b2a_100%)] p-6 md:p-12">
+        <section className="page-x w-full py-16 md:py-24">
+            <div className="relative overflow-hidden rounded-[2.5rem] border border-emerald-400/20 bg-[linear-gradient(172deg,#020617_0%,#071a24_45%,#053b2a_100%)] p-6 md:p-12">
                 <div className="pointer-events-none absolute -left-32 -top-40 h-[420px] w-[420px] rounded-full bg-sky-400/15 blur-[100px]" />
                 <div className="pointer-events-none absolute -bottom-48 -right-40 h-[480px] w-[480px] rounded-full bg-emerald-400/25 blur-[110px]" />
 

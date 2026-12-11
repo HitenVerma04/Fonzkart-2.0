@@ -49,7 +49,7 @@ export function ScreenGuardSoon({ store }: { store: ScreenGuardStore | null }) {
         <div className="overflow-x-hidden">
             <section className="relative overflow-hidden bg-[linear-gradient(135deg,#0b2316_0%,#14532d_55%,#16a34a_100%)] text-white">
                 <div className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-teal-300/20 blur-3xl" />
-                <div className="container relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 md:grid-cols-2 md:py-24">
+                <div className="page-x relative grid items-center gap-10 py-14 md:grid-cols-2 md:py-24">
                     <motion.div {...rise()}>
                         <span className="inline-flex items-center gap-2 rounded-full bg-lime-300 px-4 py-1.5 text-xs font-black tracking-[0.2em] text-emerald-950">
                             <span className="h-2 w-2 animate-ping rounded-full bg-emerald-700" /> COMING SOON
@@ -68,7 +68,7 @@ export function ScreenGuardSoon({ store }: { store: ScreenGuardStore | null }) {
                 </div>
             </section>
 
-            <div className="container mx-auto max-w-5xl space-y-16 px-4 py-16">
+            <div className="page-x space-y-16 py-16">
                 <section className="relative grid grid-cols-3 gap-4">
                     <div className="absolute left-[16%] right-[16%] top-8 h-1 rounded-full bg-emerald-100 dark:bg-emerald-500/20" />
                     {STEPS.map((s, i) => (

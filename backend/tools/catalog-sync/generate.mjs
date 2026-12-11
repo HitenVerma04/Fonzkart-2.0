@@ -6,7 +6,8 @@ import {
     getCanonicalModelKey,
     resolveModelImage,
     deduplicateModels,
-    BRAND_DEFAULT_IMAGES,
+    photoNamesAnotherModel,
+    neutralImage,
 } from '/src/lib/catalog2026.ts';
 import { questionnaireSteps } from '/src/lib/data.ts';
 
@@ -16,7 +17,6 @@ const goldenDir = '/out/test/resources/golden';
 
 // ---- 1. Static data -------------------------------------------------------
 writeFileSync(`${staticDir}/catalog-2026.json`, JSON.stringify(CATALOG_2026_MODELS, null, 2) + '\n');
-writeFileSync(`${staticDir}/brand-default-images.json`, JSON.stringify(BRAND_DEFAULT_IMAGES, null, 2) + '\n');
 // The device questionnaire (lib/data.ts), served to the apps by GET /api/catalog/questionnaire.
 writeFileSync(`${staticDir}/questionnaire.json`, JSON.stringify(questionnaireSteps, null, 2) + '\n');
 
@@ -48,6 +48,37 @@ const resolveImage = [];
 for (const b of brandSamples) for (const n of nameSamples) for (const i of imgSamples) {
     resolveImage.push({ brandId: b, name: n, img: i ?? null, expected: resolveModelImage(b, n, i) });
 }
+// With a category: the neutral drawing of that kind of device when there is no photo of its own.
+const categorySamples = ['smartphone', 'tablet', 'laptop', 'watch', 'smartwatch', 'tv', 'smarttv', 'earbuds', 'mobile', 'unknown'];
+for (const c of categorySamples) for (const i of [undefined, '/models/apple/Apple_iPhone_17_Pro.png', '/models/x/Galaxy_Tab_S10.png']) {
+    resolveImage.push({ brandId: 'apple', name: 'iPhone 18 Pro', img: i ?? null, category: c, expected: resolveModelImage('apple', 'iPhone 18 Pro', i, c) });
+}
+
+// "A picture names another model": every catalog model with its own picture and with every other model's picture of
+// its brand (so a borrowed photo is caught), plus file names of every shape seen in the live catalog.
+const photoSamples = [
+    '/models/apple/Apple_iPhone_Air.png', '/models/apple/Apple_iPhone_17_Pro_Max.png', '/models/samsung/Samsung_Galaxy_A56_5G.png',
+    '/models/samsung/Samsung_Galaxy_S25.png', '/models/samsung/s26_ultra.jpg', '/models/xiaomi/MI_Redmi_10.png',
+    '/models/apple-tablet/Apple_iPad_10.9_10th_Gen(WiFi_Only).png', '/models/apple-tablet/iPad_Pro_11_4_th_Gen_(WiFi_Only).png',
+    '/models/apple-smartwatch/Apple_Watch_Series_10_Aluminium_42_MM_GPS_Cellular.png', '/models/apple-earbuds/airpods_pro_3.png',
+    '/models/samsung-tablet/Samsung_Galaxy_Tab_S4_105_LTE_64GB.png', '/models/lenovo-tablet/Lenovo_Tab_M10_Plus_3rd_Gen_LTE.png',
+    '/models/realme/Realme_14_Pro_Plus_5G.png', '/models/google/Google_Pixel_6_5G.png.jpeg', '/models/vivo/Vivo_Y11_2019.png',
+    'https://s3ng.cashify.in/cashify/product/img/xhdpi/ed9a9f24-331a.jpg', '/uploads/1733829912345-abc.png', '/models/generic-device/smartphone.png',
+    'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-14.jpg', 'data:image/png;base64,AAAA', '', '/models/x/100%.png',
+];
+const photoNames = ['iPhone Duo', 'iPhone 17 Air', 'iPhone 18 Pro Max', 'iPhone 17 Pro Max', 'Galaxy A86 5G', 'Galaxy A56 5G',
+    'Galaxy S26 5G', 'Galaxy S25', 'Galaxy S26 Ultra 5G', 'Xiaomi Mi 10', 'Redmi 10', 'iPad 11th Gen WiFi Only', 'iPad 10th Gen',
+    'iPad Pro 11"', 'iPad Pro (M4)', 'Apple Watch Series 10 Aluminium 42 MM (GPS + Cellular)', 'AirPods Pro (3rd Gen)',
+    'Galaxy Tab S4 10.5 LTE 64GB', 'Lenovo Tab M10 Plus 3rd Gen LTE', 'Realme 14 Pro+ 5G', 'Google Pixel 6 5G', 'Vivo Y11 5G',
+    'Vivo Y11 2019', 'iPhone 14', ''];
+const photoCheck = [];
+for (const name of photoNames) for (const img of photoSamples) photoCheck.push({ img, name, expected: photoNamesAnotherModel(img, name) });
+for (const m of CATALOG_2026_MODELS) {
+    for (const other of CATALOG_2026_MODELS.filter(o => o.brandId === m.brandId).slice(0, 12)) {
+        photoCheck.push({ img: other.img, name: m.name, expected: photoNamesAnotherModel(other.img, m.name) });
+    }
+}
+const neutral = categorySamples.concat([null, '']).map(c => ({ category: c, expected: neutralImage(c) }));
 
 // Dedupe: catalog models (no variants) + synthetic DB-like models designed to collide.
 const catalogAsModels = CATALOG_2026_MODELS.map(m => ({
@@ -87,7 +118,7 @@ writeFileSync(`${goldenDir}/golden-catalog-rules.json`, JSON.stringify({
     node: process.version,
     icu: process.versions.icu,
     locale: Intl.DateTimeFormat().resolvedOptions().locale,
-    canonicalKeys, resolveImage, dedupe, sorting,
+    canonicalKeys, resolveImage, photoCheck, neutral, dedupe, sorting,
 }, null, 2) + '\n');
 
 console.log('catalog models:', CATALOG_2026_MODELS.length, 'node', process.version, 'icu', process.versions.icu,

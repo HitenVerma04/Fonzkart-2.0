@@ -22,7 +22,7 @@ export function PolicyPage({ href, title, intro, sections }: { href: string; tit
     return (
         <div className="overflow-x-clip">
             <PageHero kicker="Policies" title={title} note={<>Last updated: {new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</>} />
-            <div className="container mx-auto grid max-w-6xl gap-10 px-4 py-12 md:py-16 lg:grid-cols-[16rem_minmax(0,1fr)]">
+            <div className="page-x grid gap-10 py-12 md:py-16 lg:grid-cols-[16rem_minmax(0,1fr)]">
                 <aside className="hidden lg:block">
                     <div className="sticky top-24 space-y-8">
                         <nav aria-label="On this page">

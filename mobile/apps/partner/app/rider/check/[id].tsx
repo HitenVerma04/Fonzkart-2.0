@@ -54,8 +54,9 @@ export default function DeviceCheck() {
     [questionnaire.data, device, category],
   );
 
-  // An order booked before every phone asked for its battery health: its "Battery" tick becomes battery health below
-  // 85%, shown here so the executive can correct it.
+  // An order booked under another battery rule gets its battery answer in this check's form (an iPhone's "Battery"
+  // tick becomes battery health below 85%; an Android phone's battery health becomes "Battery" or nothing), shown here
+  // so the executive can correct it.
   useEffect(() => {
     if (!order.data || !steps.length) return;
     const fromOrder = parseAnswers(order.data.answers) as Answers;
@@ -133,7 +134,7 @@ export default function DeviceCheck() {
   // - any other price (the executive changed the system's price): approval first, then the customer's code.
   const kind: 'quote' | 'system' | 'manual' = offered === o.price ? 'quote'
     : typeof computed === 'number' && offered === computed ? 'system' : 'manual';
-  // A phone's battery health (below or above 85%) must be chosen before the pickup is confirmed.
+  // An iPhone's battery health (below or above 85%) must be chosen before the pickup is confirmed.
   const healthOpen = steps.find(step => requiredGroups(step.options).some(group => {
     const list = current?.[step.id];
     return !group.some(id => Array.isArray(list) && list.includes(id));

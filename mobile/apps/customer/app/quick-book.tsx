@@ -4,16 +4,18 @@ import { authApi, usePlaceOrder, useProfile, useSession } from '@fonzkart/api';
 import { cleanPhone, phoneProblem } from '@fonzkart/core';
 import { networkMessage } from '../src/authFlow';
 import { Appear, Button, Card, EmptyState, Notice, Page, TextField } from '../src/design';
+import { accountPhone, detailsRoute, leadInput } from '../src/booking/lead';
 import { useQuoteDraft } from '../src/quoteDraft';
-import { clearSellProgress } from '../src/sellProgress';
 
 /**
- * Quick booking: only email, mobile and the code we email. The order is saved straight away; the pickup slot, name
- * and address come next ("Continue to book" on the order). Orders left without them show on the admin Leads screen.
+ * Booking, first step: email, mobile and the code we email (signs in, or creates the account the first time). The
+ * order is then saved as a lead and the app goes straight on to the details screen (name, address, slot, payout),
+ * which books the pickup. A customer who stops before that stays on the admin Leads screen.
  */
 export default function QuickBook() {
   const router = useRouter();
   const params = useLocalSearchParams<{ pincode?: string }>();
+  const pincode = params.pincode ?? '';
   const draft = useQuoteDraft();
   const { session, signIn } = useSession();
   const signedIn = session.status === 'signedIn';
@@ -27,24 +29,16 @@ export default function QuickBook() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    const stored = profile.data?.phone?.replace(/\D/g, '').slice(-10);
+    const stored = accountPhone(profile.data?.phone);
     if (stored && !phone) setPhone(stored);
   }, [profile.data, phone]);
 
   if (!draft?.answers) return <EmptyState icon="auto" message="Choose a device and answer the questions first." />;
 
-  const book = async () => {
-    const placed = await placeOrder.mutateAsync({
-      device: draft.modelName,
-      variant: draft.variantName,
-      address: '',
-      pincode: params.pincode ?? '',
-      location: null,
-      answers: { ...draft.answers, phone, draft: true },
-    });
-    clearSellProgress();
-    router.dismissAll();
-    router.push({ pathname: '/orders/[id]', params: { id: placed.id, placed: '1' } });
+  // Save the lead, then the details screen in place of this one (Back goes to the offer).
+  const saveAndContinue = async () => {
+    const placed = await placeOrder.mutateAsync(leadInput(draft, pincode, phone));
+    router.replace(detailsRoute(placed, draft, pincode));
   };
 
   const run = async (step: () => Promise<void>) => {
@@ -65,14 +59,14 @@ export default function QuickBook() {
     else setCodeSent(true);
   });
 
-  const verifyAndBook = () => run(async () => {
+  const verifyAndContinue = () => run(async () => {
     const outcome = await authApi.verifyEmailCode(email, code);
     if (outcome.kind !== 'signedIn') {
       setError(outcome.kind === 'error' ? outcome.message : 'Request a new code.');
       return;
     }
     await signIn(outcome.token);
-    await book();
+    await saveAndContinue();
   });
 
   const phoneError = phoneProblem(phone);
@@ -82,7 +76,9 @@ export default function QuickBook() {
     <Page>
       <Appear>
         <Card title="Book your pickup" icon="check">
-          <Notice text="Just your email and mobile now. You pick the pickup slot and address on the next screen." />
+          <Notice text={signedIn
+            ? 'Your mobile number first. Next you add your name, pickup address, slot and how you would like to be paid.'
+            : 'Your email and mobile first. Next you add your name, pickup address, slot and how you would like to be paid.'} />
           {!signedIn ? (
             <TextField label="Email" value={email} onChangeText={text => { setEmail(text); setCodeSent(false); }}
               placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" />
@@ -95,10 +91,10 @@ export default function QuickBook() {
           ) : null}
           {error ? <Notice tone="error" text={error} /> : null}
           {signedIn ? (
-            <Button title="Book now" icon="check" loading={busy} disabled={!!phoneError} onPress={() => void run(book)} />
+            <Button title="Continue" icon="check" loading={busy} disabled={!!phoneError} onPress={() => void run(saveAndContinue)} />
           ) : codeSent ? (
             <>
-              <Button title="Verify and book" icon="check" loading={busy} disabled={code.length !== 6} onPress={() => void verifyAndBook()} />
+              <Button title="Verify and continue" icon="check" loading={busy} disabled={code.length !== 6} onPress={() => void verifyAndContinue()} />
               <Button title="Send a new code" variant="secondary" disabled={busy} onPress={() => void sendCode()} />
             </>
           ) : (

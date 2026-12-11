@@ -112,26 +112,22 @@ export default function ChecklistWizard({ deviceInfo, category, onComplete, onBa
         ...(step.sections ? { sections: keep(step.sections)!.map((sec: any) => (sec.options ? { ...sec, options: keep(sec.options) } : sec)) } : {}),
     }));
 
-    // Every phone (iPhone, Android, fold or flip) gives its battery health, below or above 85%, instead of ticking
-    // "Battery"; tablets, watches and the rest keep "Battery". As in the apps (stepsForDevice).
+    // An iPhone shows its battery health in Settings, so an iPhone gives it (below or above 85%, one is required)
+    // instead of ticking "Battery", first on the page. Android phones mostly do not show a battery health: they keep
+    // "Battery", as do tablets, watches and the rest. As in the apps (stepsForDevice).
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const isPhone = activeCategory === 'smartphone' || !(questionnaireSteps as any)[activeCategory];
-    if (isPhone) {
+    if (isPhone && traits.apple) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         steps = steps.map((step: any) => {
-            if (step.id === 'functional_issues' && step.options) {
-                // Create a shallow copy of options to modify "Battery"
-                const newOptions = step.options.flatMap((opt: any) => {
-                    if (opt.id === 'battery') {
-                        return [
-                            { id: 'battery_health_low', label: 'Battery Health < 85%', icon: 'Battery', group: BATTERY_HEALTH },
-                            { id: 'battery_health_high', label: 'Battery Health > 85%', icon: 'Battery', group: BATTERY_HEALTH }
-                        ];
-                    }
-                    return opt;
-                });
-                return { ...step, options: newOptions };
-            }
-            return step;
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            if (step.id !== 'functional_issues' || !step.options?.some((opt: any) => opt.id === 'battery')) return step;
+            const health = [
+                { id: 'battery_health_low', label: 'Battery Health < 85%', icon: 'Battery', group: BATTERY_HEALTH },
+                { id: 'battery_health_high', label: 'Battery Health > 85%', icon: 'Battery', group: BATTERY_HEALTH },
+            ];
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            return { ...step, options: [...health, ...step.options.filter((opt: any) => opt.id !== 'battery')] };
         });
     }
 

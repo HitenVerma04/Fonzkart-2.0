@@ -61,6 +61,8 @@ const LABELS: Record<string, { staff: string; customer: string; tone: Tone }> = 
     [S.FAILED]: { staff: 'Failed', customer: 'Cancelled', tone: 'red' },
     cancelled: { staff: 'Cancelled', customer: 'Cancelled', tone: 'red' },
     unpicked: { staff: 'Not picked up', customer: 'Cancelled', tone: 'red' },
+    // App quick booking: email and mobile given, address and slot not yet (staff see it on the Leads screen).
+    pending_details: { staff: 'Lead: no address yet', customer: 'Not booked yet', tone: 'gray' },
 };
 
 export function statusLabel(status: string | null | undefined, audience: 'staff' | 'customer' = 'staff'): string {
@@ -245,12 +247,17 @@ export function trackerSteps(order: TrackableOrder): TrackerStep[] {
     const review = priceReviewOf(order);
     const payout = payoutOf(order);
     const pickedUp = isPickedUpOrLater(status);
+    // A quick-booking lead without its address and slot yet: not placed, so nothing after it is done either.
+    const lead = status === 'pending_details';
 
     const steps: Array<{ key: string; label: string; done: boolean; detail?: string }> = [
-        { key: 'placed', label: 'Order placed', done: true },
+        {
+            key: 'placed', label: 'Order placed', done: !lead,
+            detail: lead ? 'Add your address and pickup slot to book the pickup' : undefined,
+        },
         {
             key: 'partner', label: 'Partner assigned',
-            done: !!order.partnerId || !!order.riderId || (status !== normalizeStatus(S.PENDING) && !failed),
+            done: !!order.partnerId || !!order.riderId || (status !== normalizeStatus(S.PENDING) && !failed && !lead),
         },
         {
             key: 'executive', label: 'Executive assigned',
@@ -283,7 +290,9 @@ export function trackerSteps(order: TrackableOrder): TrackerStep[] {
             key: 'paid', label: 'Payment', done: payout.paid,
             detail: payout.paid
                 ? `${rupees(payout.amount)} paid by ${payout.methodLabel}${payout.paidAt ? ` on ${new Date(payout.paidAt).toLocaleDateString('en-IN')}` : ''}`
-                : pickedUp ? `${rupees(payout.amount)} due by ${payout.methodLabel}` : `By ${payout.methodLabel}`,
+                : pickedUp ? `${rupees(payout.amount)} due by ${payout.methodLabel}`
+                    // A lead has no payout method yet (the customer chooses it when booking).
+                    : lead ? undefined : `By ${payout.methodLabel}`,
         },
         { key: 'hub', label: 'Delivered to hub', done: status === S.COMPLETED || answers.hubStatus === 'handed_over' },
     );

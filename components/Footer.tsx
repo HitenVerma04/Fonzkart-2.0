@@ -6,7 +6,7 @@ import { COMPANY } from '@/lib/company';
 export default function Footer() {
     return (
         <footer className="w-full border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 pt-16 pb-8 text-foreground">
-            <div className="container mx-auto px-4 md:px-6">
+            <div className="page-x">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
                     <div className="space-y-4">
                         <Link href="/" className="flex items-center gap-0.5">

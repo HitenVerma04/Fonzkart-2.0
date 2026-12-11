@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import InitialLoader from "@/components/ui/InitialLoader";
+
 import NavTransition from "@/components/nav/NavTransition";
 import { Suspense } from "react";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -39,7 +39,7 @@ export default function RootLayout({
         {/* Before the first paint: the last festive theme, and whether the launch animation has played in this tab. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{var d=document.documentElement,f=localStorage.getItem('fz-festive');if(f&&f!=='none')d.dataset.festive=f;if(sessionStorage.getItem('fz-boot')||/^\\/(admin|executive|partner|zonal|rm|login|signup)/.test(location.pathname)||matchMedia('(prefers-reduced-motion: reduce)').matches)d.classList.add('fz-booted')}catch(e){}`,
+            __html: `try{var d=document.documentElement,f=localStorage.getItem('fz-festive');if(f&&f!=='none')d.dataset.festive=f}catch(e){}`,
           }}
         />
         {/* Google tag (gtag.js) */}
@@ -70,7 +70,6 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           {/* Initial Splash Loader for first visit/refresh */}
-          <InitialLoader />
           <FestiveSync />
 
           <HeaderVisibility>

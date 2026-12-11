@@ -129,18 +129,33 @@ public class CustomerOrderService {
         if (PartnerCategories.isKnown(category)) {
             answers.put(PartnerCategories.ORDER_KEY, category);
         }
+        // Quick booking keeps one lead per customer and device: booking the same device again updates it (answers,
+        // price, pincode) and keeps its staff ID, so the Leads screen does not fill with copies.
+        Optional<CustomerOrder> openLead = draft
+                ? orders.findFirstByUserIdAndStatusAndDeviceOrderByCreatedAtDesc(me.id(), OrderStatus.PENDING_DETAILS, deviceName)
+                : Optional.empty();
+        String keptRef = openLead.map(o -> OrderRefs.stored(o.getAnswers())).orElse(null);
         // The staff ID (OrderRefs, #NRWMMKA1): ours to give, never the client's.
-        answers.put(OrderRefs.KEY, refs.reserve(category, r.pincode()));
+        answers.put(OrderRefs.KEY, keptRef != null ? keptRef : refs.reserve(category, r.pincode()));
         String answersText = json.stringify(answers);
 
         if (draft) {
-            CustomerOrder saved = orders.saveAndFlush(CustomerOrder.newOrder(UUID.randomUUID().toString(), me.id(),
-                    deviceName, price, OrderStatus.PENDING_DETAILS, "", r.pincode(), null, null, answersText, null,
-                    JsDates.nowUtc()));
-            CustomerOrder order = orders.findById(saved.getId()).orElse(saved);
+            // No message to the customer here: the app goes straight on to the address, slot and payout screen.
+            CustomerOrder order;
+            if (openLead.isPresent()) {
+                order = openLead.get();
+                order.setPrice(price);
+                order.setPickup("", r.pincode(), null, null);
+                order.setAnswers(answersText);
+                order.touch(JsDates.nowUtc());
+                orders.saveAndFlush(order);
+            } else {
+                CustomerOrder saved = orders.saveAndFlush(CustomerOrder.newOrder(UUID.randomUUID().toString(), me.id(),
+                        deviceName, price, OrderStatus.PENDING_DETAILS, "", r.pincode(), null, null, answersText, null,
+                        JsDates.nowUtc()));
+                order = orders.findById(saved.getId()).orElse(saved);
+            }
             pricing.logQuote("order", order.getId(), priced.variant(), priced.quote(), priced.answers());
-            notify.notifyCustomer(me.id(), "Order saved", "Your order for "
-                    + deviceName + " is saved. Choose a pickup slot and address to confirm it.", order.getId());
             return placed(order);
         }
 

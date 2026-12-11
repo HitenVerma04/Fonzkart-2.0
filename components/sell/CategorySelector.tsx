@@ -1,6 +1,7 @@
 'use client';
 
-import { motion, useReducedMotion } from 'framer-motion';
+import { createContext, useContext, type ReactNode } from 'react';
+import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion';
 import { useFlyRouter } from '@/components/nav/nav-events';
 import { useServicesOpen } from '@/components/nav/useServicesOpen';
 
@@ -16,10 +17,42 @@ const CartLogoBadge = ({ width = 20 }: { width?: number }) => {
     );
 };
 
+// --- How each drawing is framed (as the app frames it) ---
+// Each drawing is 200 × 150. A card shows a window of it centred on (x, y), the main device: at size 1 the window
+// is 150 × 132, so the device is drawn big and side pieces run off the card's edges; a smaller size shows more of
+// the drawing (the sizes the team picked in the app, mobile/apps/customer/src/categoryArt/graphics.tsx).
+const VIEW: Record<string, { x: number; y: number; size: number }> = {
+    smartphone: { x: 100, y: 70, size: 0.7 },
+    tablet: { x: 95, y: 78, size: 0.8 },
+    camera: { x: 100, y: 80, size: 1 },
+    laptop: { x: 100, y: 75, size: 0.8 },
+    watch: { x: 92, y: 74, size: 0.8 },
+    smarttv: { x: 100, y: 58, size: 0.8 },
+    console: { x: 100, y: 62, size: 0.8 },
+    desktop: { x: 105, y: 62, size: 0.66 },
+    earbuds: { x: 100, y: 55, size: 0.9 },
+    repair: { x: 96, y: 75, size: 0.9 },
+    'unbreakable-screenguard': { x: 100, y: 72, size: 0.85 },
+    'bulk-orders': { x: 104, y: 80, size: 0.82 },
+};
+const ArtView = createContext<string>('smartphone');
+
+/** A drawing's svg, showing its card's window of the 200 × 150 artwork and filling the space it's given. */
+const ArtSvg = ({ children }: { children: ReactNode }) => {
+    const { x, y, size } = VIEW[useContext(ArtView)] ?? { x: 100, y: 75, size: 0.75 };
+    const w = 150 / size;
+    const h = 132 / size;
+    return (
+        <svg viewBox={`${x - w / 2} ${y - h / 2} ${w} ${h}`} preserveAspectRatio="xMidYMid slice" className="h-full w-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+            {children}
+        </svg>
+    );
+};
+
 // --- Animated SVG Components ---
 
 const SmartphoneGraphic = () => (
-    <svg viewBox="0 0 200 150" className="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <ArtSvg>
         <defs>
             {/* Center Phone Wallpaper Gradients */}
             <linearGradient id="sp-hero-bg" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -246,11 +279,11 @@ const SmartphoneGraphic = () => (
                 </g>
             </g>
         </motion.g>
-    </svg>
+    </ArtSvg>
 );
 
 const TabletGraphic = () => (
-    <svg viewBox="0 0 200 150" className="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <ArtSvg>
         <motion.g
             animate={{ y: [0, -5, 0] }}
             transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
@@ -297,22 +330,24 @@ const TabletGraphic = () => (
                     </g>
                 </g>
 
-                {/* Magnetic Stylus Pen (Hovering Top) */}
-                <motion.g
-                    transform="translate(45, -8) rotate(-15)"
-                    animate={{ y: [0, -4, 0] }}
-                    transition={{ duration: 2.5, repeat: Infinity, ease: "easeInOut" }}
-                >
-                    <rect x="0" y="0" width="55" height="5" rx="2.5" className="fill-white stroke-slate-300" strokeWidth="1" />
-                    <polygon points="55,0 60,2.5 55,5" className="fill-slate-800" />
-                </motion.g>
+                {/* Magnetic Stylus Pen (Hovering Top). The place is on a plain group: an animated group's own
+                    transform would replace it and draw the pen at the corner. */}
+                <g transform="translate(45, -8) rotate(-15)">
+                    <motion.g
+                        animate={{ y: [0, -4, 0] }}
+                        transition={{ duration: 2.5, repeat: Infinity, ease: "easeInOut" }}
+                    >
+                        <rect x="0" y="0" width="55" height="5" rx="2.5" className="fill-white stroke-slate-300" strokeWidth="1" />
+                        <polygon points="55,0 60,2.5 55,5" className="fill-slate-800" />
+                    </motion.g>
+                </g>
             </g>
         </motion.g>
-    </svg>
+    </ArtSvg>
 );
 
 const WatchGraphic = () => (
-    <svg viewBox="0 0 200 150" className="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <ArtSvg>
         <motion.g
             animate={{ y: [0, -5, 0] }}
             transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
@@ -362,11 +397,11 @@ const WatchGraphic = () => (
                 </g>
             </g>
         </motion.g>
-    </svg>
+    </ArtSvg>
 );
 
 const ConsoleGraphic = () => (
-    <svg viewBox="0 0 200 150" className="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <ArtSvg>
         <motion.g
             animate={{ y: [0, -5, 0] }}
             transition={{ duration: 5.5, repeat: Infinity, ease: "easeInOut" }}
@@ -436,11 +471,11 @@ const ConsoleGraphic = () => (
                 </g>
             </g>
         </motion.g>
-    </svg>
+    </ArtSvg>
 );
 
 const TvGraphic = () => (
-    <svg viewBox="0 0 200 150" className="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <ArtSvg>
         <motion.g
             animate={{ y: [0, -4, 0] }}
             transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
@@ -504,11 +539,11 @@ const TvGraphic = () => (
                 <rect x="2.5" y="31" width="7" height="2.5" rx="1" className="fill-blue-500" />
             </g>
         </motion.g>
-    </svg>
+    </ArtSvg>
 );
 
 const RepairGraphic = () => (
-    <svg viewBox="0 0 200 150" className="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <ArtSvg>
         <motion.g
             animate={{ y: [0, -5, 0] }}
             transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
@@ -533,22 +568,24 @@ const RepairGraphic = () => (
                 />
             </g>
 
-            {/* Precision Repair Screwdriver */}
-            <motion.g
-                transform="translate(130, 25) rotate(25)"
-                animate={{ y: [0, -4, 0] }}
-                transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-            >
-                <rect x="-4" y="0" width="8" height="28" rx="2" className="fill-orange-600 stroke-orange-700" strokeWidth="1" />
-                <rect x="-2" y="28" width="4" height="35" className="fill-slate-300 stroke-slate-400" strokeWidth="1" />
-                <polygon points="-3,63 3,63 0,72" className="fill-slate-700" />
-            </motion.g>
+            {/* Precision Repair Screwdriver, beside the phone (placed by a plain group: an animated group's own
+                transform would replace the place and draw it at the card's edge). */}
+            <g transform="translate(134, 24) rotate(28)">
+                <motion.g
+                    animate={{ y: [0, -4, 0] }}
+                    transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+                >
+                    <rect x="-4" y="0" width="8" height="28" rx="2" className="fill-orange-600 stroke-orange-700" strokeWidth="1" />
+                    <rect x="-2" y="28" width="4" height="35" className="fill-slate-300 stroke-slate-400" strokeWidth="1" />
+                    <polygon points="-3,63 3,63 0,72" className="fill-slate-700" />
+                </motion.g>
+            </g>
         </motion.g>
-    </svg>
+    </ArtSvg>
 );
 
 const LaptopGraphic = () => (
-    <svg viewBox="0 0 200 150" className="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <ArtSvg>
         <motion.g
             animate={{ y: [0, -4, 0] }}
             transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
@@ -587,11 +624,11 @@ const LaptopGraphic = () => (
                 </g>
             </g>
         </motion.g>
-    </svg>
+    </ArtSvg>
 );
 
 const DesktopGraphic = () => (
-    <svg viewBox="0 0 200 150" className="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <ArtSvg>
         <motion.g animate={{ y: [0, -4, 0] }} transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}>
             {/* Left Angled Monitor */}
             <g transform="translate(18, 38) rotate(-10)">
@@ -657,11 +694,11 @@ const DesktopGraphic = () => (
                 <line x1="5" y1="30" x2="13" y2="30" className="stroke-slate-600" strokeWidth="0.8" />
             </g>
         </motion.g>
-    </svg>
+    </ArtSvg>
 );
 
 const CameraGraphic = () => (
-    <svg viewBox="0 0 200 150" className="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <ArtSvg>
         <motion.g animate={{ y: [0, -5, 0] }} transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}>
             <g transform="translate(45, 40)">
                 <rect x="0" y="10" width="110" height="70" rx="8" className="fill-slate-800 stroke-slate-600" strokeWidth="2" />
@@ -680,11 +717,11 @@ const CameraGraphic = () => (
                 </g>
             </g>
         </motion.g>
-    </svg>
+    </ArtSvg>
 );
 
 const EarbudsGraphic = () => (
-    <svg viewBox="0 0 200 150" className="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <ArtSvg>
         <motion.g animate={{ y: [0, -4, 0] }} transition={{ duration: 4.5, repeat: Infinity, ease: "easeInOut" }}>
             {/* Left Matte Black Case with Both Buds */}
             <g transform="translate(24, 48) rotate(-12)">
@@ -742,140 +779,161 @@ const EarbudsGraphic = () => (
                 </g>
             </g>
         </motion.g>
-    </svg>
+    </ArtSvg>
 );
 
+/** A small four-point sparkle centred on (x, y). */
+const Sparkle = ({ x, y, r, color }: { x: number; y: number; r: number; color: string }) => (
+    <path d={`M ${x} ${y - r} Q ${x} ${y} ${x + r} ${y} Q ${x} ${y} ${x} ${y + r} Q ${x} ${y} ${x - r} ${y} Q ${x} ${y} ${x} ${y - r} Z`} fill={color} />
+);
+
+const LOOP = { repeat: Infinity, ease: 'easeInOut' } as const;
+
+// One phone, and in front of it a sheet of tempered glass: it tilts down and lands on the screen, a glint sweeps
+// across the glass as it settles, then it lifts off again. The 9H shield badge rides on the glass. (As the app draws it.)
 const ScreenGuardGraphic = () => (
-    <svg viewBox="0 0 200 150" className="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <motion.g animate={{ y: [0, -4, 0] }} transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}>
-            {/* Left Phone with 9H Protector */}
-            <g transform="translate(30, 28) rotate(-16)">
-                <rect x="0" y="0" width="38" height="78" rx="8" className="fill-slate-900 stroke-slate-700" strokeWidth="1.2" />
-                <rect x="2" y="2" width="34" height="74" rx="6" className="fill-[#020617]" />
-                <rect x="2" y="2" width="34" height="74" rx="6" className="fill-cyan-500/20 stroke-cyan-400" strokeWidth="0.8" />
-                <circle cx="19" cy="38" r="8" className="fill-cyan-600" />
-                <text x="19" y="41" textAnchor="middle" fill="#ffffff" fontSize="6" fontWeight="bold">9H</text>
-            </g>
-
-            {/* Right Phone with 9H Protector */}
-            <g transform="translate(132, 20) rotate(16)">
-                <rect x="0" y="0" width="38" height="78" rx="8" className="fill-slate-900 stroke-slate-700" strokeWidth="1.2" />
-                <rect x="2" y="2" width="34" height="74" rx="6" className="fill-[#020617]" />
-                <rect x="2" y="2" width="34" height="74" rx="6" className="fill-emerald-500/20 stroke-emerald-400" strokeWidth="0.8" />
-                <circle cx="19" cy="38" r="8" className="fill-emerald-600" />
-                <text x="19" y="41" textAnchor="middle" fill="#ffffff" fontSize="6" fontWeight="bold">9H</text>
-            </g>
-
-            {/* Center Hero Phone with Screen Guard & Logo */}
-            <g transform="translate(76, 14)">
-                <rect x="0" y="0" width="48" height="96" rx="11" className="fill-slate-900 stroke-emerald-500" strokeWidth="2" />
-                <rect x="3" y="3" width="42" height="90" rx="9" className="fill-[#020617]" />
-                
-                {/* Dynamic Island */}
-                <rect x="16" y="6" width="16" height="4" rx="2" className="fill-black" />
-                
-                {/* Screen Glow */}
-                <circle cx="24" cy="48" r="20" className="fill-emerald-600/30" />
-                
-                {/* Hovering Screen Guard Layer */}
-                <motion.rect
-                    x="2" y="2" width="44" height="92" rx="8"
-                    className="fill-cyan-400/25 stroke-cyan-400" strokeWidth="1.2"
-                    animate={{ y: [0, -3, 0] }}
-                    transition={{ duration: 2.5, repeat: Infinity, ease: "easeInOut" }}
-                />
-                
-                {/* Logo inside phone */}
-                <g transform="translate(24, 38)">
-                    <CartLogoBadge width={22} />
+    <ArtSvg>
+        <defs>
+            <linearGradient id="sg-screen" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stopColor="#022c22" />
+                <stop offset="1" stopColor="#064e3b" />
+            </linearGradient>
+            <linearGradient id="sg-glass" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stopColor="#ecfeff" stopOpacity={0.55} />
+                <stop offset="0.45" stopColor="#67e8f9" stopOpacity={0.18} />
+                <stop offset="1" stopColor="#a7f3d0" stopOpacity={0.35} />
+            </linearGradient>
+            <clipPath id="sg-glass-clip">
+                <rect x="68" y="16" width="64" height="114" rx="13" />
+            </clipPath>
+        </defs>
+        <motion.g animate={{ y: [0, -3, 0] }} transition={{ duration: 4, ...LOOP }}>
+            {/* the phone */}
+            <rect x="70" y="18" width="60" height="110" rx="12" fill="#0f172a" stroke="#334155" strokeWidth="1.6" />
+            <rect x="73.5" y="21.5" width="53" height="103" rx="9" fill="url(#sg-screen)" />
+            <rect x="92" y="25" width="16" height="4" rx="2" fill="#000000" />
+            <g transform="translate(100, 66)"><CartLogoBadge width={26} /></g>
+            <rect x="84" y="88" width="32" height="5" rx="2.5" fill="#34d399" fillOpacity={0.7} />
+            <rect x="88" y="97" width="24" height="3.5" rx="1.75" fill="#ffffff" fillOpacity={0.35} />
+            {/* the glass's shadow on the screen, darker as it lands */}
+            <motion.rect x="73.5" y="21.5" width="53" height="103" rx="9" fill="#000000"
+                animate={{ opacity: [0.12, 0.37, 0.12] }} transition={{ duration: 3.2, ...LOOP }} />
+            {/* the screen guard */}
+            <motion.g style={{ transformOrigin: '100px 72px', transformBox: 'view-box' }}
+                animate={{ rotate: [9, 0, 9], y: [-14, 0, -14] }} transition={{ duration: 3.2, ...LOOP }}>
+                <rect x="69.5" y="18" width="64" height="114" rx="13" fill="none" stroke="#0891b2" strokeOpacity={0.55} strokeWidth="2.4" />
+                <rect x="68" y="16" width="64" height="114" rx="13" fill="url(#sg-glass)" stroke="#ffffff" strokeOpacity={0.95} strokeWidth="1.4" />
+                <g clipPath="url(#sg-glass-clip)">
+                    <path d="M 60 70 L 104 16 L 116 16 L 60 84 Z" fill="#ffffff" fillOpacity={0.22} />
+                    <path d="M 60 96 L 128 16 L 133 16 L 60 102 Z" fill="#ffffff" fillOpacity={0.14} />
+                    <g transform="matrix(1 0 -0.55 1 0 0)">
+                        <motion.rect y="0" width="14" height="140" fill="#ffffff" fillOpacity={0.55}
+                            initial={{ x: -50 }} animate={{ x: [-50, 120] }} transition={{ duration: 3.2, repeat: Infinity, ease: 'linear' }} />
+                    </g>
                 </g>
-            </g>
+                {/* the 9H badge */}
+                <circle cx="128" cy="22" r="11" fill="#10b981" stroke="#ffffff" strokeWidth="1.6" />
+                <path d="M 128 15 L 122.5 17.2 V 21.5 C 122.5 25.2 125 27.6 128 28.6 C 131 27.6 133.5 25.2 133.5 21.5 V 17.2 Z" fill="#ffffff" fillOpacity={0.25} />
+                <text x="128" y="25" textAnchor="middle" fill="#ffffff" fontSize="7.5" fontWeight="900">9H</text>
+            </motion.g>
+            <motion.g animate={{ opacity: [0.35, 1, 0.35] }} transition={{ duration: 1.6, ...LOOP }}>
+                <Sparkle x={52} y={40} r={5} color="#22d3ee" />
+                <Sparkle x={148} y={104} r={6} color="#34d399" />
+                <Sparkle x={58} y={112} r={3.5} color="#6ee7b7" />
+            </motion.g>
         </motion.g>
-    </svg>
+    </ArtSvg>
 );
 
+// Kraft cardboard and pallet wood for the bulk drawing.
+const kraft = { front: '#e2b373', top: '#efca94', side: '#c7965a', edge: '#a87a43', inside: '#9c6c35', tape: '#f6e2b8' };
+const wood = { plank: '#c98f4e', edge: '#94622c', block: '#a9733a' };
+const BOX_DEPTH = 6;
+
+/** A closed shipping carton in light 3D: its front at (x, y), the top and right side receding up and right. */
+const Carton = ({ x, y, w, h, logo }: { x: number; y: number; w: number; h: number; logo?: boolean }) => {
+    const k = BOX_DEPTH;
+    return (
+        <g>
+            <path d={`M ${x} ${y} L ${x + k} ${y - k} L ${x + w + k} ${y - k} L ${x + w} ${y} Z`} fill={kraft.top} stroke={kraft.edge} strokeWidth="1" strokeLinejoin="round" />
+            <path d={`M ${x + w} ${y} L ${x + w + k} ${y - k} L ${x + w + k} ${y + h - k} L ${x + w} ${y + h} Z`} fill={kraft.side} stroke={kraft.edge} strokeWidth="1" strokeLinejoin="round" />
+            <rect x={x} y={y} width={w} height={h} rx="1.5" fill={kraft.front} stroke={kraft.edge} strokeWidth="1.1" />
+            <path d={`M ${x + w / 2 - 4} ${y} L ${x + w / 2 - 4 + k} ${y - k} L ${x + w / 2 + 4 + k} ${y - k} L ${x + w / 2 + 4} ${y} Z`} fill={kraft.tape} />
+            <rect x={x + w / 2 - 4} y={y} width="8" height={Math.min(12, h / 3)} fill={kraft.tape} />
+            <rect x={x + 5} y={y + h - 17} width="20" height="12" rx="1.5" fill="#ffffff" stroke={kraft.edge} strokeOpacity={0.5} strokeWidth="0.6" />
+            {logo ? <g transform={`translate(${x + 15}, ${y + h - 11})`}><CartLogoBadge width={14} /></g> : (
+                <g>
+                    <rect x={x + 8} y={y + h - 14} width="14" height="2" rx="1" fill="#94a3b8" />
+                    <rect x={x + 8} y={y + h - 10} width="10" height="2" rx="1" fill="#cbd5e1" />
+                </g>
+            )}
+            <path d={`M ${x + w - 14} ${y + h - 6} L ${x + w - 14} ${y + h - 14} M ${x + w - 17} ${y + h - 11} L ${x + w - 14} ${y + h - 14} L ${x + w - 11} ${y + h - 11}`}
+                fill="none" stroke={kraft.edge} strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+            <path d={`M ${x + w - 7} ${y + h - 6} L ${x + w - 7} ${y + h - 14} M ${x + w - 10} ${y + h - 11} L ${x + w - 7} ${y + h - 14} L ${x + w - 4} ${y + h - 11}`}
+                fill="none" stroke={kraft.edge} strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+        </g>
+    );
+};
+
+/** A phone standing in the open carton, rotated `tilt` degrees around its bottom centre. */
+const CratePhone = ({ x, y, tilt }: { x: number; y: number; tilt: number }) => (
+    <g transform={`rotate(${tilt}, ${x + 7}, ${y + 30})`}>
+        <rect x={x} y={y} width="14" height="30" rx="3" fill="#0f172a" stroke="#10b981" strokeWidth="1.1" />
+        <rect x={x + 1.6} y={y + 1.6} width="10.8" height="26.8" rx="2" fill="url(#bulk-screen)" />
+        <rect x={x + 5} y={y + 3} width="4" height="1.4" rx="0.7" fill="#000000" />
+    </g>
+);
+
+// Bulk orders: a pallet stacked with shipping cartons. Every few seconds an open carton full of phones drops onto the
+// stack with a small bounce, stays, and fades out for the next one; a "BULK ORDER" badge pulses beside it. (As the app.)
 const BulkOrdersGraphic = () => (
-    <svg viewBox="0 0 200 150" className="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <ArtSvg>
         <defs>
-            <linearGradient id="bulk-laptop-screen" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#022c22" />
-                <stop offset="50%" stopColor="#064e3b" />
-                <stop offset="100%" stopColor="#020617" />
-            </linearGradient>
-            <linearGradient id="bulk-badge-glow" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#10b981" />
-                <stop offset="100%" stopColor="#059669" />
+            <linearGradient id="bulk-screen" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stopColor="#022c22" />
+                <stop offset="1" stopColor="#059669" />
             </linearGradient>
         </defs>
-
-        <motion.g animate={{ y: [0, -4, 0] }} transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}>
-            {/* Background Corporate Laptop */}
-            <g transform="translate(32, 18)">
-                {/* Laptop Display Lid */}
-                <rect x="0" y="0" width="104" height="68" rx="6" className="fill-slate-900 stroke-slate-700" strokeWidth="1.5" />
-                <rect x="4" y="4" width="96" height="60" rx="4" fill="url(#bulk-laptop-screen)" />
-                {/* Screen Graph / Stats */}
-                <g transform="translate(10, 12)">
-                    {/* Mini Bar Chart */}
-                    <rect x="0" y="24" width="7" height="20" rx="2" fill="#10b981" opacity="0.6" />
-                    <rect x="10" y="16" width="7" height="28" rx="2" fill="#10b981" opacity="0.8" />
-                    <rect x="20" y="6" width="7" height="38" rx="2" fill="#34d399" />
-                    <rect x="30" y="18" width="7" height="26" rx="2" fill="#059669" opacity="0.7" />
-                    {/* Analytics UI Lines */}
-                    <rect x="45" y="10" width="36" height="5" rx="2" fill="#ffffff" opacity="0.3" />
-                    <rect x="45" y="20" width="26" height="4" rx="2" fill="#34d399" opacity="0.7" />
-                    <rect x="45" y="28" width="30" height="4" rx="2" fill="#ffffff" opacity="0.2" />
-                    <rect x="45" y="36" width="20" height="4" rx="2" fill="#10b981" opacity="0.5" />
-                </g>
-                {/* Laptop Base */}
-                <path d="M -12 68 L 116 68 L 106 76 L -2 76 Z" className="fill-slate-800 stroke-slate-700" strokeWidth="1.2" />
-                <rect x="42" y="68" width="22" height="2.5" rx="1" fill="#475569" />
-            </g>
-
-            {/* Stacked Devices in Foreground: Tablet & Phone */}
-            {/* Tablet */}
-            <g transform="translate(98, 42) rotate(8)">
-                <rect x="0" y="0" width="46" height="64" rx="6" className="fill-slate-900 stroke-emerald-600/70" strokeWidth="1.5" />
-                <rect x="2.5" y="2.5" width="41" height="59" rx="4" className="fill-[#020617]" />
-                <rect x="6" y="8" width="34" height="20" rx="3" fill="#10b981" fillOpacity="0.15" />
-                <circle cx="23" cy="18" r="6" fill="#10b981" fillOpacity="0.3" />
-            </g>
-
-            {/* Front Smartphone */}
-            <g transform="translate(72, 50) rotate(-6)">
-                <rect x="0" y="0" width="36" height="68" rx="8" className="fill-slate-950 stroke-emerald-500" strokeWidth="1.8" />
-                <rect x="2" y="2" width="32" height="64" rx="6" className="fill-[#020617]" />
-                <rect x="12" y="4.5" width="12" height="3" rx="1.5" fill="#000000" />
-                <circle cx="18" cy="34" r="12" fill="#10b981" fillOpacity="0.2" />
-                {/* Cart Logo on Front Phone */}
-                <g transform="translate(18, 32)">
-                    <CartLogoBadge width={18} />
-                </g>
-            </g>
-
-            {/* Floating Certified Recycling Badge */}
+        <motion.g animate={{ y: [0, -2.5, 0] }} transition={{ duration: 4, ...LOOP }}>
+            {/* floor shadow and the pallet */}
+            <rect x="30" y="139" width="140" height="7" rx="3.5" fill="#000000" fillOpacity={0.08} />
+            <rect x="36" y="124" width="128" height="6" rx="1.5" fill={wood.plank} stroke={wood.edge} strokeWidth="1" />
+            <rect x="40" y="130" width="13" height="7" fill={wood.block} stroke={wood.edge} strokeWidth="0.8" />
+            <rect x="93.5" y="130" width="13" height="7" fill={wood.block} stroke={wood.edge} strokeWidth="0.8" />
+            <rect x="147" y="130" width="13" height="7" fill={wood.block} stroke={wood.edge} strokeWidth="0.8" />
+            <rect x="36" y="136" width="128" height="4" rx="1" fill={wood.plank} stroke={wood.edge} strokeWidth="0.8" />
+            <Carton x={40} y={88} w={56} h={36} logo />
+            <Carton x={100} y={88} w={56} h={36} />
+            {/* the open carton of phones that lands on top */}
             <motion.g
-                transform="translate(144, 88)"
-                animate={{ rotate: [0, 360] }}
-                transition={{ duration: 24, repeat: Infinity, ease: "linear" }}
+                initial={{ y: -44, opacity: 0 }}
+                animate={{ y: [-44, -37, 0, -4, 0, 0, 0], opacity: [0, 1, 1, 1, 1, 1, 0] }}
+                transition={{ duration: 3.8, repeat: Infinity, times: [0, 0.104, 0.26, 0.31, 0.36, 0.84, 1], ease: ['easeIn', 'easeIn', 'easeOut', 'easeIn', 'linear', 'linear'] }}
             >
-                <circle cx="0" cy="0" r="18" fill="#064e3b" stroke="#10b981" strokeWidth="2" />
-                {/* 3 Recycling Arrows */}
-                <path d="M 0 -11 L 3 -6 L -3 -6 Z" fill="#34d399" />
-                <path d="M 0 -10 A 10 10 0 0 1 9 4" fill="none" stroke="#34d399" strokeWidth="1.8" strokeLinecap="round" />
-                <path d="M 9 4 L 11 -1 L 6 1 Z" fill="#34d399" />
-                <path d="M 9 4 A 10 10 0 0 1 -9 4" fill="none" stroke="#34d399" strokeWidth="1.8" strokeLinecap="round" />
-                <path d="M -9 4 L -6 9 L -4 4 Z" fill="#34d399" />
-                <path d="M -9 4 A 10 10 0 0 1 0 -10" fill="none" stroke="#34d399" strokeWidth="1.8" strokeLinecap="round" />
+                <path d="M 68 54 L 74 48 L 132 48 L 126 54 Z" fill={kraft.inside} stroke={kraft.edge} strokeWidth="1" strokeLinejoin="round" />
+                <path d="M 68 54 L 56 44 L 66 40 L 74 48 Z" fill={kraft.top} stroke={kraft.edge} strokeWidth="1" strokeLinejoin="round" />
+                <path d="M 132 48 L 142 39 L 146 46 L 132 54 Z" fill={kraft.top} stroke={kraft.edge} strokeWidth="1" strokeLinejoin="round" />
+                <CratePhone x={76} y={30} tilt={-10} />
+                <CratePhone x={91} y={26} tilt={0} />
+                <CratePhone x={106} y={30} tilt={10} />
+                <path d="M 126 54 L 132 48 L 132 82 L 126 88 Z" fill={kraft.side} stroke={kraft.edge} strokeWidth="1" strokeLinejoin="round" />
+                <rect x="68" y="54" width="58" height="34" rx="1.5" fill={kraft.front} stroke={kraft.edge} strokeWidth="1.1" />
+                <g transform="translate(97, 71)"><CartLogoBadge width={20} /></g>
             </motion.g>
-
-            {/* Badge Center Recycle / Leaf */}
-            <g transform="translate(144, 88)">
-                <circle cx="0" cy="0" r="7" fill="#10b981" />
-                <text x="0" y="2.5" textAnchor="middle" fontFamily="system-ui, sans-serif" fontSize="6.5" fontWeight="900" fill="#022c22">♻</text>
-            </g>
+            {/* quantity badge */}
+            <motion.g style={{ transformOrigin: '160px 38px', transformBox: 'view-box' }}
+                animate={{ scale: [1, 1.08, 1] }} transition={{ duration: 1.8, ...LOOP }}>
+                <circle cx="160" cy="38" r="17" fill="#10b981" stroke="#ffffff" strokeWidth="2" />
+                <text x="160" y="39.5" textAnchor="middle" fill="#ffffff" fontSize="9" fontWeight="900">BULK</text>
+                <text x="160" y="47" textAnchor="middle" fill="#ffffff" opacity={0.9} fontSize="5.2" fontWeight="800">ORDER</text>
+            </motion.g>
+            <motion.g animate={{ opacity: [0.3, 1, 0.3] }} transition={{ duration: 1.4, ...LOOP }}>
+                <Sparkle x={40} y={62} r={5} color="#34d399" />
+                <Sparkle x={178} y={70} r={4} color="#f59e0b" />
+                <Sparkle x={146} y={14} r={3} color="#6ee7b7" />
+            </motion.g>
         </motion.g>
-    </svg>
+    </ArtSvg>
 );
 
 // --- Data ---
@@ -913,8 +971,12 @@ const BULK: Card[] = [
     { id: 'bulk-orders', name: 'Bulk Orders', caption: 'Sell business devices in bulk', art: <BulkOrdersGraphic />, light: { bg: '#fff8eb', text: '#78350f' }, dark: { bg: '#2e1f08', text: '#fde68a' } },
 ];
 
-// The app's grid: three cards a row on phones, more on wider screens.
-const GRID = 'grid grid-cols-3 gap-2.5 sm:grid-cols-4 sm:gap-4 lg:grid-cols-6';
+// Three cards a row on phones (as the app), four on tablets, five on wider screens; the block is centred and
+// sized so a card is about 190px wide there.
+const GRID = 'grid grid-cols-3 gap-2.5 sm:grid-cols-4 sm:gap-4 lg:grid-cols-5';
+
+/** How quickly a card lifts and tilts under the mouse: a quick spring that settles in about a fifth of a second. */
+const LIFT_SPRING = { stiffness: 420, damping: 30, mass: 0.5 };
 
 function CategoryCard({ card, index, badge, caption, onClick }: {
     card: Card;
@@ -928,48 +990,80 @@ function CategoryCard({ card, index, badge, caption, onClick }: {
         '--card-bg': card.light.bg, '--card-text': card.light.text,
         '--card-bg-dark': card.dark.bg, '--card-text-dark': card.dark.text,
     } as React.CSSProperties;
+    // Hovered with a mouse, the card rises towards the viewer and tilts after the pointer (its 3D lift). lift is 0 at
+    // rest and 1 hovered; px / py are the pointer's place over the card, -0.5 to 0.5.
+    const lift = useSpring(0, LIFT_SPRING);
+    const px = useMotionValue(0);
+    const py = useMotionValue(0);
+    const rotateX = useSpring(useTransform(py, [-0.5, 0.5], [10, -10]), LIFT_SPRING);
+    const rotateY = useSpring(useTransform(px, [-0.5, 0.5], [-12, 12]), LIFT_SPRING);
+    const y = useTransform(lift, [0, 1], [0, -10]);
+    const z = useTransform(lift, [0, 1], [0, 36]);
+    const boxShadow = useTransform(lift, v =>
+        `0 ${2 + 22 * v}px ${6 + 34 * v}px -${4 * v}px rgba(15, 23, 42, ${0.1 + 0.22 * v})`);
+    const tilts = !reduceMotion;
+    const follow = (e: React.PointerEvent<HTMLButtonElement>) => {
+        if (!tilts || e.pointerType !== 'mouse') return;
+        const r = e.currentTarget.getBoundingClientRect();
+        px.set(Math.min(0.5, Math.max(-0.5, (e.clientX - r.left) / r.width - 0.5)));
+        py.set(Math.min(0.5, Math.max(-0.5, (e.clientY - r.top) / r.height - 0.5)));
+    };
+    const rest = () => {
+        lift.set(0);
+        px.set(0);
+        py.set(0);
+    };
     return (
-        <motion.button
-            type="button"
-            onClick={onClick}
-            aria-label={card.name}
+        // The entrance (fade and grow in) is on this wrapper, apart from the hover lift, so the lift never waits for
+        // the entrance's delay; the wrapper also gives the card its 3D depth.
+        <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             whileInView={{ opacity: 1, scale: 1 }}
             viewport={{ once: true }}
             transition={{ delay: (index % 6) * 0.08, duration: 0.4 }}
-            whileHover={reduceMotion ? undefined : { y: -4 }}
-            whileTap={{ scale: 0.95 }}
-            style={colors}
-            className="group relative flex aspect-[1/1.4] w-full flex-col overflow-hidden rounded-2xl border border-black/[0.08] bg-[var(--card-bg)] text-left text-[var(--card-text)] shadow-sm transition-shadow [container-type:inline-size] hover:shadow-xl dark:border-white/10 dark:bg-[var(--card-bg-dark)] dark:text-[var(--card-text-dark)]"
+            className="[perspective:900px]"
         >
-            {/* Glossy highlight, as on the app. */}
-            <span aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(150deg,rgba(255,255,255,0.7)_0%,rgba(255,255,255,0)_40%)] dark:bg-[linear-gradient(150deg,rgba(255,255,255,0.1)_0%,rgba(255,255,255,0)_40%)]" />
-            {badge ? (
-                <span className="absolute z-20 rounded-full bg-[#16a34a] font-black leading-none text-white shadow"
-                    style={{ top: '26cqw', right: '5.4cqw', fontSize: '7.6cqw', padding: '1.8cqw 5.4cqw', letterSpacing: '0.04em' }}>
-                    {badge}
+            <motion.button
+                type="button"
+                onClick={onClick}
+                aria-label={card.name}
+                onPointerEnter={e => { if (tilts && e.pointerType === 'mouse') { lift.set(1); follow(e); } }}
+                onPointerMove={follow}
+                onPointerLeave={rest}
+                onBlur={rest}
+                whileTap={{ scale: 0.96 }}
+                style={{ ...colors, y, z, rotateX, rotateY, boxShadow }}
+                className="group relative flex aspect-[1/1.4] w-full flex-col overflow-hidden rounded-2xl border border-black/[0.08] bg-[var(--card-bg)] text-[var(--card-text)] will-change-transform [container-type:inline-size] dark:border-white/10 dark:bg-[var(--card-bg-dark)] dark:text-[var(--card-text-dark)]"
+            >
+                {/* Glossy highlight, as on the app. */}
+                <span aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(150deg,rgba(255,255,255,0.7)_0%,rgba(255,255,255,0)_40%)] dark:bg-[linear-gradient(150deg,rgba(255,255,255,0.1)_0%,rgba(255,255,255,0)_40%)]" />
+                {badge ? (
+                    <span className="absolute z-20 rounded-full bg-[#16a34a] font-black leading-none text-white shadow"
+                        style={{ bottom: '27cqw', right: '5.4cqw', fontSize: '7.6cqw', padding: '1.8cqw 5.4cqw', letterSpacing: '0.04em' }}>
+                        {badge}
+                    </span>
+                ) : null}
+                <span className="relative z-10 block w-full truncate text-center font-black"
+                    style={{ height: '25cqw', padding: '7.1cqw 5.4cqw 0', fontSize: card.name.length > 10 ? '12cqw' : '13.4cqw', lineHeight: '17.9cqw', letterSpacing: '-0.02em' }}>
+                    {card.name}
                 </span>
-            ) : null}
-            <span className="relative z-10 block w-full truncate font-black"
-                style={{ height: '25cqw', padding: '7.1cqw 7.1cqw 0', fontSize: card.name.length > 10 ? '12cqw' : '13.4cqw', lineHeight: '17.9cqw', letterSpacing: '-0.02em' }}>
-                {card.name}
-            </span>
-            {/* The drawing fills the space between name and caption; it tilts slowly in 3D, as on the app. */}
-            <span aria-hidden className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden [perspective:600px]">
-                <motion.span
-                    className="block w-full"
-                    style={{ aspectRatio: '4 / 3', rotateX: 6 }}
-                    animate={reduceMotion ? undefined : { rotateY: [-9, 9, -9] }}
-                    transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut', delay: (index % 3) * 0.6 }}
-                >
-                    {card.art}
-                </motion.span>
-            </span>
-            <span className="relative z-10 line-clamp-2 block w-full text-center font-bold uppercase opacity-80"
-                style={{ height: '25cqw', padding: '1.8cqw 7.1cqw 0', fontSize: '7.1cqw', lineHeight: '8.9cqw', letterSpacing: '0.05em' }}>
-                {caption ?? card.caption}
-            </span>
-        </motion.button>
+                {/* The drawing fills the space between name and caption; it tilts slowly in 3D, as on the app. */}
+                <span aria-hidden className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden [perspective:600px]">
+                    <motion.span
+                        className="absolute inset-0 block"
+                        style={{ rotateX: 6 }}
+                        animate={reduceMotion ? undefined : { rotateY: [-9, 9, -9] }}
+                        transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut', delay: (index % 3) * 0.6 }}
+                    >
+                        <ArtView.Provider value={card.id}>{card.art}</ArtView.Provider>
+                    </motion.span>
+                </span>
+                <span className="relative z-10 line-clamp-2 block w-full text-center font-bold uppercase opacity-80"
+                    style={{ height: '25cqw', padding: '1.8cqw 7.1cqw 0', fontSize: '7.1cqw', lineHeight: '8.9cqw', letterSpacing: '0.05em' }}>
+                    {caption ?? card.caption}
+                </span>
+            </motion.button>
+        </motion.div>
     );
 }
 
@@ -1002,7 +1096,7 @@ export default function CategorySelector({ onSelect }: CategorySelectorProps) {
                 <p className="text-lg text-muted-foreground dark:text-slate-400">Select a category to proceed</p>
             </div>
 
-            <div className="container mx-auto max-w-6xl space-y-8 px-4">
+            <div className="mx-auto w-full space-y-8 lg:max-w-[1014px]">
                 <section>
                     <SectionHeader title="Sell Your Device" subtitle="Choose a category to see your price" />
                     <div className={GRID}>

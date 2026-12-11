@@ -29,7 +29,7 @@ export function BuyStore({ items, signedIn, defaultName }: { items: RefurbishedD
     const shown = items.filter(i => (grade === 'all' || i.grade === grade) && (brand === 'all' || i.brand === brand));
 
     return (
-        <div className="mx-auto max-w-6xl px-4 py-10">
+        <div className="page-x py-10">
             <header className="mb-8">
                 <h1 className="text-3xl font-black md:text-4xl">Buy refurbished</h1>
                 <p className="mt-2 text-muted-foreground">Checked phones with a warranty, delivered to your door. Pay cash on delivery.</p>

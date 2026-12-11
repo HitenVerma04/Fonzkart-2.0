@@ -65,8 +65,8 @@ export default function OrderTracker() {
       {placed && o.status !== 'pending_details' ? <Appear><Notice tone="success" text={"Pickup booked! We'll assign an executive shortly."} /></Appear> : null}
       {o.status === 'pending_details' ? (
         <Appear>
-          <Notice tone="success" text={"Your order is saved. Choose a pickup slot and address to confirm it."} />
-          <Button title="Continue to book" icon="check"
+          <Notice text="Your pickup is not booked yet. Add your name, address, pickup slot and payout to book it." />
+          <Button title="Finish booking" icon="check"
             onPress={() => router.push({ pathname: '/book', params: { orderId: o.id, device: o.device, price: String(o.price), pincode: o.pincode ?? '' } })} />
         </Appear>
       ) : null}

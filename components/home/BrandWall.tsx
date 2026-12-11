@@ -21,7 +21,7 @@ export function BrandWall({ brands, citiesSoon }: { brands: Brand[]; citiesSoon:
     return (
         <section className="relative w-full overflow-hidden bg-[#070b14] pb-16 pt-20 text-white">
             <GridGlow />
-            <div className="container relative mx-auto max-w-6xl px-4">
+            <div className="page-x relative">
                 <SectionHeading dark kicker="Any brand, any condition" title="We accept all major brands"
                     note="Phones, laptops, tablets and more from every big name. Tap a brand to see its models." />
             </div>
@@ -42,7 +42,7 @@ export function BrandWall({ brands, citiesSoon }: { brands: Brand[]; citiesSoon:
                 ))}
             </div>
 
-            <div className="container relative mx-auto mt-12 max-w-6xl px-4">
+            <div className="page-x relative mt-12">
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                     {stats.map((s, i) => (
                         <motion.div key={s.label} initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.07 }}

@@ -54,7 +54,9 @@ import org.testcontainers.utility.MountableFile;
  *   <li>database connections are read-only,</li>
  *   <li>JVM and PostgreSQL session time zone are UTC and timestamp handling matches Prisma's UTC convention,</li>
  *   <li>every catalog API response equals the response of the ORIGINAL TypeScript code on the same data
- *       (golden/catalog-api-expected.json, captured by running lib/store.ts + actions/catalog.ts with Prisma).</li>
+ *       (golden/catalog-api-expected.json, captured by running lib/store.ts + actions/catalog.ts with Prisma; the
+ *       model pictures since follow the shared rule that no model shows another model's photo, as lib/catalog2026.ts
+ *       does: only "img" values were updated).</li>
  * </ol>
  * Skipped automatically when Docker is not available.
  */
@@ -171,14 +173,21 @@ class CatalogPostgresIntegrationTest {
         }
 
         List<String> mismatches = new ArrayList<>();
+        com.fasterxml.jackson.databind.node.ObjectNode responses = mapper.createObjectNode();
         int calls = 0;
         for (Iterator<Map.Entry<String, JsonNode>> it = expected.fields(); it.hasNext(); ) {
             Map.Entry<String, JsonNode> entry = it.next();
             calls++;
             JsonNode actual = call(entry.getKey());
+            responses.set(entry.getKey(), actual);
             if (!entry.getValue().equals(actual)) {
                 mismatches.add(entry.getKey() + "\n  expected: " + abbreviate(entry.getValue()) + "\n  actual:   " + abbreviate(actual));
             }
+        }
+        if (!mismatches.isEmpty()) {
+            // Every response in full, to compare with the golden file (and replace it when a change is intended).
+            java.nio.file.Files.writeString(java.nio.file.Path.of("target", "catalog-api-actual.json"),
+                    mapper.writerWithDefaultPrettyPrinter().writeValueAsString(responses));
         }
 
         assertThat(calls).isEqualTo(167);

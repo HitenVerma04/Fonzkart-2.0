@@ -22,21 +22,20 @@ export const DynamicLogo = ({ className = "" }: { className?: string }) => {
         >
             <AnimatePresence mode="wait">
                 {animationPhase === 'cart' ? (
-                    /* PHASE 1: CART HOLDS IN CENTER (100% OPACITY), GLIDES RIGHT AT FULL OPACITY, AND DISAPPEARS BEFORE BORDER */
+                    /* PHASE 1: the cart holds in the centre, then moves right while it fades away gradually from its
+                       right side to its left (a soft-edged mask sweeping right to left), gone well before the box's edge */
                     <motion.div
                         key="cart-phase"
                         className="flex items-center justify-center"
                         initial={{ opacity: 0, scale: 0.95 }}
                         animate={{
-                            x: [0, 0, 100, 125], // Holds centered for ~3s, then glides to the right
-                            opacity: [1, 1, 1, 0] // 100% opaque during movement, fades to 0 before border
+                            opacity: [1, 1, 1],
+                            scale: [1, 1, 1],
+                            x: [0, 0, 110],
+                            maskImage: ['linear-gradient(90deg, rgba(0,0,0,1) 100%, rgba(0,0,0,0) 140%)', 'linear-gradient(90deg, rgba(0,0,0,1) 100%, rgba(0,0,0,0) 140%)', 'linear-gradient(90deg, rgba(0,0,0,1) -40%, rgba(0,0,0,0) 0%)'],
                         }}
-                        exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.25 } }}
-                        transition={{
-                            duration: 4.4,
-                            times: [0, 0.68, 0.88, 1],
-                            ease: 'easeInOut'
-                        }}
+                        exit={{ opacity: 0, transition: { duration: 0.2 } }}
+                        transition={{ duration: 4.4, times: [0, 0.5, 1], ease: [0.45, 0, 0.55, 1] }}
                     >
                         <FCartLogo size={120} animate={true} />
                     </motion.div>

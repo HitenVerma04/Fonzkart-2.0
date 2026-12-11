@@ -36,25 +36,31 @@ const EXCLUDED_MODELS = new Set([
     "iPhone XS Max", "iPhone XS"
 ]);
 
-/** The same, by photo: a model sharing one of these photos (iPhone Duo uses the Air's, iPhone 17e the 16e's) is not zoomed either. */
+/**
+ * The same, by photo, so a model is not zoomed whatever its name. The colour photos from apple.com/in (2026-12) all
+ * fill the frame.
+ */
 const TIGHT_PHOTOS = new Set([
     'Apple_iPhone_17.png', 'Apple_iPhone_Air.png', 'Apple_iPhone_16_Plus.png', 'Apple_iPhone_16.png', 'Apple_iPhone_16e.png',
     'Apple_iPhone_15_Pro_Max.png', 'Apple_iPhone_15_Pro.png', 'Apple_iPhone_15_Plus.png', 'Apple_iPhone_15.png',
     'Apple_iPhone_XS_Max.png', 'Apple_iPhone_XS.png',
+    'Apple_iPhone_Duo_Night_Sky.png', 'Apple_iPhone_18_Pro_Max_Burgundy.png', 'Apple_iPhone_18_Pro_Burgundy.png',
+    'Apple_iPhone_17_Pro_Max_Cosmic_Orange.png', 'Apple_iPhone_17_Pro_Cosmic_Orange.png', 'Apple_iPhone_17_Lavender.png',
+    'Apple_iPhone_Air_Sky_Blue.png', 'Apple_iPhone_17e_Soft_Pink.png',
 ]);
 const fillsFrame = (name: string, img?: string | null) =>
     EXCLUDED_MODELS.has(name) || TIGHT_PHOTOS.has((img ?? '').split(/[?#]/)[0].split('/').pop() ?? '');
 
-// Helper Component for Image Fallback
-const ModelImage = ({ src, alt, brandId = '', priority = false, scale = 1 }: { src: string, alt: string, brandId?: string, priority?: boolean, scale?: number }) => {
-    const [imgSrc, setImgSrc] = useState(() => resolveModelImage(brandId, alt, src));
+// The model's own photo, or the neutral drawing of its kind of device (never another model's photo).
+const ModelImage = ({ src, alt, brandId = '', category, priority = false, scale = 1 }: { src: string, alt: string, brandId?: string, category?: string, priority?: boolean, scale?: number }) => {
+    const [imgSrc, setImgSrc] = useState(() => resolveModelImage(brandId, alt, src, category));
 
     useEffect(() => {
-        setImgSrc(resolveModelImage(brandId, alt, src));
-    }, [src, brandId, alt]);
+        setImgSrc(resolveModelImage(brandId, alt, src, category));
+    }, [src, brandId, alt, category]);
 
     const handleError = () => {
-        const fallback = resolveModelImage(brandId, alt);
+        const fallback = resolveModelImage(brandId, alt, undefined, category);
         if (imgSrc !== fallback) {
             setImgSrc(fallback);
         }
@@ -786,7 +792,7 @@ export default function ModelSelector({ brandId, brandName, category, originalCa
                         )}
                         {seriesOpen && (
                             <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}
-                                className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+                                className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 2xl:grid-cols-10">
                                 <button onClick={() => setActiveSeries(null)}
                                     className={`flex min-h-[58px] flex-col items-center justify-center rounded-xl px-2 py-2 text-center text-sm font-semibold transition-all ${!activeSeries ? 'bg-primary text-primary-foreground' : 'bg-muted hover:bg-accent'}`}>
                                     All models
@@ -843,7 +849,7 @@ export default function ModelSelector({ brandId, brandName, category, originalCa
                     <p className="text-sm">Try searching for something else</p>
                 </div>
             ) : (
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4">
                     {filteredModels.map((model, index) => (
                         <motion.button
                             key={model.id}
@@ -858,6 +864,7 @@ export default function ModelSelector({ brandId, brandName, category, originalCa
                                     src={model.img}
                                     alt={model.name}
                                     brandId={model.brandId || brandId}
+                                    category={model.category || category}
                                     priority={index < 8}
                                     scale={
                                         model.name.includes('iPhone')

@@ -5,7 +5,7 @@
 // Fonzkart cart, which catches it with a bounce and a ripple while "Fonzkart" rises letter by letter under it. A slim
 // green bar runs along the top as on GitHub or YouTube. The flight is timed from how long recent pages took to open;
 // when the page is ready early everything plays faster, when it is late the cart waits gently, and once the page is
-// there the cart rolls away and the veil lifts. Pages that are still loading (app/loading.tsx) keep it up.
+// there the cart fades away and the veil lifts. Pages that are still loading (app/loading.tsx) keep it up.
 // Only transforms and opacity are animated (Web Animations), and it is skipped on staff dashboards.
 import { useEffect, useRef } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
@@ -154,13 +154,14 @@ export default function NavTransition() {
             if (!timedOut) remember(performance.now() - r.start);
             const filled = new DOMMatrixReadOnly(getComputedStyle(bar).transform).a || 0;
             play(bar, [{ transform: `scaleX(${filled})`, opacity: 1 }, { transform: 'scaleX(1)', opacity: 1, offset: 0.55 }, { transform: 'scaleX(1)', opacity: 0 }], { duration: 420, easing: 'ease-out' });
-            play(cart, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(96px)' }], { duration: 320, easing: 'cubic-bezier(.55,0,.8,.2)' });
-            play(word, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-8px)' }], { duration: 240, delay: 40, easing: 'ease-in' });
-            play(track, [{ opacity: 1 }, { opacity: 0 }], { duration: 160 });
-            play(veil, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, delay: 120, easing: 'ease-out' });
+            // The cart drifts a little to the right as it slowly fades away (it doesn't drive off), the name with it.
+            play(cart, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(22px) scale(0.98)' }], { duration: 820, easing: 'cubic-bezier(.33,0,.2,1)' });
+            play(word, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-4px)' }], { duration: 600, easing: 'cubic-bezier(.33,0,.2,1)' });
+            play(track, [{ opacity: 1 }, { opacity: 0 }], { duration: 300 });
+            play(veil, [{ opacity: 1 }, { opacity: 0 }], { duration: 640, delay: 120, easing: 'ease-out' });
             window.setTimeout(() => {
                 if (run === r) reset();
-            }, 440);
+            }, 860);
         };
 
         /** Ends the transition once the new address is in and nothing is still loading; until the icon has landed it hurries. */

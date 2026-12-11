@@ -29,9 +29,4 @@ class CatalogStaticDataTest {
         assertThat(data.defaultCoreBrands()).extracting(BrandDto::priority)
                 .containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12);
     }
-
-    @Test
-    void loadsBrandDefaultImages() {
-        assertThat(data.brandDefaultImages()).hasSize(11).containsKey("samsung").containsKey("google");
-    }
 }

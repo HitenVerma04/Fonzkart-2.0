@@ -48,9 +48,33 @@ class CatalogRulesGoldenTest {
         assertThat(golden.get("resolveImage")).isNotEmpty();
         for (JsonNode c : golden.get("resolveImage")) {
             String img = c.get("img").isNull() ? null : c.get("img").asText();
-            assertThat(rules.resolveModelImage(c.get("brandId").asText(), c.get("name").asText(), img))
-                    .as("resolveModelImage(%s, %s, %s)", c.get("brandId"), c.get("name"), c.get("img"))
+            String resolved = c.has("category")
+                    ? rules.resolveModelImage(c.get("brandId").asText(), c.get("name").asText(), img, c.get("category").asText())
+                    : rules.resolveModelImage(c.get("brandId").asText(), c.get("name").asText(), img);
+            assertThat(resolved)
+                    .as("resolveModelImage(%s, %s, %s, %s)", c.get("brandId"), c.get("name"), c.get("img"), c.get("category"))
                     .isEqualTo(c.get("expected").asText());
+        }
+    }
+
+    @Test
+    void photoNamesAnotherModelMatchesTypeScript() {
+        assertThat(golden.get("photoCheck")).hasSizeGreaterThan(500);
+        for (JsonNode c : golden.get("photoCheck")) {
+            String img = c.get("img").isNull() ? null : c.get("img").asText();
+            String expected = c.get("expected").isNull() ? null : c.get("expected").asText();
+            assertThat(CatalogModelRules.photoNamesAnotherModel(img, c.get("name").asText()))
+                    .as("photoNamesAnotherModel(%s, %s)", c.get("img"), c.get("name"))
+                    .isEqualTo(expected);
+        }
+    }
+
+    @Test
+    void neutralImageMatchesTypeScript() {
+        assertThat(golden.get("neutral")).isNotEmpty();
+        for (JsonNode c : golden.get("neutral")) {
+            String category = c.get("category").isNull() ? null : c.get("category").asText();
+            assertThat(CatalogModelRules.neutralImage(category)).as("neutralImage(%s)", category).isEqualTo(c.get("expected").asText());
         }
     }
 

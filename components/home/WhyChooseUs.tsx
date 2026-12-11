@@ -14,7 +14,7 @@ export function WhyChooseUs() {
     return (
         <section className="relative w-full overflow-hidden bg-[#070b14] py-24 text-white">
             <GridGlow />
-            <div className="container relative z-10 mx-auto max-w-6xl px-4">
+            <div className="page-x relative z-10">
                 <SectionHeading dark kicker="The Fonzkart advantage" title="Why choose us" />
                 <div className="grid gap-4 md:grid-cols-3">
                     <Card className="md:col-span-2" icon={Zap} tag="Instant payment" title="Paid online, the moment it's checked"

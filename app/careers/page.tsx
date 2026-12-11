@@ -204,7 +204,7 @@ ${formState.name || 'Applicant'}`;
             <section className="relative overflow-hidden border-b border-border/40 bg-gradient-to-b from-primary/10 via-background to-background pt-16 pb-20 md:pt-24 md:pb-28">
                 <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary/15 via-transparent to-transparent pointer-events-none" />
                 
-                <div className="container mx-auto px-4 md:px-6 relative z-10 max-w-5xl text-center space-y-6">
+                <div className="page-x relative z-10 text-center space-y-6">
                     {/* Badge / Chip */}
                     <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 shadow-xs whitespace-nowrap max-w-full overflow-hidden">
                         <span className="relative flex h-2 w-2 shrink-0">
@@ -254,7 +254,7 @@ ${formState.name || 'Applicant'}`;
             </section>
 
             {/* Why Work With Us Section */}
-            <section className="container mx-auto px-4 md:px-6 py-16 max-w-6xl">
+            <section className="page-x py-16">
                 <div className="text-center max-w-2xl mx-auto space-y-3 mb-12">
                     <h2 className="text-2xl sm:text-3xl font-bold text-foreground">
                         Why Build Your Career at FonzKart?
@@ -298,7 +298,7 @@ ${formState.name || 'Applicant'}`;
             </section>
 
             {/* Open Roles Section */}
-            <section id="open-positions" className="container mx-auto px-4 md:px-6 py-8 max-w-6xl space-y-8">
+            <section id="open-positions" className="page-x py-8 space-y-8">
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-border/60 pb-6">
                     <div>
                         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary mb-1">
@@ -519,7 +519,7 @@ ${formState.name || 'Applicant'}`;
             </section>
 
             {/* Official Recruitment Posters Showcase Section */}
-            <section className="container mx-auto px-4 md:px-6 py-12 max-w-6xl">
+            <section className="page-x py-12">
                 <div className="rounded-3xl border border-border/70 bg-gradient-to-br from-card via-card/90 to-accent/20 p-6 sm:p-10 shadow-sm space-y-8">
                     <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-border/60 pb-6">
                         <div className="space-y-1">
@@ -657,7 +657,7 @@ ${formState.name || 'Applicant'}`;
             </section>
 
             {/* General Openings Callout */}
-            <section className="container mx-auto px-4 md:px-6 py-12 max-w-6xl">
+            <section className="page-x py-12">
                 <div className="rounded-3xl border border-border/60 bg-gradient-to-r from-card via-accent/30 to-card p-8 md:p-12 shadow-sm text-center md:text-left flex flex-col md:flex-row items-center justify-between gap-6">
                     <div className="space-y-2 max-w-2xl">
                         <h3 className="text-xl sm:text-2xl font-bold text-foreground">

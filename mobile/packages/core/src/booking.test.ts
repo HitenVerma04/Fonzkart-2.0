@@ -64,6 +64,16 @@ test('the shared order-status logic gives customers the website\'s tracker', () 
   assert.equal(steps[2]!.detail, 'Ravi');
 });
 
+test('a quick-booking lead (no address or slot yet) is not booked, and nothing after it is done', () => {
+  assert.equal(statusLabel('pending_details', 'customer'), 'Not booked yet');
+  assert.equal(statusLabel('pending_details', 'staff'), 'Lead: no address yet');
+  const steps = trackerSteps({ status: 'pending_details', price: 1500 });
+  assert.deepEqual(steps.map(s => s.state), ['current', 'upcoming', 'upcoming', 'upcoming', 'upcoming', 'upcoming']);
+  assert.match(steps[0]!.detail ?? '', /address and pickup slot/);
+  // No payout method chosen yet: nothing is said about how they are paid (never a default "Cash").
+  assert.equal(steps.find(s => s.key === 'paid')!.detail, undefined);
+});
+
 test('an order\'s device splits into model and variant like the website\'s lookup', async () => {
   const { splitDevice } = await import('./booking');
   assert.deepEqual(splitDevice('iPhone 13 (128GB)'), { model: 'iPhone 13', variant: '128GB' });

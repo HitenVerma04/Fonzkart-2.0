@@ -24,7 +24,7 @@ export default async function BecomeAPartnerPage() {
         <div className="overflow-x-clip">
             <PageHero kicker="Partners" title={<>Become a <Glow>Fonzkart partner</Glow></>}
                 note="Buy used phones, tablets and laptops from customers in your area, with Fonzkart's prices, pickups and payments." />
-            <div className="mx-auto max-w-5xl px-4 py-12 grid gap-10 lg:grid-cols-[1fr_1.6fr]">
+            <div className="page-x py-12 grid gap-10 lg:grid-cols-[1fr_1.6fr]">
                 <aside className="space-y-5">
                     {STEPS.map(({ icon: Icon, title, text }, i) => (
                         <div key={title} className="flex gap-4">

@@ -3,7 +3,7 @@
     "id": "galaxy-s26-ultra-5g",
     "brandId": "samsung",
     "name": "Galaxy S26 Ultra 5G",
-    "img": "/models/samsung/s26_ultra.jpg",
+    "img": "/models/samsung/Samsung_Galaxy_S26_Ultra_Cobalt_Violet.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -23,7 +23,7 @@
     "id": "galaxy-s26-plus-5g",
     "brandId": "samsung",
     "name": "Galaxy S26+ 5G",
-    "img": "/models/samsung/Samsung_Galaxy_S25_Plus.png",
+    "img": "/models/samsung/Samsung_Galaxy_S26_Plus_Cobalt_Violet.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -43,7 +43,7 @@
     "id": "galaxy-s26-5g",
     "brandId": "samsung",
     "name": "Galaxy S26 5G",
-    "img": "/models/samsung/Samsung_Galaxy_S25.png",
+    "img": "/models/samsung/Samsung_Galaxy_S26_Cobalt_Violet.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -63,7 +63,7 @@
     "id": "galaxy-z-fold-8-ultra",
     "brandId": "samsung",
     "name": "Galaxy Z Fold 8 Ultra",
-    "img": "/models/samsung/Samsung_Galaxy_Z_Fold_7.png",
+    "img": "/models/samsung/Samsung_Galaxy_Z_Fold_8_Ultra_Graphite.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -83,7 +83,7 @@
     "id": "galaxy-z-fold-8",
     "brandId": "samsung",
     "name": "Galaxy Z Fold 8",
-    "img": "/models/samsung/Samsung_Galaxy_Z_Fold_6.png",
+    "img": "/models/samsung/Samsung_Galaxy_Z_Fold_8_Graphite.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -103,7 +103,7 @@
     "id": "galaxy-z-flip-8",
     "brandId": "samsung",
     "name": "Galaxy Z Flip 8",
-    "img": "/models/samsung/Samsung_Galaxy_Z_Flip_7.png",
+    "img": "/models/samsung/Samsung_Galaxy_Z_Flip_8_Pink.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -123,7 +123,7 @@
     "id": "galaxy-f70-pro-5g",
     "brandId": "samsung",
     "name": "Galaxy F70 Pro 5G",
-    "img": "/models/samsung/Samsung_Galaxy_F56_5G.png",
+    "img": "/models/generic-device/smartphone.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -143,7 +143,7 @@
     "id": "galaxy-m47-5g",
     "brandId": "samsung",
     "name": "Galaxy M47 5G",
-    "img": "/models/samsung/Samsung_Galaxy_M56_5G.png",
+    "img": "/models/generic-device/smartphone.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -163,7 +163,7 @@
     "id": "galaxy-a86-5g",
     "brandId": "samsung",
     "name": "Galaxy A86 5G",
-    "img": "/models/samsung/Samsung_Galaxy_A56_5G.png",
+    "img": "/models/generic-device/smartphone.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -183,7 +183,7 @@
     "id": "redmi-turbo-5",
     "brandId": "xiaomi",
     "name": "Redmi Turbo 5",
-    "img": "/models/xiaomi/Xiaomi_15.png",
+    "img": "/models/generic-device/smartphone.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -263,7 +263,7 @@
     "id": "redmi-note-15-se-5g",
     "brandId": "xiaomi",
     "name": "Redmi Note 15 SE 5G",
-    "img": "/models/xiaomi/Redmi_Note_14_SE_5G.png",
+    "img": "/models/generic-device/smartphone.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -283,7 +283,7 @@
     "id": "redmi-note-17-5g",
     "brandId": "xiaomi",
     "name": "Redmi Note 17 5G",
-    "img": "/models/xiaomi/Redmi_Note_14_5G.png",
+    "img": "/models/generic-device/smartphone.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -323,7 +323,7 @@
     "id": "redmi-15a-5g",
     "brandId": "xiaomi",
     "name": "Redmi 15A 5G",
-    "img": "/models/xiaomi/Redmi_15_5G.png",
+    "img": "/models/generic-device/smartphone.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -343,7 +343,7 @@
     "id": "realme-gt6-pro-5g",
     "brandId": "realme",
     "name": "Realme GT6 Pro 5G",
-    "img": "/models/realme/Realme_GT_7_Pro_5G.png",
+    "img": "/models/generic-device/smartphone.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -383,7 +383,7 @@
     "id": "realme-gt-neo-8-5g",
     "brandId": "realme",
     "name": "Realme GT Neo 8 5G",
-    "img": "/models/realme/REALME_GT_NEO_3_150W.png",
+    "img": "/models/generic-device/smartphone.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -443,7 +443,7 @@
     "id": "realme-14-5g",
     "brandId": "realme",
     "name": "Realme 14 5G",
-    "img": "/models/realme/Realme_14X_5G.png",
+    "img": "/models/generic-device/smartphone.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -523,7 +523,7 @@
     "id": "poco-f8-pro-5g",
     "brandId": "poco",
     "name": "POCO F8 Pro 5G",
-    "img": "/models/poco/Poco_F7.png",
+    "img": "/models/generic-device/smartphone.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -543,7 +543,7 @@
     "id": "poco-f8-5g",
     "brandId": "poco",
     "name": "POCO F8 5G",
-    "img": "/models/poco/Poco_F6_5G.png",
+    "img": "/models/generic-device/smartphone.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -563,7 +563,7 @@
     "id": "poco-f8-gt-5g",
     "brandId": "poco",
     "name": "POCO F8 GT 5G",
-    "img": "/models/poco/POCO_F3_GT.png",
+    "img": "/models/generic-device/smartphone.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -583,7 +583,7 @@
     "id": "poco-x8-pro-5g",
     "brandId": "poco",
     "name": "POCO X8 Pro 5G",
-    "img": "/models/poco/Poco_X7_Pro_5G.png",
+    "img": "/models/generic-device/smartphone.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -603,7 +603,7 @@
     "id": "poco-x8-5g",
     "brandId": "poco",
     "name": "POCO X8 5G",
-    "img": "/models/poco/Poco_X7_5G.png",
+    "img": "/models/generic-device/smartphone.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -623,7 +623,7 @@
     "id": "poco-x8-neo-5g",
     "brandId": "poco",
     "name": "POCO X8 Neo 5G",
-    "img": "/models/poco/Poco_X6_Neo.png",
+    "img": "/models/generic-device/smartphone.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -643,7 +643,7 @@
     "id": "poco-m8-pro-5g",
     "brandId": "poco",
     "name": "POCO M8 Pro 5G",
-    "img": "/models/poco/Poco_M7_Pro_5G.png",
+    "img": "/models/generic-device/smartphone.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -683,7 +683,7 @@
     "id": "poco-c8-5g",
     "brandId": "poco",
     "name": "POCO C8 5G",
-    "img": "/models/poco/Poco_C75_5G.png",
+    "img": "/models/generic-device/smartphone.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -703,7 +703,7 @@
     "id": "poco-c8-plus",
     "brandId": "poco",
     "name": "POCO C8 Plus",
-    "img": "/models/poco/POCO_C85.png",
+    "img": "/models/generic-device/smartphone.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -723,7 +723,7 @@
     "id": "oneplus-n6",
     "brandId": "oneplus",
     "name": "OnePlus N6",
-    "img": "/models/oneplus/OnePlus_Nord_N20_SE.png",
+    "img": "/models/generic-device/smartphone.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -743,7 +743,7 @@
     "id": "oneplus-nord-ce-6-5g",
     "brandId": "oneplus",
     "name": "OnePlus Nord CE 6 5G",
-    "img": "/models/oneplus/OnePlus_Nord_CE_5_5G.png",
+    "img": "/models/generic-device/smartphone.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -768,7 +768,7 @@
     "id": "oneplus-nord-ce-6-lite",
     "brandId": "oneplus",
     "name": "OnePlus Nord CE 6 Lite",
-    "img": "/models/oneplus/OnePlus_Nord_CE4_Lite_5G.png",
+    "img": "/models/generic-device/smartphone.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -813,7 +813,7 @@
     "id": "vivo-x300-ultra",
     "brandId": "vivo",
     "name": "Vivo X300 Ultra",
-    "img": "/models/vivo/Vivo_X300_Pro.png",
+    "img": "/models/generic-device/smartphone.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -873,7 +873,7 @@
     "id": "vivo-x300-fe-5g",
     "brandId": "vivo",
     "name": "Vivo X300 FE 5G",
-    "img": "/models/vivo/Vivo_X200_FE.png",
+    "img": "/models/generic-device/smartphone.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -893,7 +893,7 @@
     "id": "vivo-x300-fe-ultra",
     "brandId": "vivo",
     "name": "Vivo X300 FE Ultra",
-    "img": "/models/vivo/Vivo_X300_Pro.png",
+    "img": "/models/generic-device/smartphone.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -908,7 +908,7 @@
     "id": "vivo-x800",
     "brandId": "vivo",
     "name": "Vivo X800",
-    "img": "/models/vivo/Vivo_X300_Pro.png",
+    "img": "/models/generic-device/smartphone.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -973,7 +973,7 @@
     "id": "vivo-v70-5g",
     "brandId": "vivo",
     "name": "Vivo V70 5G",
-    "img": "/models/vivo/Vivo_V60_5G.png",
+    "img": "/models/generic-device/smartphone.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -993,7 +993,7 @@
     "id": "vivo-v70-elite",
     "brandId": "vivo",
     "name": "Vivo V70 Elite",
-    "img": "/models/vivo/Vivo_V60_5G.png",
+    "img": "/models/generic-device/smartphone.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -1018,7 +1018,7 @@
     "id": "vivo-v70-fe",
     "brandId": "vivo",
     "name": "Vivo V70 FE",
-    "img": "/models/vivo/Vivo_V50_5G.png",
+    "img": "/models/generic-device/smartphone.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -1083,7 +1083,7 @@
     "id": "vivo-t50-pro-5g",
     "brandId": "vivo",
     "name": "Vivo T50 Pro 5G",
-    "img": "/models/vivo/Vivo_T4_Pro_5G.png",
+    "img": "/models/generic-device/smartphone.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -1103,7 +1103,7 @@
     "id": "vivo-t5x-5g",
     "brandId": "vivo",
     "name": "Vivo T5x 5G",
-    "img": "/models/vivo/Vivo_T4x_5G.png",
+    "img": "/models/generic-device/smartphone.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -1128,7 +1128,7 @@
     "id": "vivo-t5-lite-5g",
     "brandId": "vivo",
     "name": "Vivo T5 Lite 5G",
-    "img": "/models/vivo/Vivo_T4_Lite_5G.png",
+    "img": "/models/generic-device/smartphone.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -1148,7 +1148,7 @@
     "id": "vivo-t5e",
     "brandId": "vivo",
     "name": "Vivo T5e",
-    "img": "/models/vivo/Vivo_T4_5G.png",
+    "img": "/models/generic-device/smartphone.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -1168,7 +1168,7 @@
     "id": "vivo-s2-5g",
     "brandId": "vivo",
     "name": "Vivo S2 5G",
-    "img": "/models/vivo/Vivo_S1_Pro.png",
+    "img": "/models/generic-device/smartphone.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -1188,7 +1188,7 @@
     "id": "vivo-s50-mini",
     "brandId": "vivo",
     "name": "Vivo S50 / Mini",
-    "img": "/models/vivo/Vivo_S1.png",
+    "img": "/models/generic-device/smartphone.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -1208,7 +1208,7 @@
     "id": "vivo-y51-pro-5g",
     "brandId": "vivo",
     "name": "Vivo Y51 Pro 5G",
-    "img": "/models/vivo/Vivo_Y51A.png",
+    "img": "/models/generic-device/smartphone.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -1253,7 +1253,7 @@
     "id": "vivo-y11-5g",
     "brandId": "vivo",
     "name": "Vivo Y11 5G",
-    "img": "/models/vivo/Vivo_Y11_2019.png",
+    "img": "/models/generic-device/smartphone.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -1273,7 +1273,7 @@
     "id": "vivo-y05",
     "brandId": "vivo",
     "name": "Vivo Y05",
-    "img": "/models/vivo/Vivo_Y01.png",
+    "img": "/models/generic-device/smartphone.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -1288,7 +1288,7 @@
     "id": "vivo-y600-pro",
     "brandId": "vivo",
     "name": "Vivo Y600 Pro",
-    "img": "/models/vivo/Vivo_Y400_Pro_5G.png",
+    "img": "/models/generic-device/smartphone.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -1308,7 +1308,7 @@
     "id": "vivo-y500-pro",
     "brandId": "vivo",
     "name": "Vivo Y500 Pro",
-    "img": "/models/vivo/Vivo_Y400_5G.png",
+    "img": "/models/generic-device/smartphone.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [
@@ -1328,7 +1328,7 @@
     "id": "vivo-y500-5g",
     "brandId": "vivo",
     "name": "Vivo Y500 5G",
-    "img": "/models/vivo/Vivo_Y300_5G.png",
+    "img": "/models/generic-device/smartphone.png",
     "category": "smartphone",
     "priority": 10,
     "variants": [

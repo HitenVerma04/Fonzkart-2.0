@@ -21,10 +21,10 @@ export interface BuiltInShare {
 const isAccessory = (groupId: string, optionId: string) =>
   groupId === 'accessories' || optionId === 'charger' || optionId === 'box' || optionId === 'bill';
 
-/** Answers the questionnaire does not list for every device (phones ask for the battery health instead of "Battery"). */
+/** Answers the questionnaire does not list for every device (iPhones ask for the battery health instead of "Battery"). */
 const EXTRA_LABELS: Record<string, string> = {
-  battery_health_low: 'Battery Health < 85% (phones)',
-  battery_health_high: 'Battery Health > 85% (phones)',
+  battery_health_low: 'Battery Health < 85% (iPhones)',
+  battery_health_high: 'Battery Health > 85% (iPhones)',
 };
 
 export function pricingRuleRows(steps: QuestionStep[], builtIn: BuiltInShare[] = []): PricingRuleRow[] {

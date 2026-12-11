@@ -35,7 +35,7 @@ export default async function SellPage(props: { searchParams: Promise<{ category
         : null;
 
     return (
-        <div className="container mx-auto py-10 px-4">
+        <div className="page-x py-10">
             <SellWizard
                 key={category}
                 initialBrands={brands}

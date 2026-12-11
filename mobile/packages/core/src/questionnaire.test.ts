@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   batteryCycleBand,
   describeAnswers,
+  groupOptions,
   isRequired,
   isShown,
   isStepComplete,
@@ -48,19 +49,28 @@ test('category mapping matches the website', () => {
   assert.deepEqual(stepsForDevice(questionnaire, 'drone', 'X').map(s => s.id), ['physical_condition', 'functional_issues', 'device_details']);
 });
 
-test('every phone gets battery health options instead of "Battery"; other devices keep "Battery"', () => {
+test('iPhones get battery health options first instead of "Battery"; Android phones and other devices keep "Battery"', () => {
   const ids = (name: string, category = 'smartphone') => stepsForDevice(questionnaire, category, name)[1]!.options!.map(o => o.id);
-  const split = ['wifi', 'battery_health_low', 'battery_health_high', 'camera'];
-  assert.deepEqual(ids('iPhone 14 Pro'), split);
-  assert.deepEqual(ids('Galaxy S24'), split);
-  assert.deepEqual(ids('Oppo Find X9 Pro'), split);
-  assert.deepEqual(stepsForDevice(questionnaire, undefined, 'Oppo Find X9 Pro')[1]!.options!.map(o => o.id), split, 'no category: a phone');
+  const health = ['battery_health_low', 'battery_health_high', 'wifi', 'camera'];
+  const plain = ['wifi', 'battery', 'camera'];
+  assert.deepEqual(ids('iPhone 14 Pro'), health);
+  assert.deepEqual(ids('iPhone Duo'), health);
+  assert.deepEqual(stepsForDevice(questionnaire, undefined, 'iPhone 13')[1]!.options!.map(o => o.id), health, 'no category: a phone');
+  assert.deepEqual(ids('Galaxy S24'), plain);
+  assert.deepEqual(ids('Oppo Find X9 Pro'), plain);
+  assert.deepEqual(ids('Galaxy Z Fold 6'), plain);
+  assert.deepEqual(ids('Google Pixel 10 Pro'), plain);
   const tablets: Questionnaire = { ...questionnaire, tablet: [single, issues] };
-  assert.deepEqual(stepsForDevice(tablets, 'tablet', 'iPad Air')[1]!.options!.map(o => o.id), ['wifi', 'battery', 'camera']);
-  assert.deepEqual(questionnaire.smartphone![1]!.options!.map(o => o.id), ['wifi', 'battery', 'camera'], 'source untouched');
-  // Under their own heading, apart from the charging port.
-  const health = stepsForDevice(questionnaire, 'smartphone', 'iPhone 14 Pro')[1]!.options!.filter(o => o.id.startsWith('battery_health'));
-  assert.deepEqual(health.map(o => o.group), ['Battery health', 'Battery health']);
+  assert.deepEqual(stepsForDevice(tablets, 'tablet', 'iPad Air')[1]!.options!.map(o => o.id), plain);
+  assert.deepEqual(questionnaire.smartphone![1]!.options!.map(o => o.id), plain, 'source untouched');
+  // Under their own heading, apart from the charging port, and that heading comes first on the page.
+  const iphone = stepsForDevice(questionnaire, 'smartphone', 'iPhone 14 Pro')[1]!;
+  assert.deepEqual(iphone.options!.filter(o => o.id.startsWith('battery_health')).map(o => o.group), ['Battery health', 'Battery health']);
+  const grouped = groupOptions([
+    { id: 'wifi', label: 'WiFi', group: 'Network & connectivity' }, { id: 'speaker', label: 'Speaker', group: 'Sound & vibration' },
+    ...iphone.options!.filter(o => o.id.startsWith('battery_health')),
+  ], 'functional_issues');
+  assert.equal(grouped[0]!.title, 'Battery health', 'battery health heads the page');
 });
 
 test('step completion follows the website rules', () => {
@@ -73,13 +83,18 @@ test('step completion follows the website rules', () => {
   assert.equal(isStepComplete(combined, { purchase_location: 'india' }), true);
 });
 
-test('every phone must give exactly one battery health', () => {
-  for (const name of ['iPhone 15', 'Oppo Find X9 Pro', 'Galaxy Z Fold 6']) {
+test('every iPhone must give exactly one battery health; Android phones need not', () => {
+  for (const name of ['iPhone 15', 'iPhone 17 Pro Max', 'iPhone Duo']) {
     const phoneIssues = stepsForDevice(questionnaire, 'smartphone', name)[1]!;
     assert.equal(isStepComplete(phoneIssues, {}), false, name + ': battery health is required');
     assert.equal(isStepComplete(phoneIssues, { functional_issues: ['wifi'] }), false, name);
     assert.equal(isStepComplete(phoneIssues, { functional_issues: ['battery_health_high'] }), true, name);
     assert.equal(isRequired('functional_issues', phoneIssues.type, phoneIssues.options), true, name);
+  }
+  for (const name of ['Oppo Find X9 Pro', 'Galaxy Z Fold 6', 'Google Pixel 9']) {
+    const phoneIssues = stepsForDevice(questionnaire, 'smartphone', name)[1]!;
+    assert.equal(isStepComplete(phoneIssues, {}), true, name + ': nothing to tick is fine');
+    assert.equal(isRequired('functional_issues', phoneIssues.type, phoneIssues.options), false, name);
   }
   assert.equal(isRequired('functional_issues', issues.type, issues.options), false, 'a list without battery health: optional');
   // Ticking one health replaces the other; tapping the ticked one keeps it.
@@ -161,12 +176,13 @@ test('functional problems are shown under headings, from the options or the buil
     { id: 'wifi', label: 'WiFi' }, { id: 'front_camera', label: 'Front Camera' }, { id: 'speaker', label: 'Speaker' },
     { id: 'bluetooth', label: 'Bluetooth' }, { id: 'battery_health_low', label: 'Battery Health < 85%' }, { id: 'mystery', label: 'Mystery' },
   ];
-  // A server without groups: the built-in list places them, in its order; unknown problems go last under "Miscellaneous".
+  // A server without groups: the built-in list places them, in its order (an iPhone's battery health first); unknown
+  // problems go last under "Miscellaneous".
   assert.deepEqual(groupOptions(options, 'functional_issues').map(g => `${g.title}: ${g.options.map(o => o.id).join(',')}`), [
+    'Battery health: battery_health_low',
     'Network & connectivity: wifi,bluetooth',
     'Camera: front_camera',
     'Sound & vibration: speaker',
-    'Battery health: battery_health_low',
     'Miscellaneous: mystery',
   ]);
   // The options' own groups win, and other lists keep no headings unless their options carry one.

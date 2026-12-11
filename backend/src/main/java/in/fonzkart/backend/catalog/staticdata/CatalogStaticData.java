@@ -39,15 +39,11 @@ public class CatalogStaticData {
     }
 
     private final List<CatalogModel2026> catalog2026Models;
-    private final Map<String, String> brandDefaultImages;
     private final List<BrandDto> defaultCoreBrands;
 
     public CatalogStaticData(ObjectMapper objectMapper) {
         this.catalog2026Models = Collections.unmodifiableList(
                 read(objectMapper, "catalog/catalog-2026.json", new TypeReference<List<CatalogModel2026>>() {
-                }));
-        this.brandDefaultImages = Collections.unmodifiableMap(
-                read(objectMapper, "catalog/brand-default-images.json", new TypeReference<LinkedHashMap<String, String>>() {
                 }));
         this.defaultCoreBrands = Collections.unmodifiableList(
                 read(objectMapper, "catalog/default-core-brands.json", new TypeReference<List<BrandDto>>() {
@@ -56,10 +52,6 @@ public class CatalogStaticData {
 
     public List<CatalogModel2026> catalog2026Models() {
         return catalog2026Models;
-    }
-
-    public Map<String, String> brandDefaultImages() {
-        return brandDefaultImages;
     }
 
     public List<BrandDto> defaultCoreBrands() {

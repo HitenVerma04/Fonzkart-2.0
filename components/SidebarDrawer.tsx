@@ -9,19 +9,23 @@ import {
     Briefcase,
     Smartphone,
     ShoppingBag,
+    ShoppingCart,
+    Wrench,
     Mail,
     Phone,
     ShieldCheck,
     Recycle,
-    ArrowRight,
-    Sparkles,
+    Info,
+    HelpCircle,
     LogOut,
-    Home,
+    LayoutDashboard,
+    User,
     MapPin
 } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 import { logout } from '@/actions/session';
 import { COMPANY } from '@/lib/company';
+import { useServicesOpen } from '@/components/nav/useServicesOpen';
 
 interface SidebarSessionUser {
     id?: string | null;
@@ -38,8 +42,42 @@ interface SidebarDrawerProps {
 
 const emptySubscribe = () => () => {};
 
+function Section({ title, grid, className = '', children }: { title: string; grid?: boolean; className?: string; children: React.ReactNode }) {
+    return (
+        <div className={className}>
+            <p className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{title}</p>
+            <div className={grid ? 'grid grid-cols-2 gap-1' : 'space-y-0.5'}>{children}</div>
+        </div>
+    );
+}
+
+function Item({ href, label, icon: Icon, badge, small, className = '', onClose }: {
+    href: string; label: string; icon?: React.ComponentType<{ className?: string }>; badge?: string; small?: boolean; className?: string; onClose: () => void;
+}) {
+    const pathname = usePathname();
+    const active = pathname === href;
+    return (
+        <Link
+            href={href}
+            onClick={onClose}
+            aria-current={active ? 'page' : undefined}
+            className={`flex items-center gap-3 rounded-xl transition-colors ${small ? 'px-3 py-2 text-xs' : 'px-3 py-2.5 text-sm'} ${
+                active ? 'bg-primary/10 font-semibold text-primary' : 'font-medium text-foreground/85 hover:bg-accent hover:text-foreground'
+            } ${className}`}
+        >
+            {Icon ? <Icon className="h-4 w-4 shrink-0 text-muted-foreground" /> : null}
+            <span className="flex-1">{label}</span>
+            {badge ? (
+                <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">{badge}</span>
+            ) : null}
+        </Link>
+    );
+}
+
 export function SidebarDrawer({ isOpen, onClose, session, isAdminUser }: SidebarDrawerProps) {
     const pathname = usePathname();
+    // Buy and Repair say "Soon" until they take orders (their admin switches).
+    const open = useServicesOpen();
     const mounted = useSyncExternalStore(
         emptySubscribe,
         () => true,
@@ -84,6 +122,7 @@ export function SidebarDrawer({ isOpen, onClose, session, isAdminUser }: Sidebar
     }, [isOpen, onClose]);
 
     if (!isOpen || !mounted) return null;
+
 
     const drawerContent = (
         <div
@@ -165,180 +204,46 @@ export function SidebarDrawer({ isOpen, onClose, session, isAdminUser }: Sidebar
                         </div>
                     )}
 
-                    {/* Quick CTA: Sell Smartphone */}
-                    <div>
-                        <Link
-                            href="/sell"
-                            onClick={onClose}
-                            className="group relative flex items-center justify-between overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-600 to-green-600 dark:from-emerald-500 dark:to-green-500 px-5 py-4 text-white shadow-lg shadow-green-600/20 hover:shadow-xl hover:shadow-green-600/30 transition-all duration-300"
-                        >
-                            <div className="space-y-0.5">
-                                <div className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-green-100">
-                                    <Sparkles className="h-3.5 w-3.5" />
-                                    Instant Quote
-                                </div>
-                                <div className="text-base font-bold">Sell Your Old Gadget</div>
-                                <div className="text-xs text-green-100/90">Free Doorstep Pickup &amp; Spot Payment</div>
-                            </div>
-                            <div className="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center group-hover:translate-x-1 transition-transform">
-                                <ArrowRight className="h-4 w-4 text-white" />
-                            </div>
-                        </Link>
-                    </div>
+                    {session ? (
+                        <Section title="Account">
+                            <Item onClose={onClose} href="/profile" icon={User} label="Profile" />
+                            {isAdminUser ? <Item onClose={onClose} href="/admin" icon={LayoutDashboard} label="Admin Panel" /> : null}
+                        </Section>
+                    ) : null}
 
-                    {/* Careers Highlight Banner */}
-                    <div className="rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/10 via-background to-primary/5 p-4 relative overflow-hidden">
-                        <div className="flex items-center justify-between mb-2">
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
-                                <span className="relative flex h-2 w-2">
-                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-                                </span>
-                                We&apos;re Hiring
-                            </span>
-                            <span className="text-[11px] font-medium text-muted-foreground">Bangalore HQ</span>
-                        </div>
-                        <h3 className="font-bold text-sm text-foreground mb-1">
-                            Join Team FonzKart
-                        </h3>
-                        <p className="text-xs text-muted-foreground mb-3 leading-relaxed">
-                            Actively hiring for <strong className="text-foreground">Accountant</strong> &amp; <strong className="text-foreground">Field Executive</strong> roles.
-                        </p>
-                        <Link
-                            href="/careers"
-                            onClick={onClose}
-                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
-                        >
-                            Explore Open Positions
-                            <ArrowRight className="h-3.5 w-3.5" />
-                        </Link>
-                    </div>
+                    {/* Main links. On wide screens they're in the header, and on phones Sell, My Orders and Careers are in
+                        the bottom bar, so each shows here only where it isn't already on screen. */}
+                    <Section title="Services" className="lg:hidden">
+                        <Item onClose={onClose} href="/sell" icon={Smartphone} label="Sell" className="max-md:hidden" />
+                        <Item onClose={onClose} href="/buy" icon={ShoppingCart} label="Buy" badge={open.buy ? undefined : 'Soon'} />
+                        <Item onClose={onClose} href="/repair" icon={Wrench} label="Repair" badge={open.repair ? undefined : 'Soon'} />
+                        <Item onClose={onClose} href="/screen-guard" icon={ShieldCheck} label="Screen Guards" />
+                        <Item onClose={onClose} href="/orders" icon={ShoppingBag} label="My Orders" className="max-md:hidden" />
+                    </Section>
 
-                    {/* Main Navigation Links */}
-                    <div className="space-y-1">
-                        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground px-2 mb-2">
-                            Navigation
-                        </p>
-                        <Link
-                            href="/"
-                            onClick={onClose}
-                            className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
-                                pathname === '/' ? 'bg-primary/10 text-primary font-semibold' : 'text-foreground hover:bg-accent'
-                            }`}
-                        >
-                            <Home className="h-4 w-4 text-muted-foreground" />
-                            Home
-                        </Link>
-                        <Link
-                            href="/sell"
-                            onClick={onClose}
-                            className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
-                                pathname === '/sell' ? 'bg-primary/10 text-primary font-semibold' : 'text-foreground hover:bg-accent'
-                            }`}
-                        >
-                            <Smartphone className="h-4 w-4 text-muted-foreground" />
-                            Sell
-                        </Link>
-                        <Link
-                            href="/orders"
-                            onClick={onClose}
-                            className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
-                                pathname === '/orders' ? 'bg-primary/10 text-primary font-semibold' : 'text-foreground hover:bg-accent'
-                            }`}
-                        >
-                            <ShoppingBag className="h-4 w-4 text-muted-foreground" />
-                            My Orders
-                        </Link>
-                        {session && isAdminUser && (
-                            <Link
-                                href="/admin"
-                                onClick={onClose}
-                                className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-primary bg-primary/10 hover:bg-primary/20 transition-colors"
-                            >
-                                <ShieldCheck className="h-4 w-4" />
-                                Admin Panel
-                            </Link>
-                        )}
-                        <Link
-                            href="/careers"
-                            onClick={onClose}
-                            className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
-                                pathname === '/careers' ? 'bg-primary/10 text-primary font-semibold' : 'text-foreground hover:bg-accent'
-                            }`}
-                        >
-                            <div className="flex items-center gap-3">
-                                <Briefcase className="h-4 w-4 text-muted-foreground" />
-                                Careers
-                            </div>
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
-                                2 Openings
-                            </span>
-                        </Link>
-                    </div>
+                    <Section title="Sell by category" grid>
+                        <Item onClose={onClose} href="/sell?category=smartphone" label="Smartphones" small />
+                        <Item onClose={onClose} href="/sell?category=tablet" label="Tablets" small />
+                        <Item onClose={onClose} href="/sell?category=laptop" label="Laptops" small />
+                        <Item onClose={onClose} href="/sell?category=console" label="Consoles" small />
+                        <Item onClose={onClose} href="/bulk" icon={Recycle} label="Fonzkart for Business" small className="col-span-2" />
+                    </Section>
 
-                    {/* Services Section */}
-                    <div className="space-y-1">
-                        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground px-2 mb-2">
-                            Sell Gadgets
-                        </p>
-                        <div className="grid grid-cols-2 gap-1.5">
-                            <Link
-                                href="/sell?category=smartphone"
-                                onClick={onClose}
-                                className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium hover:bg-accent text-muted-foreground hover:text-foreground transition-colors"
-                            >
-                                <Smartphone className="h-3.5 w-3.5 text-primary" />
-                                Smartphones
-                            </Link>
-                            <Link
-                                href="/sell?category=tablet"
-                                onClick={onClose}
-                                className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium hover:bg-accent text-muted-foreground hover:text-foreground transition-colors"
-                            >
-                                <Smartphone className="h-3.5 w-3.5 text-primary" />
-                                Tablets
-                            </Link>
-                            <Link
-                                href="/sell?category=laptop"
-                                onClick={onClose}
-                                className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium hover:bg-accent text-muted-foreground hover:text-foreground transition-colors"
-                            >
-                                <Smartphone className="h-3.5 w-3.5 text-primary" />
-                                Laptops
-                            </Link>
-                            <Link
-                                href="/sell?category=console"
-                                onClick={onClose}
-                                className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium hover:bg-accent text-muted-foreground hover:text-foreground transition-colors"
-                            >
-                                <Smartphone className="h-3.5 w-3.5 text-primary" />
-                                Consoles
-                            </Link>
-                        </div>
-                        <Link
-                            href="/bulk"
-                            onClick={onClose}
-                            className="flex items-center gap-2 px-3 py-2 mt-1 rounded-lg text-xs font-medium text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 transition-colors"
-                        >
-                            <Recycle className="h-3.5 w-3.5 shrink-0" />
-                            Fonzkart for Business: sell IT assets in bulk
-                        </Link>
-                    </div>
+                    <Section title="Company">
+                        <Item onClose={onClose} href="/about" icon={Info} label="About Us" />
+                        <Item onClose={onClose} href="/how-it-works" icon={HelpCircle} label="How It Works" />
+                        <Item onClose={onClose} href="/careers" icon={Briefcase} label="Careers" badge="Hiring" className="max-md:hidden" />
+                        <Item onClose={onClose} href="/contact" icon={Mail} label="Contact Us" />
+                    </Section>
 
-                    {/* Company & Support */}
-                    <div className="space-y-1">
-                        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground px-2 mb-2">
-                            Company &amp; Legal
-                        </p>
-                        <div className="grid grid-cols-2 gap-1 text-xs text-muted-foreground">
-                            <Link href="/about" onClick={onClose} className="px-3 py-1.5 hover:text-primary transition-colors">About Us</Link>
-                            <Link href="/how-it-works" onClick={onClose} className="px-3 py-1.5 hover:text-primary transition-colors">How It Works</Link>
-                            <Link href="/contact" onClick={onClose} className="px-3 py-1.5 hover:text-primary transition-colors">Contact Us</Link>
-                            <Link href="/careers" onClick={onClose} className="px-3 py-1.5 hover:text-primary transition-colors font-medium text-primary">Careers</Link>
-                            <Link href="/privacy" onClick={onClose} className="px-3 py-1.5 hover:text-primary transition-colors">Privacy Policy</Link>
-                            <Link href="/terms" onClick={onClose} className="px-3 py-1.5 hover:text-primary transition-colors">Terms of Service</Link>
-                        </div>
-                    </div>
+                    <Section title="Policies" grid>
+                        <Item onClose={onClose} href="/terms" label="Terms of Service" small />
+                        <Item onClose={onClose} href="/privacy" label="Privacy Policy" small />
+                        <Item onClose={onClose} href="/cancellation-policy" label="Cancellation" small />
+                        <Item onClose={onClose} href="/refund-policy" label="Refunds" small />
+                        <Item onClose={onClose} href="/return-policy" label="Returns & Exchange" small />
+                        <Item onClose={onClose} href="/sitemap" label="Sitemap" small />
+                    </Section>
 
                     {/* Direct Contact / Support Info */}
                     <div className="rounded-2xl border border-border/60 bg-card/60 p-4 space-y-2.5 text-xs text-muted-foreground">
@@ -358,19 +263,10 @@ export function SidebarDrawer({ isOpen, onClose, session, isAdminUser }: Sidebar
                 </div>
 
                 {/* Sticky Drawer Footer */}
-                <div className="shrink-0 border-t border-border/60 p-4 bg-background/95 backdrop-blur-xl flex items-center justify-between shadow-xs">
-                    <p className="text-[11px] font-medium text-muted-foreground leading-tight max-w-[210px]">
+                <div className="shrink-0 border-t border-border/60 px-6 py-3 bg-background/95 backdrop-blur-xl">
+                    <p className="text-[11px] font-medium text-muted-foreground leading-tight">
                         © {new Date().getFullYear()} {COMPANY.legalName}
                     </p>
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className="text-xs font-bold text-primary hover:underline px-2.5 py-1.5 rounded-lg hover:bg-primary/10 transition-colors flex items-center gap-1"
-                        aria-label="Close navigation menu"
-                    >
-                        <span>Close</span>
-                        <span className="text-sm font-light">×</span>
-                    </button>
                 </div>
             </div>
         </div>

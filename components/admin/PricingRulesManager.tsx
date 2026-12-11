@@ -22,8 +22,8 @@ const HOW_IT_WORKS = [
     'Answers on the same part are paid once; shares overlap and multiply. The offer never goes below the lowest offer or above the max value.',
 ];
 const EXTRA_LABELS: Record<string, string> = {
-    battery_health_low: 'Battery Health < 85% (phones)',
-    battery_health_high: 'Battery Health > 85% (phones)',
+    battery_health_low: 'Battery Health < 85% (iPhones)',
+    battery_health_high: 'Battery Health > 85% (iPhones)',
 };
 
 const pct = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(1)}%`;

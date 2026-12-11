@@ -199,7 +199,7 @@ export default function SellWizard({ initialBrands, initialCategory, initialBran
     const quotePreviewDetails = isVariantHidden ? displayDeviceName : `${displayDeviceName} (${displayVariant})`;
 
     return (
-        <div className="w-full max-w-6xl mx-auto">
+        <div className="w-full">
             <AnimatePresence mode="wait" onExitComplete={triggerScrollReset}>
                 {step === 'category' && (
                     <motion.div key="category" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>

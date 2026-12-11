@@ -16,7 +16,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'galaxy-s26-ultra-5g',
         brandId: 'samsung',
         name: 'Galaxy S26 Ultra 5G',
-        img: '/models/samsung/s26_ultra.jpg',
+        img: '/models/samsung/Samsung_Galaxy_S26_Ultra_Cobalt_Violet.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -28,7 +28,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'galaxy-s26-plus-5g',
         brandId: 'samsung',
         name: 'Galaxy S26+ 5G',
-        img: '/models/samsung/Samsung_Galaxy_S25_Plus.png',
+        img: '/models/samsung/Samsung_Galaxy_S26_Plus_Cobalt_Violet.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -40,7 +40,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'galaxy-s26-5g',
         brandId: 'samsung',
         name: 'Galaxy S26 5G',
-        img: '/models/samsung/Samsung_Galaxy_S25.png',
+        img: '/models/samsung/Samsung_Galaxy_S26_Cobalt_Violet.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -52,7 +52,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'galaxy-z-fold-8-ultra',
         brandId: 'samsung',
         name: 'Galaxy Z Fold 8 Ultra',
-        img: '/models/samsung/Samsung_Galaxy_Z_Fold_7.png',
+        img: '/models/samsung/Samsung_Galaxy_Z_Fold_8_Ultra_Graphite.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -64,7 +64,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'galaxy-z-fold-8',
         brandId: 'samsung',
         name: 'Galaxy Z Fold 8',
-        img: '/models/samsung/Samsung_Galaxy_Z_Fold_6.png',
+        img: '/models/samsung/Samsung_Galaxy_Z_Fold_8_Graphite.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -76,7 +76,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'galaxy-z-flip-8',
         brandId: 'samsung',
         name: 'Galaxy Z Flip 8',
-        img: '/models/samsung/Samsung_Galaxy_Z_Flip_7.png',
+        img: '/models/samsung/Samsung_Galaxy_Z_Flip_8_Pink.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -88,7 +88,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'galaxy-f70-pro-5g',
         brandId: 'samsung',
         name: 'Galaxy F70 Pro 5G',
-        img: '/models/samsung/Samsung_Galaxy_F56_5G.png',
+        img: '/models/generic-device/smartphone.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -100,7 +100,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'galaxy-m47-5g',
         brandId: 'samsung',
         name: 'Galaxy M47 5G',
-        img: '/models/samsung/Samsung_Galaxy_M56_5G.png',
+        img: '/models/generic-device/smartphone.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -112,7 +112,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'galaxy-a86-5g',
         brandId: 'samsung',
         name: 'Galaxy A86 5G',
-        img: '/models/samsung/Samsung_Galaxy_A56_5G.png',
+        img: '/models/generic-device/smartphone.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -128,7 +128,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'redmi-turbo-5',
         brandId: 'xiaomi',
         name: 'Redmi Turbo 5',
-        img: '/models/xiaomi/Xiaomi_15.png',
+        img: '/models/generic-device/smartphone.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -176,7 +176,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'redmi-note-15-se-5g',
         brandId: 'xiaomi',
         name: 'Redmi Note 15 SE 5G',
-        img: '/models/xiaomi/Redmi_Note_14_SE_5G.png',
+        img: '/models/generic-device/smartphone.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -188,7 +188,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'redmi-note-17-5g',
         brandId: 'xiaomi',
         name: 'Redmi Note 17 5G',
-        img: '/models/xiaomi/Redmi_Note_14_5G.png',
+        img: '/models/generic-device/smartphone.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -212,7 +212,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'redmi-15a-5g',
         brandId: 'xiaomi',
         name: 'Redmi 15A 5G',
-        img: '/models/xiaomi/Redmi_15_5G.png',
+        img: '/models/generic-device/smartphone.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -228,7 +228,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'realme-gt6-pro-5g',
         brandId: 'realme',
         name: 'Realme GT6 Pro 5G',
-        img: '/models/realme/Realme_GT_7_Pro_5G.png',
+        img: '/models/generic-device/smartphone.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -252,7 +252,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'realme-gt-neo-8-5g',
         brandId: 'realme',
         name: 'Realme GT Neo 8 5G',
-        img: '/models/realme/REALME_GT_NEO_3_150W.png',
+        img: '/models/generic-device/smartphone.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -288,7 +288,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'realme-14-5g',
         brandId: 'realme',
         name: 'Realme 14 5G',
-        img: '/models/realme/Realme_14X_5G.png',
+        img: '/models/generic-device/smartphone.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -340,7 +340,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'poco-f8-pro-5g',
         brandId: 'poco',
         name: 'POCO F8 Pro 5G',
-        img: '/models/poco/Poco_F7.png',
+        img: '/models/generic-device/smartphone.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -352,7 +352,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'poco-f8-5g',
         brandId: 'poco',
         name: 'POCO F8 5G',
-        img: '/models/poco/Poco_F6_5G.png',
+        img: '/models/generic-device/smartphone.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -364,7 +364,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'poco-f8-gt-5g',
         brandId: 'poco',
         name: 'POCO F8 GT 5G',
-        img: '/models/poco/POCO_F3_GT.png',
+        img: '/models/generic-device/smartphone.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -376,7 +376,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'poco-x8-pro-5g',
         brandId: 'poco',
         name: 'POCO X8 Pro 5G',
-        img: '/models/poco/Poco_X7_Pro_5G.png',
+        img: '/models/generic-device/smartphone.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -388,7 +388,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'poco-x8-5g',
         brandId: 'poco',
         name: 'POCO X8 5G',
-        img: '/models/poco/Poco_X7_5G.png',
+        img: '/models/generic-device/smartphone.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -400,7 +400,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'poco-x8-neo-5g',
         brandId: 'poco',
         name: 'POCO X8 Neo 5G',
-        img: '/models/poco/Poco_X6_Neo.png',
+        img: '/models/generic-device/smartphone.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -412,7 +412,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'poco-m8-pro-5g',
         brandId: 'poco',
         name: 'POCO M8 Pro 5G',
-        img: '/models/poco/Poco_M7_Pro_5G.png',
+        img: '/models/generic-device/smartphone.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -436,7 +436,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'poco-c8-5g',
         brandId: 'poco',
         name: 'POCO C8 5G',
-        img: '/models/poco/Poco_C75_5G.png',
+        img: '/models/generic-device/smartphone.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -448,7 +448,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'poco-c8-plus',
         brandId: 'poco',
         name: 'POCO C8 Plus',
-        img: '/models/poco/POCO_C85.png',
+        img: '/models/generic-device/smartphone.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -464,7 +464,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'oneplus-n6',
         brandId: 'oneplus',
         name: 'OnePlus N6',
-        img: '/models/oneplus/OnePlus_Nord_N20_SE.png',
+        img: '/models/generic-device/smartphone.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -476,7 +476,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'oneplus-nord-ce-6-5g',
         brandId: 'oneplus',
         name: 'OnePlus Nord CE 6 5G',
-        img: '/models/oneplus/OnePlus_Nord_CE_5_5G.png',
+        img: '/models/generic-device/smartphone.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -489,7 +489,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'oneplus-nord-ce-6-lite',
         brandId: 'oneplus',
         name: 'OnePlus Nord CE 6 Lite',
-        img: '/models/oneplus/OnePlus_Nord_CE4_Lite_5G.png',
+        img: '/models/generic-device/smartphone.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -518,7 +518,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'vivo-x300-ultra',
         brandId: 'vivo',
         name: 'Vivo X300 Ultra',
-        img: '/models/vivo/Vivo_X300_Pro.png',
+        img: '/models/generic-device/smartphone.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -554,7 +554,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'vivo-x300-fe-5g',
         brandId: 'vivo',
         name: 'Vivo X300 FE 5G',
-        img: '/models/vivo/Vivo_X200_FE.png',
+        img: '/models/generic-device/smartphone.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -566,7 +566,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'vivo-x300-fe-ultra',
         brandId: 'vivo',
         name: 'Vivo X300 FE Ultra',
-        img: '/models/vivo/Vivo_X300_Pro.png',
+        img: '/models/generic-device/smartphone.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -577,7 +577,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'vivo-x800',
         brandId: 'vivo',
         name: 'Vivo X800',
-        img: '/models/vivo/Vivo_X300_Pro.png',
+        img: '/models/generic-device/smartphone.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -614,7 +614,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'vivo-v70-5g',
         brandId: 'vivo',
         name: 'Vivo V70 5G',
-        img: '/models/vivo/Vivo_V60_5G.png',
+        img: '/models/generic-device/smartphone.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -626,7 +626,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'vivo-v70-elite',
         brandId: 'vivo',
         name: 'Vivo V70 Elite',
-        img: '/models/vivo/Vivo_V60_5G.png',
+        img: '/models/generic-device/smartphone.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -639,7 +639,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'vivo-v70-fe',
         brandId: 'vivo',
         name: 'Vivo V70 FE',
-        img: '/models/vivo/Vivo_V50_5G.png',
+        img: '/models/generic-device/smartphone.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -676,7 +676,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'vivo-t50-pro-5g',
         brandId: 'vivo',
         name: 'Vivo T50 Pro 5G',
-        img: '/models/vivo/Vivo_T4_Pro_5G.png',
+        img: '/models/generic-device/smartphone.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -688,7 +688,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'vivo-t5x-5g',
         brandId: 'vivo',
         name: 'Vivo T5x 5G',
-        img: '/models/vivo/Vivo_T4x_5G.png',
+        img: '/models/generic-device/smartphone.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -701,7 +701,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'vivo-t5-lite-5g',
         brandId: 'vivo',
         name: 'Vivo T5 Lite 5G',
-        img: '/models/vivo/Vivo_T4_Lite_5G.png',
+        img: '/models/generic-device/smartphone.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -713,7 +713,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'vivo-t5e',
         brandId: 'vivo',
         name: 'Vivo T5e',
-        img: '/models/vivo/Vivo_T4_5G.png',
+        img: '/models/generic-device/smartphone.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -725,7 +725,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'vivo-s2-5g',
         brandId: 'vivo',
         name: 'Vivo S2 5G',
-        img: '/models/vivo/Vivo_S1_Pro.png',
+        img: '/models/generic-device/smartphone.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -737,7 +737,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'vivo-s50-mini',
         brandId: 'vivo',
         name: 'Vivo S50 / Mini',
-        img: '/models/vivo/Vivo_S1.png',
+        img: '/models/generic-device/smartphone.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -749,7 +749,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'vivo-y51-pro-5g',
         brandId: 'vivo',
         name: 'Vivo Y51 Pro 5G',
-        img: '/models/vivo/Vivo_Y51A.png',
+        img: '/models/generic-device/smartphone.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -774,7 +774,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'vivo-y11-5g',
         brandId: 'vivo',
         name: 'Vivo Y11 5G',
-        img: '/models/vivo/Vivo_Y11_2019.png',
+        img: '/models/generic-device/smartphone.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -786,7 +786,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'vivo-y05',
         brandId: 'vivo',
         name: 'Vivo Y05',
-        img: '/models/vivo/Vivo_Y01.png',
+        img: '/models/generic-device/smartphone.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -797,7 +797,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'vivo-y600-pro',
         brandId: 'vivo',
         name: 'Vivo Y600 Pro',
-        img: '/models/vivo/Vivo_Y400_Pro_5G.png',
+        img: '/models/generic-device/smartphone.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -809,7 +809,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'vivo-y500-pro',
         brandId: 'vivo',
         name: 'Vivo Y500 Pro',
-        img: '/models/vivo/Vivo_Y400_5G.png',
+        img: '/models/generic-device/smartphone.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -821,7 +821,7 @@ export const CATALOG_2026_MODELS: CatalogModel2026[] = [
         id: 'vivo-y500-5g',
         brandId: 'vivo',
         name: 'Vivo Y500 5G',
-        img: '/models/vivo/Vivo_Y300_5G.png',
+        img: '/models/generic-device/smartphone.png',
         category: 'smartphone',
         priority: 10,
         variants: [
@@ -869,59 +869,157 @@ export function getModelIdentityKey(brandId: string | null | undefined, name: st
     return key ? `${brandFamily(brandId)}|${key}` : '';
 }
 
-export const BRAND_DEFAULT_IMAGES: Record<string, string> = {
-    samsung: '/models/samsung/Samsung_Galaxy_S25_Ultra.png',
-    xiaomi: '/models/xiaomi/Xiaomi_15.png',
-    realme: '/models/realme/Realme_GT_7_Pro_5G.png',
-    poco: '/models/poco/Poco_F7.png',
-    vivo: '/models/vivo/Vivo_X300_Pro.png',
-    apple: 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-14.jpg',
-    oneplus: '/models/oneplus/Oneplus_15R.png',
-    iqoo: '/models/vivo/Vivo_X300_Pro.png',
-    oppo: '/models/realme/Realme_GT_6.png',
-    motorola: '/models/xiaomi/Xiaomi_15.png',
-    google: '/models/samsung/Samsung_Galaxy_S25_Ultra.png',
+/**
+ * Neutral drawings, one for each kind of device, shown when a model has no photo of its own. A model never borrows
+ * another model's photo (before, a model without one got its brand's flagship, and a Pixel a Galaxy S25 Ultra).
+ */
+export const NEUTRAL_IMAGES: Record<string, string> = {
+    smartphone: '/models/generic-device/smartphone.png',
+    tablet: '/models/generic-device/tablet.png',
+    laptop: '/models/generic-device/laptop.png',
+    watch: '/models/generic-device/smartwatch.png',
+    earbuds: '/models/generic-device/earbuds.png',
+    desktop: '/models/generic-device/desktop.png',
+    tv: '/models/generic-device/tv.png',
+    console: '/models/generic-device/console.png',
+    camera: '/models/generic-device/camera.png',
 };
 
-export function resolveModelImage(brandId: string, modelName: string, currentImg?: string): string {
+/** The neutral drawing for a category (smartwatch → watch, smarttv → tv, mobile or none → smartphone). */
+export function neutralImage(category?: string | null): string {
+    const c = (category || '').toLowerCase().trim();
+    const kind = c === 'smartwatch' ? 'watch' : c === 'smarttv' ? 'tv' : c === 'mobile' || !c ? 'smartphone' : c;
+    return NEUTRAL_IMAGES[kind] || NEUTRAL_IMAGES.smartphone;
+}
+
+/**
+ * Words in picture file names and model names that say nothing about which model it is: brands, network, file words,
+ * and colours (a photo may be named for its colour, as Apple_iPhone_18_Pro_Burgundy.png).
+ */
+const PHOTO_NOISE = new Set([
+    'apple', 'samsung', 'galaxy', 'google', 'xiaomi', 'mi', 'vivo', 'oppo', 'oneplus', 'realme', 'poco', 'iqoo',
+    'motorola', 'moto', 'nothing', 'nokia', 'honor', 'huawei', 'infinix', 'tecno', 'lava', 'asus', 'sony', 'lg',
+    'micromax', 'lenovo', 'hp', 'dell', 'acer', 'msi', 'boat', 'noise', 'fire', 'boltt', 'amazfit', 'garmin', 'fitbit',
+    'jbl', 'bose', 'canon', 'nikon', 'fujifilm', 'panasonic', 'philips', 'tcl',
+    'g', 'lte', 'wifi', 'wi', 'fi', 'only', 'cellular', 'gps', 'png', 'jpg', 'jpeg', 'webp', 'img', 'image', 'front',
+    'back', 'official', 'new', 'and', 'with', 'the', 'edition', 'inch', 'inches', 'in', 'mm', 'th', 'gen', 'generation',
+    'chip', 'x', 'phone', 'smartphone', 'mobile', 'dual', 'sim', 'copy', 'final', 'v', 'version', 'tablet', 'series',
+    'laptop', 'watch', 'smartwatch', 'tab',
+    'black', 'white', 'silver', 'gray', 'grey', 'gold', 'blue', 'green', 'red', 'pink', 'purple', 'violet', 'orange',
+    'yellow', 'burgundy', 'lavender', 'sage', 'mist', 'sky', 'night', 'cobalt', 'graphite', 'cream', 'mint', 'moonstone',
+    'indigo', 'obsidian', 'porcelain', 'jade', 'frost', 'lemongrass', 'midnight', 'starlight', 'space', 'soft', 'cosmic',
+    'titanium', 'natural', 'desert', 'teal', 'ultramarine', 'shadow', 'coral', 'pistachio',
+]);
+
+/**
+ * The words of a name or a picture's file name, in lower case, with letters and numbers apart ("S25" → s, 25;
+ * "Fold5" → fold, 5). A number with a one-letter suffix is one model number ("16e", "14X", "Y51A" → y, 51a), so the
+ * iPhone 16 does not pass for the 16e. Network words (5G), sizes (42 mm, 256GB), screen sizes (10.5) and generations
+ * (3rd, 10th) stay whole ("5g", "42mm", "10.5", "10th"), so they are not taken for model numbers.
+ */
+export function photoWords(text: string): string[] {
+    return text.toLowerCase()
+        .replace(/\+/g, ' plus ')
+        .replace(/(\d)[\s_-]*(mm|gb|tb|mah|hz|w)(?![a-z])/g, '$1$2')
+        .replace(/(\d)[\s_-]+(st|nd|rd|th)(?![a-z])/g, '$1$2')
+        .split(/[^a-z0-9.]+/)
+        .map(w => w.replace(/^\.+|\.+$/g, ''))
+        .filter(Boolean)
+        .flatMap(w => (/^\d+\.\d+$/.test(w) ? [w] : w.split('.')))
+        .filter(Boolean)
+        .flatMap(w => (/^\d+(mm|gb|tb|mah|hz|w|g|st|nd|rd|th)$/.test(w) || /^\d+\.\d+$/.test(w)
+            ? [w] : w.split(/(?<=[a-z])(?=\d)|(?<=\d)(?=[a-z]{2,})/)));
+}
+
+/** What a word is when it is not a model number or a model word. */
+function photoWordKind(w: string): 'network' | 'size' | 'screen' | 'generation' | null {
+    if (/^[2-5]g$/.test(w)) return 'network';
+    if (/^\d+(mm|gb|tb|mah|hz|w)$/.test(w)) return 'size';
+    if (/^\d+\.\d+$/.test(w)) return 'screen';
+    if (/^\d+(st|nd|rd|th)$/.test(w)) return 'generation';
+    return null;
+}
+
+/**
+ * Why a picture shows another model, by its file name, or null when it may be this model's: "17" in
+ * Apple_iPhone_17_Pro.png on the iPhone 18 Pro, "56" in Samsung_Galaxy_A56_5G.png on the Galaxy A86 5G, "air" in
+ * Apple_iPhone_Air.png on the iPhone Duo. A file named by an id (an upload, a CDN picture) cannot be told and passes,
+ * as do the neutral drawings. As in the backend (CatalogModelRules.photoNamesAnotherModel).
+ */
+export function photoNamesAnotherModel(img: string | null | undefined, modelName: string): string | null {
+    const path = (img || '').trim().split(/[?#]/)[0];
+    if (!path || path.startsWith('data:') || path.includes('/generic-device/')) return null;
+    let base = path.split('/').pop() || '';
+    try {
+        base = decodeURIComponent(base);
+    } catch {
+        // a stray % in a file name: keep it as it is
+    }
+    base = base.replace(/(\.(png|jpe?g|webp|avif|gif))+$/i, '');
+    if (!base || /[0-9a-f]{8}-[0-9a-f]{4}/i.test(base) || /^[0-9a-f-]{12,}$/i.test(base) || /^\d+$/.test(base)) return null;
+    const ownWords = photoWords(modelName || '').filter(w => !PHOTO_NOISE.has(w));
+    // "3rd" is also "3", and "10.5" also "105", as file names often write them
+    const own = new Set(ownWords.flatMap(w => [w, w.replace(/(st|nd|rd|th)$/, '').replace('.', '')]));
+    const ownKinds = new Set(ownWords.map(photoWordKind).filter(Boolean));
+    const file = photoWords(base).filter(w => !PHOTO_NOISE.has(w)).filter(w => {
+        const kind = photoWordKind(w);
+        return !kind || ((kind === 'generation' || kind === 'screen') && ownKinds.has(kind));
+    });
+    const isNumber = (w: string) => /^\d+$/.test(w);
+    // numbers the name lacks: another model (S25 on the S26, 17 on the 18 Pro, 2024 on a 2026 MacBook)
+    const otherNumbers = file.filter(w => (isNumber(w) || photoWordKind(w)) && !own.has(w));
+    if (otherNumbers.length) return `the picture is named ${otherNumbers.join(' ')}`;
+    // model words the name lacks: another model (Air on the Duo, Redmi on the Mi 10)
+    const otherWords = file.filter(w => !isNumber(w) && !photoWordKind(w) && w.length > 1 && !own.has(w));
+    if (otherWords.length) return `the picture is named ${otherWords.join(' ')}`;
+    // the name's model number missing from a file that has numbers: another model (an Ultra 49mm on the Ultra 3)
+    const fileNumbers = file.filter(w => isNumber(w) || photoWordKind(w) === 'generation').map(w => w.replace(/(st|nd|rd|th)$/, ''));
+    const missing = [...own].filter(w => isNumber(w) && !fileNumbers.includes(w));
+    if (fileNumbers.length && missing.length) return `the picture lacks ${missing.join(' ')}`;
+    return null;
+}
+
+/** A picture the catalog can show as a photo: not empty, not a drawing (SVG), not a logo. */
+function isPhoto(img: string | null | undefined): img is string {
+    return !!img && img.trim().length > 0 && !img.includes('.svg') && !img.includes('wikimedia') && !img.includes('Wikipedia')
+        && !img.includes('Logo') && !img.includes('logo.png');
+}
+
+/**
+ * The picture to show for a model: the 2026 catalog's photo of it, else its own photo, else the neutral drawing of
+ * its kind of device. A photo whose file name names another model is never used (see photoNamesAnotherModel).
+ */
+export function resolveModelImage(brandId: string, modelName: string, currentImg?: string, category?: string): string {
     const cleanBrand = (brandId || '').toLowerCase().trim();
     const cleanName = (modelName || '').toLowerCase().trim();
     const cKey = getCanonicalModelKey(modelName);
+    const ownPhoto = (img: string | null | undefined): img is string => isPhoto(img) && !photoNamesAnotherModel(img, modelName);
 
-    // 1. Check 2026 Catalog first for the most accurate dedicated product render — of the same brand: "iPhone 14"
-    // must not get the "Realme 14" picture. A model without a brand may match any brand, as before.
+    // 1. The 2026 catalog's dedicated product render, of the same brand: "iPhone 14" must not get the "Realme 14"
+    // picture. A model without a brand may match any brand, as before.
     const family = brandFamily(cleanBrand);
     const catalogMatch = CATALOG_2026_MODELS.find(
         m => (!family || brandFamily(m.brandId) === family)
             && (m.name.toLowerCase().trim() === cleanName || getCanonicalModelKey(m.name) === cKey)
     );
-    if (catalogMatch && catalogMatch.img) {
+    if (catalogMatch && ownPhoto(catalogMatch.img)) {
         return catalogMatch.img;
     }
 
-    // 2. If currentImg is a valid non-empty device photo (not SVG, not Wikimedia logo, not generic placeholder)
-    if (
-        currentImg &&
-        currentImg.trim().length > 0 &&
-        !currentImg.endsWith('.svg') &&
-        !currentImg.includes('.svg') &&
-        !currentImg.includes('wikimedia') &&
-        !currentImg.includes('Wikipedia') &&
-        !currentImg.includes('Logo') &&
-        !currentImg.includes('logo.png')
-    ) {
+    // 2. The model's own photo.
+    if (ownPhoto(currentImg)) {
         return currentImg;
     }
 
-    // 3. Fallback to Brand default flagship device render so no model is ever blank
-    return BRAND_DEFAULT_IMAGES[cleanBrand] || '/models/samsung/Samsung_Galaxy_S25_Ultra.png';
+    // 3. The neutral drawing of its kind of device: never another model's photo.
+    return neutralImage(category ?? catalogMatch?.category);
 }
 
-export function deduplicateModels<T extends { name: string; priority?: number; img?: string; brandId?: string }>(models: T[]): T[] {
+export function deduplicateModels<T extends { name: string; priority?: number; img?: string; brandId?: string; category?: string }>(models: T[]): T[] {
     const seen = new Map<string, T>();
     for (const rawModel of models) {
-        // Resolve img so it is guaranteed never empty or SVG
-        const resolvedImg = resolveModelImage(rawModel.brandId || '', rawModel.name, rawModel.img);
+        // Resolve img so it is never empty, an SVG or another model's photo
+        const resolvedImg = resolveModelImage(rawModel.brandId || '', rawModel.name, rawModel.img, rawModel.category);
         const model = { ...rawModel, img: resolvedImg };
 
         // Same model of the same brand only: "iPhone 14 Pro" and "Realme 14 Pro" are different phones.

@@ -31,7 +31,7 @@ export function PageHero({ kicker, title, note, children }: { kicker: string; ti
     return (
         <section className="relative overflow-hidden bg-[#070b14] text-white">
             <GridGlow />
-            <div className="container relative mx-auto max-w-6xl px-4 py-16 md:py-24">
+            <div className="page-x relative py-16 md:py-24">
                 <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-xs font-black uppercase tracking-[0.2em] text-emerald-200">{kicker}</span>
                 <h1 className="mt-6 max-w-3xl text-4xl font-black leading-[1.05] tracking-tight md:text-6xl">{title}</h1>
                 {note && <p className="mt-5 max-w-2xl text-lg text-slate-300">{note}</p>}

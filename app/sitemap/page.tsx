@@ -3,7 +3,7 @@ import Link from 'next/link';
 
 export default function SitemapPage() {
     return (
-        <div className="container mx-auto px-4 py-16 md:py-24 max-w-4xl space-y-12">
+        <div className="page-x py-16 md:py-24 space-y-12">
             <h1 className="text-3xl font-bold mb-8 text-green-700 dark:text-green-500">Sitemap</h1>
 
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-12">

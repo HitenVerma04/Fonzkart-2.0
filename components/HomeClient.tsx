@@ -55,7 +55,7 @@ export function HomeClient({ initialBrands, activeCities = [], displayPrices = [
                     <div className="absolute bottom-0 right-0 w-full h-px bg-gradient-to-r from-transparent via-green-500/20 to-transparent" />
                 </div>
 
-                <div className="container mx-auto px-6 md:px-12 xl:px-20 max-w-[100vw] overflow-x-hidden">
+                <div className="page-x overflow-x-hidden">
                     <div className="flex flex-col items-center gap-12 xl:gap-16">
 
                         {/* Content */}
@@ -153,8 +153,8 @@ export function HomeClient({ initialBrands, activeCities = [], displayPrices = [
 
             {/* Category Selection Section (unchanged) */}
             <section className="py-20 bg-slate-50/50 dark:bg-transparent border-y border-slate-100 dark:border-slate-800/50">
-                <div className="container mx-auto px-6">
-                    <div className="max-w-4xl mx-auto">
+                <div className="page-x">
+                    <div className="w-full">
                         <CategorySelector onSelect={handleCategorySelect} />
                     </div>
                 </div>
@@ -168,7 +168,7 @@ export function HomeClient({ initialBrands, activeCities = [], displayPrices = [
 
             {/* Reviews Section */}
             <section className="py-24 overflow-hidden w-full">
-                <div className="container mx-auto px-6">
+                <div className="page-x">
                     <div className="flex flex-col md:flex-row items-end justify-between mb-12 gap-6">
                         <div className="space-y-4 max-w-2xl">
                             <h2 className="text-3xl md:text-4xl font-bold dark:text-white">Loved by 1000+ Customers</h2>

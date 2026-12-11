@@ -125,7 +125,7 @@ export function CategoryCard({ id, name, width, index, onPress, badge, caption }
 
 const styles = StyleSheet.create({
   card: { borderRadius: radius.lg, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(15,31,23,0.08)' },
-  name: { fontWeight: '900', letterSpacing: -0.4 },
+  name: { fontWeight: '900', letterSpacing: -0.4, textAlign: 'center' },
   art: { flex: 1, alignItems: 'center', overflow: 'hidden' },
   cardDark: { borderColor: 'rgba(255,255,255,0.1)' },
   badge: {

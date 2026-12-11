@@ -2,14 +2,15 @@ import { useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
-import { customerOrdersApi, usePincodeAvailability, useQuestionnaire, useQuote, useSession } from '@fonzkart/api';
-import { cleanPincode, describeAnswers, describeBreakdown, formatInr, isCompletePincode, stepsForDevice } from '@fonzkart/core';
+import { customerOrdersApi, usePincodeAvailability, usePlaceOrder, useProfile, useQuestionnaire, useQuote, useSession } from '@fonzkart/api';
+import { cleanPincode, describeAnswers, describeBreakdown, formatInr, isCompletePincode, phoneProblem, stepsForDevice } from '@fonzkart/core';
 import { makeStyles, useColors } from '@fonzkart/ui';
 import { networkMessage } from '../../src/authFlow';
 import {
   Appear, Button, Card, EmptyState, ErrorState, Icon, LoadingDots, Notice, Page, ProductImage, deviceKindOf, radii, Skeleton,
   TextField, type, useDesign,
 } from '../../src/design';
+import { accountPhone, detailsRoute, leadInput } from '../../src/booking/lead';
 import { useQuoteDraft } from '../../src/quoteDraft';
 import { recordSellStep } from '../../src/sellProgress';
 
@@ -20,6 +21,10 @@ export default function Offer() {
   const router = useRouter();
   const draft = useQuoteDraft();
   const { session } = useSession();
+  const signedIn = session.status === 'signedIn';
+  const profile = useProfile(signedIn);
+  const placeOrder = usePlaceOrder();
+  const [bookError, setBookError] = useState('');
   const questionnaire = useQuestionnaire();
   // The server's price for this device and these answers: exactly what the order will be booked at.
   const quote = useQuote(draft?.modelName, draft?.variantName, draft?.answers);
@@ -50,9 +55,21 @@ export default function Offer() {
 
   if (!draft?.answers) return <EmptyState icon="auto" message="Choose a device and answer the questions first." />;
 
-  const book = () => {
-    // Quick booking: email + mobile + emailed code, and the order is saved; slot and address come after.
-    router.push({ pathname: '/quick-book', params: { pincode } });
+  const book = async () => {
+    // Signed in with a mobile on the account: save the lead and go straight to name, address, slot and payout.
+    // Otherwise email + mobile + emailed code first (quick-book), which then does the same.
+    const phone = accountPhone(profile.data?.phone);
+    if (!signedIn || phoneProblem(phone)) {
+      router.push({ pathname: '/quick-book', params: { pincode } });
+      return;
+    }
+    setBookError('');
+    try {
+      const placed = await placeOrder.mutateAsync(leadInput(draft, pincode, phone));
+      router.push(detailsRoute(placed, draft, pincode));
+    } catch (e) {
+      setBookError(networkMessage(e));
+    }
   };
 
   const askForArea = async () => {
@@ -170,12 +187,13 @@ export default function Offer() {
               </View>
             )
           ) : null}
-          <Button title="Book free pickup" icon="truck" onPress={book}
+          {bookError ? <Notice tone="error" text={bookError} /> : null}
+          <Button title="Book free pickup" icon="truck" onPress={() => void book()} loading={placeOrder.isPending}
             disabled={!pickup.data || !isCompletePincode(pincode) || typeof quote.data?.price !== 'number'} />
-          {session.status !== 'signedIn' ? (
+          {!signedIn ? (
             <View style={styles.hint}>
               <Icon name="lock" color={colors.muted} size={14} />
-              <Text style={styles.small}>You'll sign in or create an account to book.</Text>
+              <Text style={styles.small}>Next: your email and mobile, then your address and pickup slot.</Text>
             </View>
           ) : null}
         </Card>

@@ -36,7 +36,7 @@ export function ScreenGuardStore({ store }: { store: Store }) {
     const total = lines.reduce((sum, l) => sum + (store.items.find(i => i.id === l.screenGuardId)?.price ?? 0) * l.quantity, 0);
 
     return (
-        <div className="mx-auto max-w-6xl px-4 py-6 md:py-10">
+        <div className="page-x py-6 md:py-10">
             <section className="rounded-3xl p-6 text-white md:p-10" style={{ background: 'var(--hero)' }}>
                 <ShieldCheck className="mb-3 h-10 w-10" />
                 <h1 className="text-3xl font-black md:text-4xl">Screen guards</h1>

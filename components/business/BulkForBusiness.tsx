@@ -82,14 +82,14 @@ export function BulkForBusiness() {
 
             {/* The asset console */}
             <section id="console" className="relative scroll-mt-20 bg-gradient-to-b from-slate-50 to-white py-16 dark:from-transparent dark:to-transparent md:py-24">
-                <div className="container mx-auto max-w-6xl px-4">
+                <div className="page-x">
                     <SectionTitle kicker="Asset console" title="Build your lot, see it add up"
                         note="Search our catalog for each model you have, or add device types. The dashboard totals it live; send it to our business team when you are ready." />
                     <motion.div {...rise(1)}><AssetConsole /></motion.div>
                 </div>
             </section>
 
-            <div className="container mx-auto max-w-6xl space-y-24 px-4 py-16 md:py-24">
+            <div className="page-x space-y-24 py-16 md:py-24">
                 {/* Included */}
                 <section>
                     <SectionTitle kicker="No hidden costs" title="Every deal includes" />
@@ -197,7 +197,7 @@ function Hero() {
     return (
         <section className="relative overflow-hidden bg-[#070b14] text-white">
             <GridGlow />
-            <div className="container relative mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 md:py-24 lg:grid-cols-[1.05fr_1fr]">
+            <div className="page-x relative grid items-center gap-12 py-16 md:py-24 lg:grid-cols-[1.05fr_1fr]">
                 <motion.div {...rise()}>
                     <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-xs font-black tracking-[0.2em] text-emerald-200">
                         <Building2 className="h-4 w-4" /> FONZKART FOR BUSINESS

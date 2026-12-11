@@ -1,8 +1,9 @@
 // Walks the real questionnaire the server sends (backend/src/main/resources/catalog/questionnaire.json) the way a
 // customer does in the app, for every category and several phones, and checks what the customer sees:
 // - opening a step never changes the live price (nothing is taken off for a question not answered yet);
-// - a step with a required choice (a single choice, yes/no, a phone's battery health) cannot be left unanswered;
-// - every phone asks for its battery health; after the last step the live price is the price the order is booked at.
+// - a step with a required choice (a single choice, yes/no, an iPhone's battery health) cannot be left unanswered;
+// - every iPhone asks for its battery health first, Android phones tick "Battery" if it is weak; after the last step
+//   the live price is the price the order is booked at.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -86,14 +87,20 @@ test('opening a step never changes the live price, on every device', () => {
   }
 });
 
-test('every phone asks for its battery health and cannot leave it out; other devices do not', () => {
+test('every iPhone asks for its battery health first and cannot leave it out; Android phones and other devices do not', () => {
   for (const name of DEVICES.smartphone!) {
     const issues = stepsForDevice(questionnaire, 'smartphone', name).find(s => s.id === 'functional_issues')!;
     const ids = issues.options!.map(o => o.id);
-    assert.ok(ids.includes('battery_health_low') && ids.includes('battery_health_high'), `${name}: no battery health`);
-    assert.ok(!ids.includes('battery'), `${name}: still has "Battery"`);
-    assert.equal(isStepComplete(issues, {}), false, `${name}: battery health can be skipped`);
-    assert.equal(isStepComplete(issues, { functional_issues: ['battery_health_low'] }), true, name);
+    if (name.includes('iPhone')) {
+      assert.deepEqual(ids.slice(0, 2), ['battery_health_low', 'battery_health_high'], `${name}: battery health is not first`);
+      assert.ok(!ids.includes('battery'), `${name}: still has "Battery"`);
+      assert.equal(isStepComplete(issues, {}), false, `${name}: battery health can be skipped`);
+      assert.equal(isStepComplete(issues, { functional_issues: ['battery_health_low'] }), true, name);
+    } else {
+      assert.ok(!ids.some(id => id.startsWith('battery_health')), `${name}: an Android phone is asked for its battery health`);
+      assert.ok(ids.includes('battery'), `${name}: no "Battery" problem`);
+      assert.equal(isStepComplete(issues, {}), true, `${name}: nothing ticked must be allowed`);
+    }
   }
   const tablet = stepsForDevice(questionnaire, 'tablet', 'Apple iPad Air').find(s => s.id === 'functional_issues')!;
   assert.ok(!tablet.options!.some(o => o.id.startsWith('battery_health')), 'tablets keep "Battery"');
@@ -106,7 +113,7 @@ test('Oppo Find X9 Pro: flawless, healthy battery, then the last step opens at t
   const steps = stepsForDevice(questionnaire, 'smartphone', 'Oppo Find X9 Pro');
   const last = steps.length - 1;
   assert.equal(steps[last]!.id, 'device_details');
-  const answers: Answers = { physical_condition: 'flawless', body_condition: 'flawless', functional_issues: ['battery_health_high'] };
+  const answers: Answers = { physical_condition: 'flawless', body_condition: 'flawless', functional_issues: [] };
   assert.equal(livePriceFromSheet(sheet, steps, last - 1, answers).price, sheet.maxValue);
   assert.equal(livePriceFromSheet(sheet, steps, last, answers).price, sheet.maxValue, 'opening the last step took money off');
   assert.equal(isStepComplete(steps[last]!, answers), false, 'the last step can be left unanswered');
@@ -116,17 +123,28 @@ test('Oppo Find X9 Pro: flawless, healthy battery, then the last step opens at t
   assert.ok(withAge < sheet.maxValue);
   assert.equal(priceFromSheet(sheet, aged, new Set(steps.flatMap(stepQuestionIds).filter(q => q !== 'accessories'))).price, withAge);
   assert.ok(priceFromSheet(sheet, aged).price < withAge, 'missing accessories come off on the offer');
-  // A battery below 85% is priced on an Android phone as on an iPhone.
-  const low = { ...answers, functional_issues: ['battery_health_low'] };
-  assert.ok(livePriceFromSheet(sheet, steps, last - 1, low).price < sheet.maxValue, 'battery health below 85% took nothing off');
+  // A weak battery ("Battery" ticked) takes off what battery health below 85% takes off an iPhone: the server prices
+  // both on the battery part (PartCatalog, MarketCuts 14.5%). This sheet has the health line only, so price it alike.
+  const low = sheet.lines.find(l => l.question === 'functional_issues' && l.answer === 'battery_health_low')!;
+  const withBattery: PriceSheet = { ...sheet, lines: [...sheet.lines, { ...low, answer: 'battery' }] };
+  const weak = { ...answers, functional_issues: ['battery'] };
+  assert.ok(livePriceFromSheet(withBattery, steps, last - 1, weak).price < sheet.maxValue, '"Battery" took nothing off');
+  assert.equal(priceFromSheet(withBattery, weak).price, priceFromSheet(sheet, { ...answers, functional_issues: ['battery_health_low'] }).price);
 });
 
-test('a "Battery" tick from before every phone asked for its battery health becomes battery health below 85%', () => {
-  const phone = stepsForDevice(questionnaire, 'smartphone', 'Oppo Find X9 Pro');
-  assert.deepEqual(withBatteryHealth(phone, { functional_issues: ['wifi', 'battery'] }).functional_issues, ['wifi', 'battery_health_low']);
-  assert.deepEqual(withBatteryHealth(phone, { functional_issues: ['battery', 'battery_health_high'] }).functional_issues, ['battery_health_low']);
+test('battery answers saved under another rule fit the steps: iPhone health, Android "Battery"', () => {
+  const iphone = stepsForDevice(questionnaire, 'smartphone', 'iPhone 15 Pro');
+  assert.deepEqual(withBatteryHealth(iphone, { functional_issues: ['wifi', 'battery'] }).functional_issues, ['wifi', 'battery_health_low']);
+  assert.deepEqual(withBatteryHealth(iphone, { functional_issues: ['battery', 'battery_health_high'] }).functional_issues, ['battery_health_low']);
+  const kept = { functional_issues: ['wifi', 'battery_health_high'] };
+  assert.equal(withBatteryHealth(iphone, kept), kept, 'an iPhone health answer stays: the same object');
+  // An Android phone booked while every phone asked for its battery health.
+  const android = stepsForDevice(questionnaire, 'smartphone', 'Oppo Find X9 Pro');
+  assert.deepEqual(withBatteryHealth(android, { functional_issues: ['wifi', 'battery_health_low'] }).functional_issues, ['wifi', 'battery']);
+  assert.deepEqual(withBatteryHealth(android, { functional_issues: ['battery_health_high', 'speaker'] }).functional_issues, ['speaker']);
+  assert.deepEqual(withBatteryHealth(android, { functional_issues: ['battery', 'battery_health_high'] }).functional_issues, ['battery']);
   const untouched = { functional_issues: ['wifi'] };
-  assert.equal(withBatteryHealth(phone, untouched), untouched, 'nothing to change: the same object');
+  assert.equal(withBatteryHealth(android, untouched), untouched, 'nothing to change: the same object');
   const tablet = stepsForDevice(questionnaire, 'tablet', 'Apple iPad Air');
   const tabletAnswers = { functional_issues: ['battery'] };
   assert.equal(withBatteryHealth(tablet, tabletAnswers), tabletAnswers, 'tablets keep "Battery"');

@@ -63,7 +63,7 @@ function ContactContent() {
                 </div>
             </PageHero>
 
-            <div className="container mx-auto max-w-6xl px-4 py-14 md:py-20">
+            <div className="page-x py-14 md:py-20">
                 {isBulk && (
                     <div className="mb-10 grid items-center gap-6 rounded-[2rem] border border-emerald-500/30 bg-emerald-500/10 p-6 md:grid-cols-[1fr_auto] md:p-8">
                         <div className="flex items-start gap-4">
@@ -155,7 +155,7 @@ function Field({ label, wide = false, children }: { label: string; wide?: boolea
 
 export default function ContactPage() {
     return (
-        <Suspense fallback={<div className="container mx-auto px-4 py-20 text-center">Loading contact page...</div>}>
+        <Suspense fallback={<div className="page-x py-20 text-center">Loading contact page...</div>}>
             <ContactContent />
         </Suspense>
     );

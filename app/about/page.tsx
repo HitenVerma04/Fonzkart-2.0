@@ -29,7 +29,7 @@ export default function AboutPage() {
                 </div>
             </PageHero>
 
-            <div className="container mx-auto max-w-6xl space-y-24 px-4 py-16 md:py-24">
+            <div className="page-x space-y-24 py-16 md:py-24">
                 <section className="grid items-center gap-10 md:grid-cols-[1.1fr_1fr]">
                     <div>
                         <p className="text-xs font-black uppercase tracking-[0.25em] text-emerald-600 dark:text-emerald-400">Our mission</p>

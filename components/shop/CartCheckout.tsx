@@ -55,7 +55,7 @@ export function CartCheckout({ store, signedIn, defaultName }: { store: ScreenGu
         );
     }
     return (
-        <div className="mx-auto grid max-w-5xl gap-6 px-4 py-8 md:grid-cols-[1fr_380px]">
+        <div className="page-x grid gap-6 py-8 md:grid-cols-[1fr_380px]">
             <section className="space-y-3">
                 <h1 className="text-2xl font-black">Your cart</h1>
                 {rows.map(({ item, quantity }) => (

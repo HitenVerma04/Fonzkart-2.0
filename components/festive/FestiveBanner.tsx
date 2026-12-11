@@ -415,7 +415,7 @@ export function FestiveBanner() {
             {theme === 'eid' ? <Eid /> : null}
             {theme === 'christmas' ? <Christmas /> : null}
             {winter ? <Winter /> : null}
-            <div className={`container relative mx-auto flex h-full items-center px-6 ${winter ? 'pb-10' : ''}`}>
+            <div className={`page-x relative flex h-full items-center ${winter ? 'pb-10' : ''}`}>
                 <p className="text-2xl font-black tracking-tight md:text-3xl" style={winter ? { textShadow: '0 2px 12px rgba(2,8,19,0.6)' } : undefined}>{greeting}</p>
             </div>
         </div>

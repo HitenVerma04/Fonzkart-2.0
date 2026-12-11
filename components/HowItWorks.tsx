@@ -33,7 +33,7 @@ export default function HowItWorks({ phones = [] }: { phones?: TopPhone[] }) {
             <section className="relative overflow-hidden bg-gradient-to-b from-slate-50 to-white py-24 dark:from-transparent dark:to-transparent">
                 <div className="pointer-events-none absolute -left-24 top-1/4 h-96 w-96 rounded-full bg-emerald-400/10 blur-3xl" />
                 <div className="pointer-events-none absolute -right-24 bottom-0 h-96 w-96 rounded-full bg-sky-400/10 blur-3xl" />
-                <div className="container relative z-10 mx-auto max-w-6xl px-4">
+                <div className="page-x relative z-10">
                     <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="mx-auto mb-14 max-w-2xl text-center">
                         <p className="text-xs font-black uppercase tracking-[0.25em] text-emerald-600 dark:text-emerald-400">Simple process</p>
                         <h2 className="mt-3 text-4xl font-black tracking-tight text-slate-900 dark:text-white md:text-5xl">How it works</h2>

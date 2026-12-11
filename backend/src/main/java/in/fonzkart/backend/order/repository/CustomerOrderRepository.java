@@ -23,6 +23,9 @@ public interface CustomerOrderRepository extends JpaRepository<CustomerOrder, St
     /** Quick-booking leads: orders still waiting for their pickup details. */
     List<CustomerOrder> findByStatusOrderByCreatedAtDesc(String status);
 
+    /** The customer's open lead for this device, if any: booking the same device again updates it. */
+    Optional<CustomerOrder> findFirstByUserIdAndStatusAndDeviceOrderByCreatedAtDesc(String userId, String status, String device);
+
     /** findMany({ where: { id: { in: ids } } }) */
     List<CustomerOrder> findByIdIn(Collection<String> ids);
 

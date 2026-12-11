@@ -31,7 +31,8 @@ export default function Questions() {
   );
   const step = steps[index];
 
-  // A check saved before every phone asked for its battery health: its "Battery" tick becomes battery health below 85%.
+  // A check saved under another battery rule: an iPhone's "Battery" tick becomes battery health below 85%, an Android
+  // phone's battery health becomes "Battery" (below 85%) or nothing (above).
   useEffect(() => {
     if (steps.length) setAnswers(prev => withBatteryHealth(steps, prev));
   }, [steps]);

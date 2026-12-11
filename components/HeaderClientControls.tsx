@@ -6,17 +6,12 @@ import {
     User,
     LogOut,
     Menu,
-    Sparkles,
     Smartphone,
-    Briefcase,
     ShoppingBag,
     ChevronDown,
-    ShieldCheck,
-    Settings,
-    LayoutDashboard,
-    ExternalLink
+    LayoutDashboard
 } from 'lucide-react';
-import { NavLinks } from './NavLinks';
+import { ThemeToggle } from './theme-toggle';
 import { SidebarDrawer } from './SidebarDrawer';
 import { logout } from '@/actions/session';
 import { SiteNotifications } from './SiteNotifications';
@@ -64,117 +59,59 @@ export function HeaderClientControls({ session, isAdminUser }: HeaderClientContr
     const userRoleDisplay = session?.user?.role?.replace('_', ' ') || 'Member';
 
     return (
-        <div className="flex items-center gap-1.5 sm:gap-2.5">
+        <div className="flex items-center gap-1 sm:gap-1.5">
             {/* Signed in: the notifications bell and the banner for new updates (one instance for every screen size). */}
             {session?.user ? <SiteNotifications isStaff={isAdminUser} /> : null}
-            {/* ----------------- MOBILE VIEW ICONS (lg:hidden) ----------------- */}
-            <div className="flex lg:hidden items-center gap-1 sm:gap-1.5">
-                {/* 1. Direct Sell / Check Price Quick Action */}
-                <Link
-                    href="/sell"
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-gradient-to-r from-emerald-600 to-green-600 text-white font-bold text-xs shadow-xs hover:shadow-md transition-all active:scale-95"
-                    aria-label="Sell"
-                >
-                    <Smartphone className="h-3.5 w-3.5" />
-                    <span>Sell</span>
-                </Link>
 
-                {/* 2. Direct Careers Icon Button with Hiring Pulse (phones: in the bottom bar, which also has Orders and Account) */}
-                <Link
-                    href="/careers"
-                    className="relative hidden sm:block p-2 rounded-full hover:bg-accent text-muted-foreground hover:text-foreground transition-colors"
-                    aria-label="Careers - We're Hiring"
-                >
-                    <Briefcase className="h-4 w-4" />
-                    <span className="absolute top-1.5 right-1.5 flex h-2 w-2">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                        <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-                    </span>
-                </Link>
+            {/* Tablets (md to lg): no bottom bar and no links in the header yet, so Sell and My Orders sit here. */}
+            <Link
+                href="/sell"
+                className="hidden md:inline-flex lg:hidden items-center gap-1 rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+            >
+                <Smartphone className="h-3.5 w-3.5" />
+                Sell
+            </Link>
+            <Link
+                href="/orders"
+                className="hidden md:block lg:hidden rounded-full p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                aria-label="My Orders"
+            >
+                <ShoppingBag className="h-4 w-4" />
+            </Link>
 
-                {/* 3. Direct Orders Icon Button */}
-                <Link
-                    href="/orders"
-                    className="hidden sm:block p-2 rounded-full hover:bg-accent text-muted-foreground hover:text-foreground transition-colors"
-                    aria-label="My Orders"
-                >
-                    <ShoppingBag className="h-4 w-4" />
-                </Link>
+            {/* The menu: everything that isn't in the header */}
+            <button
+                type="button"
+                onClick={() => setIsDrawerOpen(true)}
+                aria-label="Open navigation sidebar"
+                aria-expanded={isDrawerOpen}
+                className="rounded-full p-2 text-foreground/80 transition-colors hover:bg-accent hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+                <Menu className="h-5 w-5" />
+            </button>
 
-                {/* 4. Direct Profile / Login Icon Button */}
-                {session ? (
+            {/* The theme switch and the account, together at the far right */}
+            <ThemeToggle />
+            {session ? (
+                <div className="relative hidden md:block" ref={accountPopRef}>
                     <button
                         type="button"
                         onClick={() => setIsAccountPopOpen(!isAccountPopOpen)}
-                        className="hidden sm:block p-1 rounded-full hover:bg-accent text-foreground transition-colors"
-                        aria-label="User Account Menu"
+                        aria-expanded={isAccountPopOpen}
+                        aria-haspopup="true"
+                        aria-label="Account menu"
+                        className={`inline-flex items-center gap-2 rounded-full border p-1 text-xs font-semibold transition-colors lg:pr-2.5 ${
+                            isAccountPopOpen
+                                ? 'border-primary/40 bg-accent text-foreground'
+                                : 'border-border/70 bg-card/70 text-foreground hover:bg-accent'
+                        }`}
                     >
-                        <span className="w-7 h-7 rounded-full bg-primary/15 text-primary flex items-center justify-center font-bold text-xs border border-primary/20">
+                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-tr from-emerald-600 to-teal-500 text-[11px] font-extrabold text-white">
                             {userInitial}
                         </span>
+                        <span className="hidden max-w-[110px] truncate lg:inline">{session.user?.name || 'Account'}</span>
+                        <ChevronDown className={`hidden h-3.5 w-3.5 text-muted-foreground transition-transform duration-200 lg:block ${isAccountPopOpen ? 'rotate-180' : ''}`} />
                     </button>
-                ) : (
-                    <Link
-                        href="/login"
-                        className="hidden sm:block p-2 rounded-full hover:bg-accent text-muted-foreground hover:text-foreground transition-colors"
-                        aria-label="Login"
-                    >
-                        <User className="h-4 w-4" />
-                    </Link>
-                )}
-
-                {/* 5. Mobile Menu Toggle for Full Navigation */}
-                <button
-                    type="button"
-                    onClick={() => setIsDrawerOpen(true)}
-                    aria-label="Open navigation sidebar"
-                    aria-expanded={isDrawerOpen}
-                    className="p-2 rounded-full text-foreground/80 hover:text-foreground hover:bg-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors"
-                >
-                    <Menu className="h-5 w-5" />
-                </button>
-            </div>
-
-            {/* ----------------- DESKTOP VIEW CONTROLS (hidden lg:flex) ----------------- */}
-            <div className="hidden lg:flex items-center gap-2.5">
-                <NavLinks session={session} isAdminUser={isAdminUser} />
-
-                <div className="h-5 w-px bg-border/60 mx-1" />
-
-                {/* Sell Gadget CTA Button */}
-                <Link
-                    href="/sell"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gradient-to-r from-emerald-600 to-green-600 dark:from-emerald-500 dark:to-green-500 text-white shadow-xs hover:shadow-md hover:shadow-green-500/20 transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0"
-                >
-                    <Sparkles className="h-3.5 w-3.5" />
-                    <span>Sell Gadget</span>
-                </Link>
-
-                {/* User Profile / Pop-up Auth State */}
-                {session ? (
-                    <div className="relative" ref={accountPopRef}>
-                        {/* Super Admin / User Profile Button (Opens Pop-up Panel) */}
-                        <button
-                            type="button"
-                            onClick={() => setIsAccountPopOpen(!isAccountPopOpen)}
-                            aria-expanded={isAccountPopOpen}
-                            aria-haspopup="true"
-                            className={`inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-full border transition-all text-xs font-semibold ${
-                                isAccountPopOpen
-                                    ? 'bg-accent border-primary/50 ring-2 ring-primary/20 text-foreground'
-                                    : 'border-border/70 bg-card/70 hover:bg-accent text-foreground hover:border-border shadow-2xs'
-                            }`}
-                        >
-                            <span className="w-6 h-6 rounded-full bg-gradient-to-tr from-emerald-600 to-teal-500 text-white flex items-center justify-center font-extrabold text-[11px] shadow-xs">
-                                {userInitial}
-                            </span>
-                            <span className="max-w-[110px] truncate">{session.user?.name || 'Account'}</span>
-                            <ChevronDown
-                                className={`h-3.5 w-3.5 text-muted-foreground transition-transform duration-200 ${
-                                    isAccountPopOpen ? 'rotate-180' : ''
-                                }`}
-                            />
-                        </button>
 
                         {/* Interactive Pop-up Panel */}
                         {isAccountPopOpen && (
@@ -247,28 +184,16 @@ export function HeaderClientControls({ session, isAdminUser }: HeaderClientContr
                                 </div>
                             </div>
                         )}
-                    </div>
-                ) : (
-                    <Link
-                        href="/login"
-                        className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-background/80 hover:bg-accent px-3.5 py-1.5 text-xs font-semibold text-foreground transition-colors shadow-2xs"
-                    >
-                        <User className="h-3.5 w-3.5 text-muted-foreground" />
-                        <span>Login</span>
-                    </Link>
-                )}
-
-                {/* Desktop Menu Trigger */}
-                <button
-                    type="button"
-                    onClick={() => setIsDrawerOpen(true)}
-                    aria-label="Open navigation sidebar"
-                    aria-expanded={isDrawerOpen}
-                    className="p-2 rounded-full text-foreground/80 hover:text-foreground hover:bg-accent/80 border border-border/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors"
+                </div>
+            ) : (
+                <Link
+                    href="/login"
+                    className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-background/80 px-3.5 py-1.5 text-xs font-semibold text-foreground shadow-2xs transition-colors hover:bg-accent"
                 >
-                    <Menu className="h-5 w-5" />
-                </button>
-            </div>
+                    <User className="h-3.5 w-3.5 text-muted-foreground" />
+                    Login
+                </Link>
+            )}
 
             {/* Slide-out Navigation Drawer */}
             <SidebarDrawer

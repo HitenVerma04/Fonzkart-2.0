@@ -100,10 +100,11 @@ export function shownFor(showFor: string | undefined, traits: { apple: boolean; 
 
 /**
  * The steps shown for a device. Unknown categories get the smartphone steps. Steps, sections and options marked
- * `showFor` appear only on those devices (the iCloud lock on iPhones, the hinge on fold and flip phones). For every
- * phone (iPhone, Android, fold or flip) the "Battery" issue is split into battery health below / above 85%, as on the
- * website, under its own heading ("Battery health", apart from the charging port) since one of the two must be chosen.
- * Tablets, watches and the rest keep "Battery".
+ * `showFor` appear only on those devices (the iCloud lock on iPhones, the hinge on fold and flip phones). An iPhone
+ * shows its battery health in Settings, so on iPhones the "Battery" issue becomes battery health below / above 85%,
+ * as on the website: one of the two must be chosen, and it comes first on the page, under its own heading ("Battery
+ * health"). Android phones mostly do not show a battery health, so they keep "Battery" (tick it if the battery is
+ * weak), as do tablets, watches and the rest.
  */
 export function stepsForDevice(questionnaire: Questionnaire, category: string | undefined, deviceName: string): QuestionStep[] {
   const traits = deviceTraits(deviceName);
@@ -120,18 +121,14 @@ export function stepsForDevice(questionnaire: Questionnaire, category: string | 
         ? { sections: keep(step.sections)!.map(section => (section.options ? { ...section, options: keep(section.options) } : section)) }
         : {}),
     }));
-  if (!phone) return steps;
+  if (!phone || !traits.apple) return steps;
   return steps.map(step => {
-    if (step.id !== 'functional_issues' || !step.options) return step;
-    const options = step.options.flatMap(option =>
-      option.id === 'battery'
-        ? [
-            { id: 'battery_health_low', label: 'Battery Health < 85%', icon: 'Battery', group: BATTERY_HEALTH },
-            { id: 'battery_health_high', label: 'Battery Health > 85%', icon: 'Battery', group: BATTERY_HEALTH },
-          ]
-        : [option],
-    );
-    return { ...step, options };
+    if (step.id !== 'functional_issues' || !step.options?.some(option => option.id === 'battery')) return step;
+    const health: QuestionOption[] = [
+      { id: 'battery_health_low', label: 'Battery Health < 85%', icon: 'Battery', group: BATTERY_HEALTH },
+      { id: 'battery_health_high', label: 'Battery Health > 85%', icon: 'Battery', group: BATTERY_HEALTH },
+    ];
+    return { ...step, options: [...health, ...step.options.filter(option => option.id !== 'battery')] };
   });
 }
 
@@ -145,16 +142,28 @@ export const BATTERY_HEALTH = 'Battery health';
 export const ONE_OF: string[][] = [['battery_health_low', 'battery_health_high']];
 
 /**
- * Answers given before every phone asked for its battery health (only iPhones did): where these steps ask for the
- * battery health instead of "Battery", a ticked "Battery" problem becomes battery health below 85%, so it is shown,
- * can be changed, and is not priced as a hidden answer. Anything else comes back as it is (the same object).
+ * The battery answer in the form these steps ask for it, for answers given under other rules (an order booked from
+ * an older app or website, or while every phone asked for its battery health):
+ * - steps with the battery health (iPhones): a ticked "Battery" problem becomes battery health below 85%;
+ * - steps with "Battery" (Android phones): battery health below 85% becomes a ticked "Battery" (it costs the same),
+ *   and battery health above 85% (no problem) is dropped.
+ * So the answer is shown, can be changed, and is never priced as a hidden answer. Anything else comes back as it is
+ * (the same object).
  */
 export function withBatteryHealth(steps: QuestionStep[], answers: Answers): Answers {
   const ids = new Set((steps.find(s => s.id === 'functional_issues')?.options ?? []).map(o => o.id));
   const list = answers.functional_issues;
-  if (!ids.has('battery_health_low') || ids.has('battery') || !Array.isArray(list) || !list.includes('battery')) return answers;
-  const rest = list.filter(id => id !== 'battery' && id !== 'battery_health_high');
-  return { ...answers, functional_issues: rest.includes('battery_health_low') ? rest : [...rest, 'battery_health_low'] };
+  if (!Array.isArray(list)) return answers;
+  if (ids.has('battery_health_low') && !ids.has('battery') && list.includes('battery')) {
+    const rest = list.filter(id => id !== 'battery' && id !== 'battery_health_high');
+    return { ...answers, functional_issues: rest.includes('battery_health_low') ? rest : [...rest, 'battery_health_low'] };
+  }
+  if (ids.has('battery') && !ids.has('battery_health_low') && list.some(id => id === 'battery_health_low' || id === 'battery_health_high')) {
+    const weak = list.includes('battery_health_low');
+    const rest = list.filter(id => id !== 'battery_health_low' && id !== 'battery_health_high' && id !== 'battery');
+    return { ...answers, functional_issues: weak || list.includes('battery') ? [...rest, 'battery'] : rest };
+  }
+  return answers;
 }
 
 /**
@@ -277,13 +286,14 @@ export function isMultiSelect(type: string | undefined): boolean {
  * groups), so every app version shows the problems grouped.
  */
 export const ISSUE_GROUPS: { title: string; ids: string[] }[] = [
+  // An iPhone's battery health comes first: it is the one choice on the page that must be made.
+  { title: BATTERY_HEALTH, ids: ['battery_health_low', 'battery_health_high'] },
   { title: 'Network & connectivity', ids: ['wifi', 'sim1', 'sim2', 'bluetooth'] },
   { title: 'Display', ids: ['screen_replaced'] },
   { title: 'Camera', ids: ['camera_glass', 'back_camera', 'back_camera_blur', 'front_camera', 'front_camera_blur'] },
   { title: 'Sensors', ids: ['finger_sensor', 'face_sensor', 'proximity', 'heart_sensor', 'remote_sensor'] },
   { title: 'Buttons & controls', ids: ['power_button', 'volume_button', 'silent_button', 'buttons', 'crown', 'mode_dial'] },
   { title: 'Sound & vibration', ids: ['speaker', 'earpiece', 'microphone', 'audio_ic', 'vibrator', 'sound'] },
-  { title: BATTERY_HEALTH, ids: ['battery_health_low', 'battery_health_high'] },
   { title: 'Battery', ids: ['battery'] },
   { title: 'Charging', ids: ['charging_port'] },
   { title: 'Battery & charging', ids: ['battery_low'] },
