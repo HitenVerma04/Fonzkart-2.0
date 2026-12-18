@@ -9,12 +9,13 @@ import {
   WALLET_PAYOUT_LABELS, useMyWallet, walletApi, walletEntryLabel, walletError, walletKeys, type WalletEntry,
 } from '@fonzkart/api';
 import { formatInr, orderRef } from '@fonzkart/core';
-import { Button, Card, EmptyState, ErrorState, Loading, Notice, TextField, colors, font, formatDateTime, radius, spacing } from '@fonzkart/ui';
+import { Button, Card, EmptyState, ErrorState, Loading, Notice, TextField, font, formatDateTime, radius, spacing, makeStyles, useColors } from '@fonzkart/ui';
 import { usePartnerSession } from '../../src/session';
 
 const QUICK = [1000, 5000, 10000, 25000];
 
 export default function PartnerWallet() {
+  const styles = useStyles();
   const { session } = usePartnerSession();
   const signedIn = session.status === 'partner';
   const wallet = useMyWallet(signedIn);
@@ -117,6 +118,7 @@ export default function PartnerWallet() {
 }
 
 function EntryRow({ entry: e }: { entry: WalletEntry }) {
+  const styles = useStyles();
   // Holds and releases move money aside and back: show the change to what is available.
   const shown = e.kind === 'HOLD' || e.kind === 'RELEASE' ? e.available : e.amount;
   return (
@@ -139,7 +141,7 @@ function EntryRow({ entry: e }: { entry: WalletEntry }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   page: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.lg, maxWidth: 720, width: '100%', alignSelf: 'center' },
   balance: { fontSize: 34, fontWeight: '800', color: colors.navy },
   held: { fontSize: font.body, fontWeight: '700', color: colors.text },
@@ -160,4 +162,4 @@ const styles = StyleSheet.create({
   flex: { flex: 1, gap: 2 },
   plus: { color: colors.greenDark },
   minus: { color: colors.text },
-});
+}));

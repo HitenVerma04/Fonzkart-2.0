@@ -51,9 +51,17 @@ public class PushService {
     /** The loud channel the Partner and Admin apps create (mobile/packages/ui phonePush.ts) and its sound file. */
     public static final String LOUD_CHANNEL = "orders";
     public static final String HONK = "honk.wav";
+    /** Alert sounds the Partner app offers; each but the honk plays on its own channel, "orders-<sound>". */
+    public static final Set<String> SOUNDS = Set.of("honk", "chime", "bell", "siren", "beeps", "pulse");
+
+    /** True for a known alert sound other than the honk (null-safe: Set.of rejects contains(null)). */
+    static boolean otherSound(String sound) {
+        return sound != null && !"honk".equals(sound) && SOUNDS.contains(sound);
+    }
 
     private final PushTokenRepository tokens;
     private final ObjectMapper json;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
     private final ExecutorService sender = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "expo-push");
@@ -61,7 +69,8 @@ public class PushService {
         return t;
     });
 
-    public PushService(PushTokenRepository tokens, ObjectMapper json) {
+    public PushService(PushTokenRepository tokens, ObjectMapper json, org.springframework.jdbc.core.JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
         this.tokens = tokens;
         this.json = json;
     }
@@ -78,6 +87,11 @@ public class PushService {
 
     /** Saves this phone's token for the signed-in user or executive (exactly one of the two). False when invalid. */
     public boolean register(String token, String platform, String app, String userId, String riderId) {
+        return register(token, platform, app, userId, riderId, null);
+    }
+
+    /** The same with the phone's alert sound ({@code SOUNDS}; anything else: the honk). */
+    public boolean register(String token, String platform, String app, String userId, String riderId, String sound) {
         if (!isExpoToken(token) || !PLATFORMS.contains(platform) || !APPS.contains(app)
                 || (JsText.truthy(userId) == JsText.truthy(riderId))) {
             return false;
@@ -85,7 +99,13 @@ public class PushService {
         PushToken row = tokens.findById(token).orElseGet(() -> new PushToken(token, JsDates.nowUtc()));
         row.assign(JsText.truthy(userId) ? userId : null, JsText.truthy(riderId) ? riderId : null, platform, app,
                 JsDates.nowUtc());
-        tokens.save(row);
+        tokens.saveAndFlush(row);
+        try {
+            jdbc.update("UPDATE \"PushToken\" SET sound = ? WHERE token = ?",
+                    otherSound(sound) ? sound : null, token);
+        } catch (RuntimeException e) {
+            log.warn("Push sound not saved: {}", e.getMessage()); // the column is missing: the honk plays
+        }
         return true;
     }
 
@@ -133,6 +153,18 @@ public class PushService {
         }
     }
 
+    /** Fills in each phone's alert sound from the "sound" column (none, or no column: the honk). */
+    private void withSounds(List<PushToken> to) {
+        try {
+            Map<String, String> chosen = new java.util.HashMap<>();
+            jdbc.query("SELECT token, sound FROM \"PushToken\" WHERE sound IS NOT NULL",
+                    rs -> { chosen.put(rs.getString(1), rs.getString(2)); });
+            to.forEach(t -> t.setSound(chosen.get(t.getToken())));
+        } catch (RuntimeException e) {
+            log.debug("Push sounds not read: {}", e.getMessage());
+        }
+    }
+
     private interface Lookup {
         List<PushToken> find();
     }
@@ -141,7 +173,8 @@ public class PushService {
         try {
             sender.execute(() -> {
                 try {
-                    List<String> to = lookup.find().stream().map(PushToken::getToken).toList();
+                    List<PushToken> to = lookup.find();
+                    withSounds(to);
                     for (int i = 0; i < to.size(); i += BATCH) {
                         post(to.subList(i, Math.min(to.size(), i + BATCH)), title, body, data, loud, category);
                     }
@@ -162,13 +195,20 @@ public class PushService {
     /** The same with a notification category: the app shows that category's buttons (apps without it show none). */
     public static Map<String, Object> message(String token, String title, String body, Map<String, Object> data, boolean loud,
                                               String category) {
+        return message(token, title, body, data, loud, category, null);
+    }
+
+    /** The same with the phone's alert sound: a loud push plays it on its channel (null or unknown: the honk). */
+    public static Map<String, Object> message(String token, String title, String body, Map<String, Object> data, boolean loud,
+                                              String category, String sound) {
+        boolean other = otherSound(sound);
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("to", token);
         m.put("title", title);
         m.put("body", body);
-        m.put("sound", loud ? HONK : "default");
+        m.put("sound", loud ? (other ? sound + ".wav" : HONK) : "default");
         m.put("priority", "high");
-        m.put("channelId", loud ? LOUD_CHANNEL : "default");
+        m.put("channelId", loud ? (other ? LOUD_CHANNEL + "-" + sound : LOUD_CHANNEL) : "default");
         if (JsText.truthy(category)) {
             m.put("categoryId", category);
         }
@@ -178,10 +218,10 @@ public class PushService {
         return m;
     }
 
-    private void post(List<String> to, String title, String body, Map<String, Object> data, boolean loud, String category) {
+    private void post(List<PushToken> to, String title, String body, Map<String, Object> data, boolean loud, String category) {
         List<Map<String, Object>> messages = new ArrayList<>();
-        for (String token : to) {
-            messages.add(message(token, title, body, data, loud, category));
+        for (PushToken token : to) {
+            messages.add(message(token.getToken(), title, body, data, loud, category, token.getSound()));
         }
         try {
             HttpRequest request = HttpRequest.newBuilder(EXPO_SEND)
@@ -202,7 +242,7 @@ public class PushService {
                 JsonNode ticket = tickets.get(i);
                 if ("error".equals(ticket.path("status").asText())) {
                     if ("DeviceNotRegistered".equals(ticket.path("details").path("error").asText())) {
-                        gone.add(to.get(i));
+                        gone.add(to.get(i).getToken());
                     } else {
                         log.warn("Expo push error: {}", ticket.path("message").asText());
                     }

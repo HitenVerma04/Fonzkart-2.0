@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { partnerApplicationsApi, type PartnerApplicationForm as Form, type UploadFile } from '@fonzkart/api';
 import { cleanPhone, emailProblem, nameProblem, phoneProblem } from '@fonzkart/core';
-import { Button, Card, ListPicker, Notice, TextField, colors, font, radius, spacing } from '@fonzkart/ui';
+import { Button, Card, ListPicker, Notice, TextField, font, radius, spacing, makeStyles, useColors } from '@fonzkart/ui';
 
 const GSTIN = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 
@@ -18,6 +18,7 @@ export function PartnerApplicationForm({ mode, pickDocument, onSubmitted }: {
   pickDocument: PickDocument;
   onSubmitted: (result: { id: string; email: string }) => void;
 }) {
+  const styles = useStyles();
   const cities = useQuery({ queryKey: ['partner-apply', 'cities'], queryFn: ({ signal }) => partnerApplicationsApi.cities(signal), staleTime: 10 * 60 * 1000 });
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -159,6 +160,7 @@ function DocumentRow({ label, file, required, hint, error, onAttach, onRemove }:
   onAttach: () => void;
   onRemove: () => void;
 }) {
+  const styles = useStyles();
   return (
     <View style={[styles.doc, error ? styles.pickError : null]}>
       <View style={styles.docText}>
@@ -173,6 +175,7 @@ function DocumentRow({ label, file, required, hint, error, onAttach, onRemove }:
 
 /** After applying: the code from the email sends the application for review. */
 export function PartnerApplicationCode({ id, email, onDone }: { id: string; email: string; onDone: () => void }) {
+  const styles = useStyles();
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: 'success' | 'error' | 'info'; text: string } | null>(null);
@@ -211,7 +214,7 @@ export function PartnerApplicationCode({ id, email, onDone }: { id: string; emai
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   wrap: { gap: spacing.lg },
   label: { fontSize: font.small, color: colors.muted, fontWeight: '600' },
   pick: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.md, backgroundColor: colors.surface },
@@ -226,4 +229,4 @@ const styles = StyleSheet.create({
   docText: { flex: 1, gap: 2 },
   docLabel: { fontSize: font.body, color: colors.text, fontWeight: '600' },
   docFile: { fontSize: font.small, color: colors.greenDark },
-});
+}));

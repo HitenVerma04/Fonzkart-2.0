@@ -3,14 +3,14 @@
     "name": "Fonzkart Partner",
     "slug": "fonzkart-partner",
     "scheme": "fonzkart-partner",
-    "version": "0.2.17",
+    "version": "0.2.18",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "android": {
       "package": "in.fonzkart.partner",
       "googleServicesFile": "./google-services.json",
-      "versionCode": 19,
+      "versionCode": 20,
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_EXTERNAL_STORAGE",
@@ -67,7 +67,12 @@
         {
           "color": "#16a34a",
           "sounds": [
-            "./assets/sounds/honk.wav"
+            "./assets/sounds/honk.wav",
+            "./assets/sounds/chime.wav",
+            "./assets/sounds/bell.wav",
+            "./assets/sounds/siren.wav",
+            "./assets/sounds/beeps.wav",
+            "./assets/sounds/pulse.wav"
           ]
         }
       ]

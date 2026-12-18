@@ -2,22 +2,38 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { createQueryClient } from '@fonzkart/api';
-import { KeyboardLift, stackScreenOptions, useRefreshOnAppFocus } from '@fonzkart/ui';
+import { useMemo } from 'react';
+import { KeyboardLift, ThemeProvider, screenOptionsFor, useColors, useTheme, useRefreshOnAppFocus } from '@fonzkart/ui';
+import { themeStorage } from '../src/themeStorage';
+import { partnerPalettes } from '../src/darkPalette';
 import { PartnerNotifications } from '../src/notifications';
 import { PickupAlarm } from '../src/PickupAlarm';
 import { LaunchIntro } from '../src/LaunchIntro';
 import { PartnerSessionProvider } from '../src/session';
+import { AlertSoundProvider } from '../src/alertSound';
 
 const queryClient = createQueryClient();
 
 export default function RootLayout() {
   useRefreshOnAppFocus();
   return (
+    <ThemeProvider storage={themeStorage} palettes={partnerPalettes}>
+      <App />
+    </ThemeProvider>
+  );
+}
+
+function App() {
+  const { scheme } = useTheme();
+  const colors = useColors();
+  const screenOptions = useMemo(() => screenOptionsFor(colors), [colors]);
+  return (
     <QueryClientProvider client={queryClient}>
       <PartnerSessionProvider>
-        <StatusBar style="dark" />
+       <AlertSoundProvider>
+        <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
         <KeyboardLift>
-          <Stack screenOptions={stackScreenOptions}>
+          <Stack screenOptions={screenOptions}>
             <Stack.Screen name="index" options={{ headerShown: false, title: 'Fonzkart Partner' }} />
             <Stack.Screen name="apply" options={{ title: 'Become a partner' }} />
             <Stack.Screen name="rider/index" options={{ title: 'My pickups', headerShown: false }} />
@@ -36,6 +52,7 @@ export default function RootLayout() {
         <PartnerNotifications />
         <PickupAlarm />
         <LaunchIntro />
+       </AlertSoundProvider>
       </PartnerSessionProvider>
     </QueryClientProvider>
   );

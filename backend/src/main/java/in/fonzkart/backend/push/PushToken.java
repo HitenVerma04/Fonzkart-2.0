@@ -23,6 +23,12 @@ public class PushToken {
     private String platform;
 
     private String app;
+    /**
+     * The alert sound chosen in the Partner app (PushService.SOUNDS); null: the honk. Kept in the "sound" column, which
+     * PushSchema adds at startup and PushService reads and writes itself (not mapped, so schema validation is unchanged).
+     */
+    @jakarta.persistence.Transient
+    private String sound;
 
     private LocalDateTime createdAt;
 
@@ -39,11 +45,25 @@ public class PushToken {
 
     /** Points this phone at its current owner (exactly one of userId and riderId). */
     public void assign(String userId, String riderId, String platform, String app, LocalDateTime now) {
+        assign(userId, riderId, platform, app, null, now);
+    }
+
+    /** The same with the phone's alert sound (null: the honk). */
+    public void assign(String userId, String riderId, String platform, String app, String sound, LocalDateTime now) {
+        this.sound = sound;
         this.userId = userId;
         this.riderId = riderId;
         this.platform = platform;
         this.app = app;
         this.updatedAt = now;
+    }
+
+    public String getSound() {
+        return sound;
+    }
+
+    public void setSound(String sound) {
+        this.sound = sound;
     }
 
     public String getToken() {

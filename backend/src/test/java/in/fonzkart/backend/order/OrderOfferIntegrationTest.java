@@ -194,6 +194,26 @@ class OrderOfferIntegrationTest {
         assertThat(quiet.get("sound")).isEqualTo("default");
     }
 
+    @Test
+    void aPartnersChosenAlertSoundPlaysOnItsOwnChannel() throws Exception {
+        Map<String, Object> chime = PushService.message("ExponentPushToken[x]", "t", "b", Map.of(), true, null, "chime");
+        assertThat(chime.get("channelId")).isEqualTo("orders-chime");
+        assertThat(chime.get("sound")).isEqualTo("chime.wav");
+        // Unknown sounds and quiet pushes are unchanged.
+        assertThat(PushService.message("ExponentPushToken[x]", "t", "b", Map.of(), true, null, "nope").get("channelId")).isEqualTo("orders");
+        assertThat(PushService.message("ExponentPushToken[x]", "t", "b", Map.of(), false, null, "chime").get("channelId")).isEqualTo("default");
+
+        // The choice is saved with the phone's token.
+        Res saved = call("POST", "/api/push-tokens", p1, Map.of("token", "ExponentPushToken[sound1]", "platform", "android",
+                "app", "partner", "sound", "siren"));
+        assertThat(saved.status()).isEqualTo(200);
+        assertThat(jdbc.queryForObject("SELECT sound FROM \"PushToken\" WHERE token = 'ExponentPushToken[sound1]'", String.class))
+                .isEqualTo("siren");
+        call("POST", "/api/push-tokens", p1, Map.of("token", "ExponentPushToken[sound1]", "platform", "android", "app", "partner"));
+        assertThat(jdbc.queryForObject("SELECT sound FROM \"PushToken\" WHERE token = 'ExponentPushToken[sound1]'", String.class))
+                .isNull();
+    }
+
     // ------------------------------------------------------------------ helpers
 
     /** Places an order and ends its admin hold at once (the job does that after five minutes). */

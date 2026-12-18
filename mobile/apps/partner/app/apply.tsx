@@ -5,10 +5,11 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text } from 'react-native';
 import { useRouter } from 'expo-router';
 import { PartnerApplicationCode, PartnerApplicationForm } from '@fonzkart/staff';
-import { Button, Card, Notice, colors, font, spacing } from '@fonzkart/ui';
+import { Button, Card, Notice, font, spacing, makeStyles, useColors } from '@fonzkart/ui';
 import { pickDocument } from '../src/pickDocument';
 
 export default function Apply() {
+  const styles = useStyles();
   const router = useRouter();
   const [sent, setSent] = useState<{ id: string; email: string } | null>(null);
   const [done, setDone] = useState(false);
@@ -39,8 +40,8 @@ export default function Apply() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   page: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.lg, maxWidth: 720, width: '100%', alignSelf: 'center' },
   intro: { fontSize: font.body, color: colors.text, lineHeight: 22 },
   body: { fontSize: font.body, color: colors.text, lineHeight: 22 },
-});
+}));

@@ -1,17 +1,27 @@
 // Rider mode: the executive's pickups (the website's executive order list), refreshed every 20 s and on return.
-// A greeting on top, count tiles to pick a list, then the pickups as cards, over a still doodle background.
-import { useState } from 'react';
-import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+// Three pages on a bottom bar, in the field executive's road orange (partners have green):
+//   Pickups  the greeting and the pickups to do, as big cards
+//   To hub   devices picked up, to hand over at the hub
+//   History  finished and cancelled pickups, notifications and signing out
+// Over a still doodle background.
+import { useEffect, useState } from 'react';
+import { BackHandler, Linking, Platform, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import { useExecutiveInbox, useExecutiveOrders, type AppOrder } from '@fonzkart/api';
-import { ORDER_STATUS, isFailed, normalizeStatus, orderRef } from '@fonzkart/core';
-import { ErrorState, Loading, colors, spacing } from '@fonzkart/ui';
+import { ORDER_STATUS, config, isFailed, normalizeStatus, orderRef } from '@fonzkart/core';
+import { ErrorState, Loading, TAB_BAR_SPACE, TabBar, spacing, makeStyles, useColors } from '@fonzkart/ui';
 import { dayOf, slotOf } from '../../src/orderInfo';
 import { usePartnerSession } from '../../src/session';
-import { AccountSheet, CountTiles, EmptyList, HomeHeader, JobCard, PAGE_MAX, ScreenDoodles, SectionTitle, today } from '../../src/ui/Home';
-import type { IconName } from '../../src/ui/icons';
+import { ALERT_SOUNDS, useAlertSound } from '../../src/alertSound';
+import { SoundPicker } from '../../src/ui/SoundPicker';
+import {
+  AccountSheet, EXECUTIVE_LOOK, useRoleLook, EmptyList, HomeHeader, JobCard, PAGE_MAX, PageHeader, ScreenDoodles, SectionTitle, StageBar, today,
+} from '../../src/ui/Home';
+import { Icon, type IconName } from '../../src/ui/icons';
 
 type Tab = 'todo' | 'hub' | 'done' | 'cancelled';
+type Page = 'todo' | 'hub' | 'history';
+const LOOK = EXECUTIVE_LOOK;
 
 const TABS: { id: Tab; label: string; icon: IconName; empty: [string, string] }[] = [
   { id: 'todo', label: 'Pick up', icon: 'box', empty: ['All clear', 'No pickups assigned to you right now. New ones show up here, and your phone rings.'] },
@@ -29,14 +39,30 @@ const tabOf = (o: AppOrder): Tab => {
 };
 
 export default function RiderPickups() {
+  const colors = useColors();
+  const styles = useStyles();
   const router = useRouter();
   const { session, signOut } = usePartnerSession();
   const signedIn = session.status === 'executive';
   const orders = useExecutiveOrders(signedIn);
   const inbox = useExecutiveInbox(signedIn);
-  const [tab, setTab] = useState<Tab>('todo');
-  const [account, setAccount] = useState(false);
+  const [pageId, setPageId] = useState<Page>('todo');
+  const [past, setPast] = useState<Tab>('done');
+  const [profile, setProfile] = useState(false);
+  const look = useRoleLook(LOOK);
+  const [picker, setPicker] = useState(false);
+  const { sound: alertSound } = useAlertSound();
   const unread = inbox.data?.filter(n => !n.isRead).length ?? 0;
+  // Android back on the second or third page goes to Pickups first.
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (pageId === 'todo') return false;
+      setPageId('todo');
+      return true;
+    });
+    return () => sub.remove();
+  }, [pageId]);
 
   if (!signedIn) return <Redirect href="/" />;
   if (orders.isPending) return <Loading label="Loading your pickups…" />;
@@ -44,27 +70,41 @@ export default function RiderPickups() {
 
   const counts = { todo: 0, hub: 0, done: 0, cancelled: 0 } as Record<Tab, number>;
   orders.data.forEach(o => counts[tabOf(o)]++);
+  const tab: Tab = pageId === 'history' ? past : pageId;
   const list = orders.data.filter(o => tabOf(o) === tab);
   const current = TABS.find(t => t.id === tab)!;
   const summary = `${today()} · ${counts.todo === 0 ? 'no pickups waiting' : `${counts.todo} pickup${counts.todo === 1 ? '' : 's'} to do`}`;
+  const openInbox = () => router.push('/rider/inbox');
+
+  const header = pageId === 'todo' ? (
+    <View style={styles.head}>
+      <HomeHeader look={LOOK} name={session.executive.name} summary={summary} unread={unread}
+        onInbox={openInbox} onAccount={() => setProfile(true)} />
+      {list.length ? <SectionTitle title="To pick up" note={`${list.length} pickup${list.length === 1 ? '' : 's'}`} /> : null}
+    </View>
+  ) : pageId === 'hub' ? (
+    <View style={styles.head}>
+      <PageHeader look={LOOK} title="To hub" unread={unread} onInbox={openInbox} onAccount={() => setProfile(true)}
+        note={counts.hub === 0 ? 'Nothing to drop off' : `${counts.hub} device${counts.hub === 1 ? '' : 's'} to hand over at the hub`} />
+    </View>
+  ) : (
+    <View style={styles.head}>
+      <PageHeader look={LOOK} title="History" unread={unread} onInbox={openInbox} onAccount={() => setProfile(true)}
+        note="Your finished and cancelled pickups" />
+      <StageBar<Tab> value={past} onChange={setPast}
+        items={(['done', 'cancelled'] as Tab[]).map(id => ({ id, label: TABS.find(t => t.id === id)!.label, count: counts[id] }))} />
+    </View>
+  );
 
   return (
     <View style={styles.screen}>
-      <ScreenDoodles salt={202} />
+      <ScreenDoodles salt={pageId === 'todo' ? 202 : pageId === 'hub' ? 205 : 209} />
       <FlatList automaticallyAdjustKeyboardInsets
         data={list}
         keyExtractor={o => o.id}
         contentContainerStyle={styles.list}
-        refreshControl={<RefreshControl refreshing={orders.isRefetching} onRefresh={() => void orders.refetch()} colors={[colors.green]} tintColor={colors.green} />}
-        ListHeaderComponent={
-          <View style={styles.head}>
-            <HomeHeader name={session.executive.name} summary={summary} unread={unread}
-              onInbox={() => router.push('/rider/inbox')} onAccount={() => setAccount(true)} />
-            <CountTiles<Tab> value={tab} onChange={setTab}
-              items={TABS.map(t => ({ id: t.id, label: t.label, icon: t.icon, count: counts[t.id] }))} />
-            {list.length ? <SectionTitle title={tab === 'todo' ? 'To pick up' : current.label} note="Pull down to refresh" /> : null}
-          </View>
-        }
+        refreshControl={<RefreshControl refreshing={orders.isRefetching} onRefresh={() => void orders.refetch()} colors={[LOOK.accent]} tintColor={LOOK.accent} />}
+        ListHeaderComponent={header}
         ListEmptyComponent={<EmptyList title={current.empty[0]} message={current.empty[1]} />}
         renderItem={({ item }) => (
           <JobCard
@@ -81,16 +121,27 @@ export default function RiderPickups() {
           />
         )}
       />
-      <AccountSheet visible={account} onClose={() => setAccount(false)} name={session.executive.name}
+      <AccountSheet visible={profile} onClose={() => setProfile(false)} name={session.executive.name}
         role="Field executive" detail={session.executive.phone}
-        links={[{ icon: 'inbox', label: 'Notifications', note: unread ? `${unread} new` : undefined, onPress: () => router.push('/rider/inbox') }]}
+        links={[
+          { icon: 'inbox', label: 'Notifications', note: unread ? `${unread} new` : 'All read', onPress: openInbox },
+          { icon: 'bell', label: 'Alert sound', note: ALERT_SOUNDS.find(s => s.id === alertSound)?.label, onPress: () => setPicker(true) },
+          { icon: 'help', label: 'Help and support', note: 'Contact the Fonzkart team', onPress: () => void Linking.openURL(`${config.webUrl}/contact`) },
+        ]}
         onSignOut={() => void signOut()} />
+      <SoundPicker visible={picker} onClose={() => setPicker(false)} />
+      <TabBar<Page> value={pageId} onChange={setPageId} accent={LOOK.accent} accentSoft={look.soft}
+        items={[
+          { id: 'todo', label: 'Pickups', badge: counts.todo, icon: c => <Icon name="box" size={22} color={c} accent={c} /> },
+          { id: 'hub', label: 'To hub', badge: counts.hub, icon: c => <Icon name="hub" size={22} color={c} accent={c} /> },
+          { id: 'history', label: 'History', icon: c => <Icon name="check" size={22} color={c} accent={c} /> },
+        ]} />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   screen: { flex: 1, backgroundColor: colors.background },
-  list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center', flexGrow: 1 },
-  head: { gap: spacing.md },
-});
+  list: { paddingHorizontal: spacing.lg + 4, paddingBottom: TAB_BAR_SPACE + spacing.lg, gap: spacing.md, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center', flexGrow: 1 },
+  head: { gap: spacing.md, paddingBottom: spacing.xs },
+}));

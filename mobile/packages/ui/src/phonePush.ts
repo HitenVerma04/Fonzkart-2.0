@@ -28,7 +28,10 @@ export type PushData = Record<string, unknown> | undefined;
 export const LOUD_CHANNEL = 'orders';
 export const HONK_SOUND = 'honk.wav';
 
-async function phoneToken(channelName: string, loudChannelName?: string): Promise<string | null> {
+/** The loud channel for an alert sound: "orders" for the honk (as before), "orders-<id>" for the others. */
+export const loudChannelFor = (sound: string) => (sound === 'honk' ? LOUD_CHANNEL : `${LOUD_CHANNEL}-${sound}`);
+
+async function phoneToken(channelName: string, loudChannelName?: string, loudSounds?: { id: string; label: string }[]): Promise<string | null> {
   if (Platform.OS === 'web') return null;
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('default', {
@@ -46,6 +49,18 @@ async function phoneToken(channelName: string, loudChannelName?: string): Promis
         lightColor: '#16a34a',
         lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
       });
+      // One channel per other alert sound the app offers (a channel's sound cannot change).
+      for (const s of loudSounds ?? []) {
+        if (s.id === 'honk') continue;
+        await Notifications.setNotificationChannelAsync(loudChannelFor(s.id), {
+          name: `${loudChannelName} (${s.label.toLowerCase()})`,
+          importance: Notifications.AndroidImportance.MAX,
+          sound: `${s.id}.wav`,
+          vibrationPattern: [0, 400, 200, 400],
+          lightColor: '#16a34a',
+          lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+        });
+      }
     }
   }
   let { status } = await Notifications.getPermissionsAsync();
@@ -59,12 +74,16 @@ async function phoneToken(channelName: string, loudChannelName?: string): Promis
  * Registers this phone for whoever is signed in (`ownerId`: their user or executive id, null when signed out) and
  * handles incoming and tapped notifications.
  */
-export function usePhonePush({ ownerId, channelName, loudChannelName, register, unregister, onArrive, onOpen }: {
+export function usePhonePush({ ownerId, channelName, loudChannelName, loudSounds, sound, register, unregister, onArrive, onOpen }: {
   ownerId: string | null;
   /** The Android notification channel's name in the phone's settings ("Order updates"). */
   channelName: string;
   /** The loud channel's name ("New orders"), for apps that bundle the honk; none: no loud channel. */
   loudChannelName?: string;
+  /** Alert sounds the app bundles besides the honk, each on its own loud channel. */
+  loudSounds?: { id: string; label: string }[];
+  /** The chosen alert sound: registering again when it changes tells the backend. */
+  sound?: string;
   register: (token: string, platform: 'ios' | 'android') => Promise<unknown>;
   unregister: (token: string) => Promise<unknown>;
   /** A notification arrived while the app was open: refresh the inbox. */
@@ -86,7 +105,7 @@ export function usePhonePush({ ownerId, channelName, loudChannelName, register, 
       return;
     }
     let cancelled = false;
-    phoneToken(channelName, loudChannelName)
+    phoneToken(channelName, loudChannelName, loudSounds)
       .then(token => {
         if (cancelled || !token) return;
         registered.current = token;
@@ -94,7 +113,8 @@ export function usePhonePush({ ownerId, channelName, loudChannelName, register, 
       })
       .catch(() => undefined); // no Firebase / Apple push set up yet, or offline: the inbox still works
     return () => { cancelled = true; };
-  }, [ownerId, channelName, loudChannelName]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- loudSounds is a fixed list
+  }, [ownerId, channelName, loudChannelName, sound]);
 
   useEffect(() => {
     if (Platform.OS === 'web') return;

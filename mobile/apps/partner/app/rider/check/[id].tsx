@@ -18,7 +18,7 @@ import {
   batteryCycleBand, cleanSerial, deviceIdKind, formatInr, imageUrl, imeiProblem, parseAnswers, requiredGroups, priceFromSheet, serialProblem,
   splitDevice, stepsForDevice, withBatteryHealth, withBillRule, type Answers,
 } from '@fonzkart/core';
-import { Button, Card, EmptyState, ErrorState, Loading, Notice, QuestionStepView, TextField, TextPrompt, colors, font, radius, spacing } from '@fonzkart/ui';
+import { Button, Card, EmptyState, ErrorState, Loading, Notice, QuestionStepView, TextField, TextPrompt, font, radius, spacing, makeStyles, useColors } from '@fonzkart/ui';
 import { ImeiScanner } from '../../../src/ImeiScanner';
 
 const MAX_PHOTOS = 6;
@@ -26,6 +26,7 @@ const MAX_PHOTOS = 6;
 const MIN_PHOTOS = 2;
 
 export default function DeviceCheck() {
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const client = useQueryClient();
@@ -297,6 +298,7 @@ export default function DeviceCheck() {
 function ImeiResult({ orderId, imei, label, onIssue }: {
   orderId: string | undefined; imei: string; label: string; onIssue: (issue: string | null) => void;
 }) {
+  const styles = useStyles();
   const problem = imei.length === 15 ? imeiProblem(imei) : null;
   const check = useImeiCheck(orderId, problem ? '' : imei);
   const result = check.data;
@@ -319,11 +321,11 @@ function ImeiResult({ orderId, imei, label, onIssue }: {
   return <Notice tone={tone} text={result.message} />;
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   page: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.lg, maxWidth: 720, width: '100%', alignSelf: 'center' },
   muted: { fontSize: font.small, color: colors.muted },
   photos: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   photo: { width: 88, height: 88, borderRadius: radius.sm, backgroundColor: colors.placeholder },
   row: { flexDirection: 'row', gap: spacing.md },
   flex: { flex: 1 },
-});
+}));

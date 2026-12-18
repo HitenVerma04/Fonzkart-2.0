@@ -8,6 +8,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { executiveApi, executiveKeys, notificationsApi, pushApi, staffKeys, staffOrdersApi, useExecutiveInbox, useStaffInbox } from '@fonzkart/api';
 import { InAppNotifier, usePhonePush, type InboxItem, type PushData } from '@fonzkart/ui';
 import { clearAlarmNotifications, setUpAlarmButtons } from './PickupAlarm';
+import { ALERT_SOUNDS, useAlertSound } from './alertSound';
 import { usePartnerSession } from './session';
 
 export function PartnerNotifications() {
@@ -50,11 +51,14 @@ export function PartnerNotifications() {
     }
   };
 
+  const { sound } = useAlertSound();
   usePhonePush({
     ownerId,
     channelName: 'Pickups and orders',
-    loudChannelName: 'New orders and pickups (honk)',
-    register: (token, platform) => pushApi.register(token, platform, 'partner'),
+    loudChannelName: 'New orders and pickups',
+    loudSounds: ALERT_SOUNDS.map(s => ({ id: s.id, label: s.label })),
+    sound,
+    register: (token, platform) => pushApi.register(token, platform, 'partner', sound),
     unregister: token => pushApi.unregister(token),
     onArrive: refresh,
     onOpen: (data: PushData, action?: string) => {

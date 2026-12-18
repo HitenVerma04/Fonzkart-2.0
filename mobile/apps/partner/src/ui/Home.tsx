@@ -1,15 +1,16 @@
 // The Partner app's home screens, piece by piece: a still doodle background made for the screen from the launch
 // intro's doodles, a header with the greeting, count tiles that pick a list, pickup cards, an empty state with a
-// doodle and an account sheet. Same paper, ink and green as the intro; nothing moves once the app is open.
+// doodle and an account sheet. Same paper, ink and green as the intro; the background never moves once the app is
+// open (only the tab highlights slide).
 import type { ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { G } from 'react-native-svg';
 import { formatInr, statusLabel } from '@fonzkart/core';
-import { StatusBadge, colors, font, radius, spacing } from '@fonzkart/ui';
+import { StatusBadge, useSlidingPill, font, radius, spacing, makeStyles, useColors, useTheme, type ThemePreference } from '@fonzkart/ui';
 import { DoodleWall } from '../launch/DoodleWall';
 import { Paths, launchVariant } from '../launch/LiveScene';
-import { INK, PAPER, Pen, riderSprite } from '../launch/scene';
+import { INK, Pen, riderSprite } from '../launch/scene';
 import { Icon, deviceIcon, type IconName } from './icons';
 
 /** The widest a home screen's content gets (tablets, the web). */
@@ -31,10 +32,13 @@ export function today(now = new Date()): string {
 }
 
 function RoundButton({ icon, label, badge, onPress }: { icon: IconName; label: string; badge?: number; onPress: () => void }) {
+  const styles = useStyles();
+  const { scheme } = useTheme();
+  const dark = scheme === 'dark';
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={badge ? `${label}, ${badge} new` : label} hitSlop={6}
-      style={({ pressed }) => [styles.round, pressed && styles.roundPressed]}>
-      <Icon name={icon} size={22} />
+      style={({ pressed }) => [styles.round, dark && styles.roundDark, pressed && styles.roundPressed]}>
+      <Icon name={icon} size={22} color={dark ? '#e7ecf2' : undefined} accent={dark ? '#6ad394' : undefined} />
       {badge ? (
         <View style={styles.badge}><Text style={styles.badgeText}>{badge > 9 ? '9+' : badge}</Text></View>
       ) : null}
@@ -48,29 +52,64 @@ function RoundButton({ icon, label, badge, onPress }: { icon: IconName; label: s
  */
 export function ScreenDoodles({ salt, count = 40, strength = 0.42 }: { salt: number; count?: number; strength?: number }) {
   const { width, height } = useWindowDimensions();
-  return <DoodleWall width={width} height={height} seed={launchVariant.seed + salt} pick={count} strength={strength} density={0.6} />;
+  const { scheme } = useTheme();
+  // In dark mode the doodles are a soft texture: clearly there, never loud.
+  return <DoodleWall width={width} height={height} seed={launchVariant.seed + salt} pick={count} strength={scheme === 'dark' ? strength * 0.55 : strength} density={0.6}
+    color={scheme === 'dark' ? '#7ee2a8' : undefined} />;
+}
+
+/** Each kind of user gets their own colour: partners the brand green, field executives a road orange. */
+export type RoleLook = { label: string; accent: string; soft: string; ink: string; dark: { soft: string; ink: string } };
+export const PARTNER_LOOK: RoleLook = {
+  label: 'Partner', accent: '#16a34a', soft: '#f0fdf4', ink: '#15803d', dark: { soft: 'rgba(106,211,148,0.10)', ink: '#6ad394' },
+};
+export const EXECUTIVE_LOOK: RoleLook = {
+  label: 'Field executive', accent: '#ea580c', soft: '#ffedd5', ink: '#9a3412', dark: { soft: 'rgba(251,146,60,0.12)', ink: '#fdba74' },
+};
+
+/** The look's colours for the current light or dark mode. */
+export function useRoleLook(look: RoleLook): RoleLook {
+  const { scheme } = useTheme();
+  return scheme === 'dark' ? { ...look, ...look.dark } : look;
+}
+
+/** A small pill naming who the app is for ("PARTNER", "FIELD EXECUTIVE"). */
+export function RolePill({ look: base }: { look: RoleLook }) {
+  const styles = useStyles();
+  const look = useRoleLook(base);
+  return (
+    <View style={[styles.rolePill, { backgroundColor: look.soft, borderColor: look.accent }]}>
+      <View style={[styles.roleDot, { backgroundColor: look.accent }]} />
+      <Text style={[styles.roleText, { color: look.ink }]}>{look.label}</Text>
+    </View>
+  );
 }
 
 /** The top of a home screen: greeting, name, the inbox and account buttons, a summary line, then `children`. */
-export function HomeHeader({ name, summary, unread, onInbox, onAccount, children }: {
+export function HomeHeader({ name, summary, unread, onInbox, onAccount, look, children }: {
   name: string;
   summary: string;
   unread: number;
   onInbox: () => void;
   onAccount: () => void;
+  /** Whose app this is: a pill above the greeting, in their colour. */
+  look?: RoleLook;
   /** Shown under the summary (shortcuts, say). */
   children?: ReactNode;
 }) {
+  const { scheme } = useTheme();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
+      {look ? <RolePill look={look} /> : null}
       <View style={styles.topRow}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.kicker}>{greeting()}</Text>
+          <Text style={[styles.kicker, look && { color: scheme === 'dark' ? look.dark.ink : look.ink }]}>{greeting()}</Text>
           <Text style={styles.name} numberOfLines={1}>{name}</Text>
         </View>
         <RoundButton icon="bell" label="Notifications" badge={unread} onPress={onInbox} />
-        <RoundButton icon="user" label="Account" onPress={onAccount} />
+        <RoundButton icon="user" label="Profile" onPress={onAccount} />
       </View>
       <Text style={styles.summary}>{summary}</Text>
       {children}
@@ -85,6 +124,8 @@ export function CountTiles<T extends string>({ items, value, onChange, scroll }:
   onChange: (id: T) => void;
   scroll?: boolean;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const tiles = items.map(item => {
     const on = item.id === value;
     return (
@@ -111,6 +152,7 @@ export function CountTiles<T extends string>({ items, value, onChange, scroll }:
 
 /** Round shortcuts in a row (they wrap when they do not fit). */
 export function LinkChips({ items }: { items: { icon: IconName; label: string; onPress: () => void }[] }) {
+  const styles = useStyles();
   return (
     <View style={styles.chips}>
       {items.map(item => (
@@ -130,6 +172,8 @@ export function FocusTiles<T extends string>({ items, value, onChange }: {
   value: T;
   onChange: (id: T) => void;
 }) {
+  const { scheme } = useTheme();
+  const styles = useStyles();
   return (
     <View style={styles.focusRow} accessibilityRole="tablist">
       {items.map(item => {
@@ -138,7 +182,7 @@ export function FocusTiles<T extends string>({ items, value, onChange }: {
         return (
           <Pressable key={item.id} onPress={() => onChange(item.id)} accessibilityRole="tab" accessibilityState={{ selected: on }}
             accessibilityLabel={`${item.label}: ${item.count}`}
-            style={({ pressed }) => [styles.focus, on && styles.focusOn, pressed && !on && styles.tilePressed]}>
+            style={({ pressed }) => [styles.focus, on && styles.focusOn, on && scheme === 'dark' && styles.focusOnDark, pressed && !on && styles.tilePressed]}>
             <View style={styles.focusTop}>
               <View style={[styles.focusIcon, on && styles.focusIconOn]}><Icon name={item.icon} size={22} /></View>
               <Text style={[styles.focusCount, on && styles.tileCountOn]}>{item.count}</Text>
@@ -161,14 +205,18 @@ export function StageBar<T extends string>({ items, value, onChange }: {
   value: T;
   onChange: (id: T) => void;
 }) {
+  const styles = useStyles();
+  // The highlight slides from the old stage to the new one.
+  const pill = useSlidingPill(Math.max(0, items.findIndex(item => item.id === value)));
   return (
     <View style={styles.stages} accessibilityRole="tablist">
-      {items.map(item => {
+      <Animated.View pointerEvents="none" style={[pill.pillStyle, styles.stageOn, { borderRadius: radius.md }]} />
+      {items.map((item, i) => {
         const on = item.id === value;
         return (
           <Pressable key={item.id} onPress={() => onChange(item.id)} accessibilityRole="tab" accessibilityState={{ selected: on }}
-            accessibilityLabel={`${item.label}: ${item.count}`}
-            style={({ pressed }) => [styles.stage, on && styles.stageOn, pressed && !on && styles.tilePressed]}>
+            accessibilityLabel={`${item.label}: ${item.count}`} onLayout={pill.onLayout(i)}
+            style={({ pressed }) => [styles.stage, pressed && !on && styles.tilePressed]}>
             <Text style={[styles.stageCount, on && styles.tileCountOn]}>{item.count}</Text>
             <Text style={[styles.stageLabel, on && styles.tileLabelOn]} numberOfLines={2}>{item.label}</Text>
           </Pressable>
@@ -180,6 +228,7 @@ export function StageBar<T extends string>({ items, value, onChange }: {
 
 /** A heading over a list, with a short note on the right. */
 export function SectionTitle({ title, note }: { title: string; note?: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>{title}</Text>
@@ -201,6 +250,7 @@ export function JobCard({ device, orderRef, customer, price, status, lines, flag
   flag?: string | null;
   onPress: () => void;
 }) {
+  const styles = useStyles();
   const shown = lines.filter(l => l.text);
   return (
     <Pressable onPress={onPress} accessibilityRole="button"
@@ -256,7 +306,66 @@ function EmptyDoodle() {
   );
 }
 
+/** The top of a second or third page: its title, a note, and the notifications button. */
+export function PageHeader({ title, note, unread, onInbox, onAccount, look }: {
+  title: string;
+  note?: string;
+  unread: number;
+  onInbox: () => void;
+  onAccount: () => void;
+  look: RoleLook;
+}) {
+  const styles = useStyles();
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
+      <RolePill look={look} />
+      <View style={styles.topRow}>
+        <Text style={[styles.name, { flex: 1 }]} numberOfLines={1}>{title}</Text>
+        <RoundButton icon="bell" label="Notifications" badge={unread} onPress={onInbox} />
+        <RoundButton icon="user" label="Profile" onPress={onAccount} />
+      </View>
+      {note ? <Text style={styles.summary}>{note}</Text> : null}
+    </View>
+  );
+}
+
+/** A card of rows that each open a screen: the account page's settings and shortcuts. */
+export function MenuCard({ title, rows }: {
+  title?: string;
+  rows: { icon: IconName; label: string; note?: string; badge?: number; onPress: () => void; danger?: boolean }[];
+}) {
+  const colors = useColors();
+  const styles = useStyles();
+  return (
+    <View style={{ gap: spacing.sm }}>
+      {title ? <SectionTitle title={title} /> : null}
+      <View style={styles.menuCard}>
+        {rows.map((row, i) => (
+          <View key={row.label}>
+          {i > 0 ? <View style={styles.menuRowLine} /> : null}
+          <Pressable onPress={row.onPress} accessibilityRole="button"
+            accessibilityLabel={[row.label, row.note].filter(Boolean).join('. ')}
+            style={({ pressed }) => [styles.menuRow, pressed && styles.linkPressed]}>
+            <View style={styles.menuIcon}>
+              <Icon name={row.icon} size={20} accent={row.danger ? colors.danger : INK.green} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.linkLabel, row.danger && { color: colors.danger }]}>{row.label}</Text>
+              {row.note ? <Text style={styles.linkNote} numberOfLines={1}>{row.note}</Text> : null}
+            </View>
+            {row.badge ? <View style={styles.menuBadge}><Text style={styles.badgeText}>{row.badge}</Text></View> : null}
+            {row.danger ? null : <Icon name="chevron" size={18} color={INK.soft} />}
+          </Pressable>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 export function EmptyList({ title, message }: { title: string; message: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.empty}>
       <EmptyDoodle />
@@ -266,8 +375,37 @@ export function EmptyList({ title, message }: { title: string; message: string }
   );
 }
 
-/** The account sheet: who is signed in, shortcuts, and signing out. */
-export function AccountSheet({ visible, name, detail, role, links, onSignOut, onClose }: {
+const APPEARANCE: { id: ThemePreference; label: string }[] = [
+  { id: 'system', label: 'Phone setting' },
+  { id: 'light', label: 'Light' },
+  { id: 'dark', label: 'Dark' },
+];
+
+/** Light or dark mode: follow the phone, or always light, or always dark. */
+function Appearance() {
+  const colors = useColors();
+  const styles = useStyles();
+  const { preference, setPreference } = useTheme();
+  return (
+    <View style={styles.appearance}>
+      <Text style={styles.appearanceLabel}>Appearance</Text>
+      <View style={styles.segments} accessibilityRole="radiogroup">
+        {APPEARANCE.map(a => {
+          const on = a.id === preference;
+          return (
+            <Pressable key={a.id} onPress={() => setPreference(a.id)} accessibilityRole="radio" accessibilityState={{ checked: on }}
+              style={[styles.segment, on && { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <Text style={[styles.segmentText, on && { color: colors.text, fontWeight: '800' }]}>{a.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+/** The profile sheet: who is signed in, `children` (appearance, say), shortcuts, help, and signing out. */
+export function AccountSheet({ visible, name, detail, role, links, onSignOut, onClose, children }: {
   visible: boolean;
   name: string;
   detail?: string | null;
@@ -275,7 +413,10 @@ export function AccountSheet({ visible, name, detail, role, links, onSignOut, on
   links: { icon: IconName; label: string; note?: string; onPress: () => void }[];
   onSignOut: () => void;
   onClose: () => void;
+  children?: ReactNode;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
@@ -289,6 +430,8 @@ export function AccountSheet({ visible, name, detail, role, links, onSignOut, on
             <Text style={styles.whoDetail} numberOfLines={1}>{[role, detail].filter(Boolean).join(' · ')}</Text>
           </View>
         </View>
+        <Appearance />
+        {children}
         {links.map(link => (
           <Pressable key={link.label} onPress={() => { onClose(); link.onPress(); }} accessibilityRole="button"
             style={({ pressed }) => [styles.link, pressed && styles.linkPressed]}>
@@ -310,17 +453,36 @@ export function AccountSheet({ visible, name, detail, role, links, onSignOut, on
   );
 }
 
-const styles = StyleSheet.create({
-  header: { gap: spacing.sm, paddingBottom: spacing.md },
+const useStyles = makeStyles(colors => ({
+  header: { gap: spacing.xs + 2, paddingBottom: spacing.xs },
+  rolePill: {
+    flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', borderWidth: 1, borderRadius: radius.pill,
+    paddingHorizontal: 10, paddingVertical: 3, marginBottom: spacing.xs,
+  },
+  roleDot: { width: 7, height: 7, borderRadius: 4 },
+  roleText: { fontSize: font.tiny, fontWeight: '800', letterSpacing: 0.8, textTransform: 'uppercase' },
+  menuCard: {
+    backgroundColor: colors.surface, borderRadius: radius.lg + 2, borderWidth: 1, borderColor: colors.border, overflow: 'hidden',
+  },
+  menuRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md + 2 },
+  // The line between rows starts under the text, not under the icon.
+  menuRowLine: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginLeft: spacing.lg + 38 + spacing.md },
+  menuIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: colors.placeholder, alignItems: 'center', justifyContent: 'center' },
+  menuBadge: {
+    minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: colors.danger, alignItems: 'center',
+    justifyContent: 'center',
+  },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  kicker: { fontSize: font.small, fontWeight: '700', color: colors.greenDark, letterSpacing: 0.3 },
-  name: { fontSize: 26, fontWeight: '800', color: colors.navy },
-  summary: { fontSize: font.small, color: colors.muted, marginTop: -2 },
+  kicker: { fontSize: font.small, fontWeight: '700', color: colors.greenDark, letterSpacing: 0.2 },
+  name: { fontSize: 28, lineHeight: 34, fontWeight: '800', color: colors.navy, letterSpacing: -0.4 },
+  summary: { fontSize: font.small + 1, lineHeight: 20, color: colors.muted },
   round: {
     width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center',
     backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border,
   },
   roundPressed: { backgroundColor: colors.greenSoft, borderColor: colors.greenBorder },
+  // Dark mode: a lighter button so the bell and profile stand out.
+  roundDark: { backgroundColor: '#2a3542', borderColor: '#3b4756' },
   badge: {
     position: 'absolute', top: -2, right: -2, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4,
     backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.background,
@@ -337,13 +499,15 @@ const styles = StyleSheet.create({
 
   focusRow: { flexDirection: 'row', gap: spacing.sm + 2 },
   focus: {
-    flex: 1, backgroundColor: colors.surface, borderRadius: radius.lg + 2, borderWidth: 1, borderColor: colors.border,
+    flex: 1, backgroundColor: 'transparent', borderRadius: radius.lg + 2, borderWidth: 1, borderColor: colors.border,
     padding: spacing.md, gap: 6,
   },
   focusOn: { backgroundColor: colors.greenSoft, borderColor: colors.green },
+  // Dark mode: a quieter outline, no glow.
+  focusOnDark: { backgroundColor: '#1d3529', borderColor: 'rgba(106,211,148,0.45)' },
   focusTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 2 },
   focusIcon: {
-    width: 40, height: 40, borderRadius: 20, backgroundColor: PAPER, borderWidth: 1, borderColor: '#e3eae6',
+    width: 40, height: 40, borderRadius: 20, backgroundColor: colors.placeholder, borderWidth: 1, borderColor: colors.border,
     alignItems: 'center', justifyContent: 'center',
   },
   focusIconOn: { backgroundColor: colors.surface, borderColor: colors.greenBorder },
@@ -379,9 +543,10 @@ const styles = StyleSheet.create({
   tileLabel: { fontSize: font.tiny + 0.5, fontWeight: '700', color: colors.muted },
   tileLabelOn: { color: colors.greenDark },
 
-  section: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: spacing.sm },
-  sectionTitle: { fontSize: font.heading, fontWeight: '800', color: colors.navy },
-  sectionNote: { fontSize: font.tiny + 1, color: colors.muted },
+  // Section headings: small capitals in navy, clearly a heading without competing with the page title or the cards.
+  section: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.md, marginBottom: -2 },
+  sectionTitle: { fontSize: 12.5, fontWeight: '800', color: colors.navy, letterSpacing: 1, textTransform: 'uppercase' },
+  sectionNote: { fontSize: font.tiny + 1, fontWeight: '600', color: colors.muted },
 
   card: {
     backgroundColor: colors.surface, borderRadius: radius.lg + 2, borderWidth: 1, borderColor: colors.border,
@@ -391,10 +556,10 @@ const styles = StyleSheet.create({
   flag: { fontSize: font.tiny + 1, fontWeight: '800', color: colors.greenDark, letterSpacing: 0.3 },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   deviceIcon: {
-    width: 46, height: 46, borderRadius: 14, backgroundColor: PAPER, borderWidth: 1, borderColor: '#e3eae6',
+    width: 46, height: 46, borderRadius: 14, backgroundColor: colors.placeholder, borderWidth: 1, borderColor: colors.border,
     alignItems: 'center', justifyContent: 'center',
   },
-  device: { fontSize: font.body + 1, fontWeight: '800', color: colors.text },
+  device: { fontSize: font.body + 1, fontWeight: '700', color: colors.text },
   ref: { fontSize: font.small - 1, color: colors.muted },
   lines: { gap: 6, paddingTop: spacing.sm + 2, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   line: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
@@ -423,4 +588,9 @@ const styles = StyleSheet.create({
   linkLabel: { fontSize: font.body, fontWeight: '700', color: colors.text },
   linkNote: { fontSize: font.small - 1, color: colors.muted },
   signOut: { marginTop: spacing.xs, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, borderRadius: 0 },
-});
+  appearance: { gap: spacing.sm, paddingVertical: spacing.sm },
+  appearanceLabel: { fontSize: font.small, fontWeight: '700', color: colors.muted },
+  segments: { flexDirection: 'row', backgroundColor: colors.placeholder, borderRadius: radius.pill, padding: 3, gap: 3 },
+  segment: { flex: 1, alignItems: 'center', paddingVertical: spacing.sm, borderRadius: radius.pill, borderWidth: 1, borderColor: 'transparent' },
+  segmentText: { fontSize: font.small, fontWeight: '600', color: colors.muted },
+}));

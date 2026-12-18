@@ -6,7 +6,7 @@ import { Redirect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { authApi, executiveApi, setAuthToken } from '@fonzkart/api';
 import { cleanPhone, emailOrPhoneProblem, passwordProblem, phoneProblem } from '@fonzkart/core';
-import { Button, Loading, Notice, TextField, colors, font, radius, spacing } from '@fonzkart/ui';
+import { Button, Loading, Notice, TextField, font, radius, spacing, makeStyles, useColors } from '@fonzkart/ui';
 import { STAFF_ELSEWHERE, usePartnerSession } from '../src/session';
 import { ScreenDoodles } from '../src/ui/Home';
 
@@ -16,6 +16,7 @@ const WORDMARK = require('../../../brand/fonzkart_wordmark.png');
 const WORDMARK_RATIO = 346 / 1408;
 
 export default function Start() {
+  const styles = useStyles();
   const { session, signIn } = usePartnerSession();
   const router = useRouter();
   const [mode, setMode] = useState<Mode>('account');
@@ -148,7 +149,7 @@ export default function Start() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   safe: { flex: 1, backgroundColor: colors.background },
   scroll: { flexGrow: 1, justifyContent: 'center', paddingBottom: spacing.xxl },
   page: {
@@ -165,4 +166,4 @@ const styles = StyleSheet.create({
   apply: { marginTop: spacing.sm, gap: spacing.sm, alignItems: 'stretch' },
   applyText: { fontSize: font.small, color: colors.muted, textAlign: 'center' },
   app: { fontSize: 12, fontWeight: '800', color: colors.green, letterSpacing: 6 },
-});
+}));

@@ -3,13 +3,14 @@
 import { useState } from 'react';
 import { Modal, StyleSheet, Text, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { Button, colors, font, spacing } from '@fonzkart/ui';
+import { Button, font, spacing, makeStyles, useColors } from '@fonzkart/ui';
 
 export function ImeiScanner({ visible, onScanned, onClose }: {
   visible: boolean;
   onScanned: (imei: string) => void;
   onClose: () => void;
 }) {
+  const styles = useStyles();
   const [permission, requestPermission] = useCameraPermissions();
   const [last, setLast] = useState('');
 
@@ -42,11 +43,11 @@ export function ImeiScanner({ visible, onScanned, onClose }: {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   screen: { flex: 1, backgroundColor: colors.navy },
   camera: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.lg, padding: spacing.xl },
   footer: { padding: spacing.lg, gap: spacing.md, backgroundColor: colors.surface },
   text: { fontSize: font.body, color: colors.text, textAlign: 'center' },
   light: { color: colors.white },
-});
+}));

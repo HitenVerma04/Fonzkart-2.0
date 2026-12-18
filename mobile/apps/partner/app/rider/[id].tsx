@@ -10,12 +10,13 @@ import {
   ORDER_STATUS, displayPhone, failureReasonOf, formatInr, imageUrl, normalizeStatus, orderRef, pendingPaymentConfirmOf,
   pendingPriceConfirmOf, priceReviewOf, telHref,
 } from '@fonzkart/core';
-import { Button, Card, ErrorState, InfoRow, Loading, Notice, StatusBadge, TextField, TextPrompt, colors, font, spacing } from '@fonzkart/ui';
+import { Button, Card, ErrorState, InfoRow, Loading, Notice, StatusBadge, TextField, TextPrompt, font, spacing, makeStyles, useColors } from '@fonzkart/ui';
 import { customerPhone, dayOf, directionsUrl, paymentDetails, slotOf } from '../../src/orderInfo';
 
 type Prompt = 'fail' | 'decline' | 'paid' | 'anyway' | null;
 
 export default function Pickup() {
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const client = useQueryClient();
@@ -276,7 +277,7 @@ export default function Pickup() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   page: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.lg, maxWidth: 720, width: '100%', alignSelf: 'center' },
   device: { fontSize: font.heading, fontWeight: '800', color: colors.navy },
   price: { fontSize: 28, fontWeight: '800', color: colors.green },
@@ -289,4 +290,4 @@ const styles = StyleSheet.create({
   photos: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   photo: { width: 96, height: 96, borderRadius: 8, backgroundColor: colors.placeholder },
   actions: { gap: spacing.md },
-});
+}));

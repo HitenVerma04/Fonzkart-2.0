@@ -9,14 +9,12 @@ import {
   ORDER_STATUS, displayPhone, failureReasonOf, orderRef, formatInr, imageUrl, isAssignable, isCompleted, isFailed, normalizeStatus,
   parseAnswers, payoutOf, pendingPaymentConfirmOf, pendingPriceConfirmOf, priceReviewOf, telHref, trackerSteps,
 } from '@fonzkart/core';
-import {
-  Button, Card, EmptyState, ErrorState, InfoRow, ListPicker, Loading, Notice, StatusBadge, TextPrompt, Tracker, colors, font,
-  formatDateTime, spacing,
-} from '@fonzkart/ui';
+import { Button, Card, EmptyState, ErrorState, InfoRow, ListPicker, Loading, Notice, StatusBadge, TextPrompt, Tracker, font, formatDateTime, spacing, makeStyles, useColors } from '@fonzkart/ui';
 
 type Prompt = 'approveOther' | 'reject' | 'fail' | 'paid' | null;
 
 export function StaffOrderDetail({ orderId, onDeleted }: { orderId: string; onDeleted?: () => void }) {
+  const styles = useStyles();
   const client = useQueryClient();
   const page = useStaffOrders(true);
   const [picker, setPicker] = useState<'rider' | 'partner' | null>(null);
@@ -258,7 +256,7 @@ export function StaffOrderDetail({ orderId, onDeleted }: { orderId: string; onDe
   }
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   page: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.lg, maxWidth: 720, width: '100%', alignSelf: 'center' },
   device: { fontSize: font.heading, fontWeight: '800', color: colors.navy },
   price: { fontSize: 28, fontWeight: '800', color: colors.green },
@@ -266,4 +264,4 @@ const styles = StyleSheet.create({
   actions: { gap: spacing.sm },
   photos: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   photo: { width: 88, height: 88, borderRadius: 8, backgroundColor: colors.placeholder },
-});
+}));

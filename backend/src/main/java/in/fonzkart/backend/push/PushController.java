@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/push-tokens")
 public class PushController {
 
-    public record TokenRequest(String token, String platform, String app) {
+    public record TokenRequest(String token, String platform, String app, String sound) {
     }
 
     private final PushService push;
@@ -59,7 +59,7 @@ public class PushController {
         if (userId == null && riderId == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("success", false));
         }
-        boolean ok = push.register(r.token(), r.platform(), r.app(), userId, riderId);
+        boolean ok = push.register(r.token(), r.platform(), r.app(), userId, riderId, r.sound());
         return ok ? ResponseEntity.ok(Map.of("success", true)) : ResponseEntity.badRequest().body(Map.of("success", false));
     }
 

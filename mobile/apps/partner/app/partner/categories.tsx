@@ -9,17 +9,18 @@ import { useQueryClient } from '@tanstack/react-query';
 import {
   categoryNames, partnerCategoriesApi, partnerCategoriesError, partnerCategoryKeys, staffKeys, useMyCategories, type CategoryRequestItem,
 } from '@fonzkart/api';
-import { Button, Card, ErrorState, Loading, Notice, colors, font, formatDateTime, radius, spacing } from '@fonzkart/ui';
+import { Button, Card, ErrorState, Loading, Notice, font, formatDateTime, radius, spacing, makeStyles, useColors } from '@fonzkart/ui';
 import { usePartnerSession } from '../../src/session';
 
-const STATUS: Record<CategoryRequestItem['status'], { label: string; color: string; background: string }> = {
-  PENDING: { label: 'Waiting for approval', color: '#92400e', background: '#fffbeb' },
-  APPROVED: { label: 'Approved', color: '#166534', background: '#dcfce7' },
-  REJECTED: { label: 'Not approved', color: '#991b1b', background: '#fef2f2' },
-  CANCELLED: { label: 'Cancelled', color: '#4b5563', background: '#f3f4f6' },
+const STATUS: Record<CategoryRequestItem['status'], { label: string; tone: 'amber' | 'green' | 'red' | 'gray' }> = {
+  PENDING: { label: 'Waiting for approval', tone: 'amber' },
+  APPROVED: { label: 'Approved', tone: 'green' },
+  REJECTED: { label: 'Not approved', tone: 'red' },
+  CANCELLED: { label: 'Cancelled', tone: 'gray' },
 };
 
 function Tick({ label, on, hint, disabled, onPress }: { label: string; on: boolean; hint?: string; disabled?: boolean; onPress?: () => void }) {
+  const styles = useStyles();
   return (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="checkbox" accessibilityState={{ checked: on, disabled }}
       style={[styles.tick, on && styles.tickOn, disabled && styles.tickDisabled]}>
@@ -33,6 +34,8 @@ function Tick({ label, on, hint, disabled, onPress }: { label: string; on: boole
 }
 
 export default function DeviceCategories() {
+  const colors = useColors();
+  const styles = useStyles();
   const client = useQueryClient();
   const { session } = usePartnerSession();
   const signedIn = session.status === 'partner';
@@ -162,7 +165,7 @@ export default function DeviceCategories() {
         return (
           <View key={r.id} style={styles.request}>
             <View style={styles.rowBetween}>
-              <Text style={[styles.badge, { color: s.color, backgroundColor: s.background }]}>{s.label}</Text>
+              <Text style={[styles.badge, { color: colors.tones[s.tone].text, backgroundColor: colors.tones[s.tone].background }]}>{s.label}</Text>
               <Text style={styles.muted}>{formatDateTime(r.createdAt)}</Text>
             </View>
             <Text style={styles.names}>{categoryNames(r.categories)}</Text>
@@ -179,7 +182,7 @@ export default function DeviceCategories() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   page: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md, maxWidth: 720, width: '100%', alignSelf: 'center' },
   muted: { fontSize: font.small, color: colors.muted },
   sectionTitle: { fontSize: font.heading, fontWeight: '800', color: colors.navy, marginTop: spacing.sm },
@@ -195,7 +198,7 @@ const styles = StyleSheet.create({
   check: { color: colors.white, fontSize: 14, fontWeight: '900' },
   tickText: { flex: 1, gap: 1 },
   tickLabel: { fontSize: font.body, fontWeight: '700', color: colors.text },
-  warn: { gap: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: '#fcd34d', backgroundColor: '#fffbeb', padding: spacing.md },
+  warn: { gap: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: colors.warning.border, backgroundColor: colors.warning.background, padding: spacing.md },
   warnText: { fontSize: font.small, color: '#92400e' },
   row: { flexDirection: 'row', gap: spacing.sm, justifyContent: 'flex-end' },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
@@ -206,4 +209,4 @@ const styles = StyleSheet.create({
   request: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md, gap: 6 },
   badge: { fontSize: font.tiny, fontWeight: '800', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3, overflow: 'hidden' },
   names: { fontSize: font.body, fontWeight: '700', color: colors.text },
-});
+}));

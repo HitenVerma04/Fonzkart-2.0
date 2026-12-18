@@ -130,8 +130,9 @@ export const customerOrdersApi = {
  * notifications also arrive as phone notifications; removed again at sign-out.
  */
 export const pushApi = {
-  register: async (token: string, platform: 'ios' | 'android', app: 'customer' | 'partner' | 'admin') =>
-    (await request<{ success: boolean }>('POST', '/api/push-tokens', { body: { token, platform, app } })).data,
+  /** `sound`: the alert sound chosen in the Partner app (the backend picks its channel); none: the honk. */
+  register: async (token: string, platform: 'ios' | 'android', app: 'customer' | 'partner' | 'admin', sound?: string) =>
+    (await request<{ success: boolean }>('POST', '/api/push-tokens', { body: sound ? { token, platform, app, sound } : { token, platform, app } })).data,
   unregister: async (token: string) =>
     (await request<{ success: boolean }>('DELETE', '/api/push-tokens', { body: { token } })).data,
 };

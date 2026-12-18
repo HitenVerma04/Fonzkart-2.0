@@ -5,9 +5,10 @@ import { Alert, FlatList, Platform, RefreshControl, StyleSheet, Text, View } fro
 import { useQueryClient } from '@tanstack/react-query';
 import { ridersApi, useRidersOverview, type TeamRider } from '@fonzkart/api';
 import { cleanPhone, displayPhone, emailProblem, isCompleted, isFailed, nameProblem, phoneProblem } from '@fonzkart/core';
-import { Button, Card, EmptyState, ErrorState, ListPicker, Loading, Notice, TextField, colors, font, radius, spacing } from '@fonzkart/ui';
+import { Button, Card, EmptyState, ErrorState, ListPicker, Loading, Notice, TextField, font, radius, spacing, makeStyles, useColors } from '@fonzkart/ui';
 
 export function TeamManager() {
+  const styles = useStyles();
   const client = useQueryClient();
   const overview = useRidersOverview(true);
   const [name, setName] = useState('');
@@ -110,7 +111,7 @@ export function TeamManager() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   page: { padding: spacing.lg, gap: spacing.sm, maxWidth: 720, width: '100%', alignSelf: 'center', flexGrow: 1 },
   head: { gap: spacing.md, marginBottom: spacing.sm },
   count: { fontSize: font.small, fontWeight: '700', color: colors.muted },
@@ -118,4 +119,4 @@ const styles = StyleSheet.create({
   riderText: { flex: 1, gap: 2 },
   riderName: { fontSize: font.body, fontWeight: '700', color: colors.text },
   muted: { fontSize: font.small, color: colors.muted },
-});
+}));

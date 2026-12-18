@@ -10,10 +10,11 @@ import * as Notifications from 'expo-notifications';
 import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
 import { staffKeys, staffOrdersApi } from '@fonzkart/api';
 import { usePartnerSession } from './session';
+import { useAlertSound } from './alertSound';
 
 /** The same id as backend PickupAlarm.CATEGORY. */
 export const PICKUP_ALARM = 'pickup_alarm';
-const HONK = require('../assets/sounds/honk.wav');
+
 
 /** The Accept and Pause buttons on a ringing pickup's notification. */
 export async function setUpAlarmButtons() {
@@ -47,7 +48,8 @@ export function PickupAlarm() {
     refetchInterval: isPartner ? 15_000 : false,
   });
   const current = isPartner ? alarms.data?.[0] : undefined;
-  const player = useAudioPlayer(HONK);
+  const { file } = useAlertSound(); // the partner's chosen alert sound
+  const player = useAudioPlayer(file);
   const [busy, setBusy] = useState<'accept' | 'pause' | null>(null);
   const [error, setError] = useState('');
   const pulse = useRef(new Animated.Value(0)).current;

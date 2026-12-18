@@ -28,3 +28,5 @@ export { KeyboardLift } from './KeyboardLift';
 export { InboxList, type InboxItem } from './Inbox';
 export { InAppNotifier } from './InAppNotice';
 export { usePhonePush, type PushData } from './phonePush';
+export { TAB_BAR_SPACE, TabBar, type TabItem } from './TabBar';
+export { useSlidingPill } from './SlidingPill';

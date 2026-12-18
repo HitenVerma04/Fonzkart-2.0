@@ -6,14 +6,14 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, Vie
 import { Redirect } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { pincodeRequestKeys, pincodeRequestsApi, pincodeRequestsError, staffKeys, useMyPincodeRequests, type MyPincodes, type PincodeRequestItem } from '@fonzkart/api';
-import { Button, Card, ErrorState, Loading, Notice, colors, font, formatDateTime, radius, spacing } from '@fonzkart/ui';
+import { Button, Card, ErrorState, Loading, Notice, font, formatDateTime, radius, spacing, makeStyles, useColors } from '@fonzkart/ui';
 import { usePartnerSession } from '../../src/session';
 
-const STATUS: Record<PincodeRequestItem['status'], { label: string; color: string; background: string }> = {
-  PENDING: { label: 'Waiting for approval', color: '#92400e', background: '#fffbeb' },
-  APPROVED: { label: 'Approved', color: '#166534', background: '#dcfce7' },
-  REJECTED: { label: 'Not approved', color: '#991b1b', background: '#fef2f2' },
-  CANCELLED: { label: 'Cancelled', color: '#4b5563', background: '#f3f4f6' },
+const STATUS: Record<PincodeRequestItem['status'], { label: string; tone: 'amber' | 'green' | 'red' | 'gray' }> = {
+  PENDING: { label: 'Waiting for approval', tone: 'amber' },
+  APPROVED: { label: 'Approved', tone: 'green' },
+  REJECTED: { label: 'Not approved', tone: 'red' },
+  CANCELLED: { label: 'Cancelled', tone: 'gray' },
 };
 const SHOW_FIRST = 30;
 
@@ -21,6 +21,8 @@ const SHOW_FIRST = 30;
 const myCities = (data: MyPincodes | undefined) => (data?.cities?.length ? data.cities : data?.city ? [data.city] : []);
 
 export default function ServiceAreas() {
+  const colors = useColors();
+  const styles = useStyles();
   const client = useQueryClient();
   const { session } = usePartnerSession();
   const signedIn = session.status === 'partner';
@@ -203,7 +205,7 @@ export default function ServiceAreas() {
         return (
           <View key={r.id} style={styles.request}>
             <View style={styles.rowBetween}>
-              <Text style={[styles.badge, { color: s.color, backgroundColor: s.background }]}>{s.label}</Text>
+              <Text style={[styles.badge, { color: colors.tones[s.tone].text, backgroundColor: colors.tones[s.tone].background }]}>{s.label}</Text>
               <Text style={styles.muted}>{formatDateTime(r.createdAt)}</Text>
             </View>
             <Text style={styles.codes}>{r.pincodes.join(', ')}</Text>
@@ -220,7 +222,7 @@ export default function ServiceAreas() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   page: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md, maxWidth: 720, width: '100%', alignSelf: 'center' },
   muted: { fontSize: font.small, color: colors.muted },
   link: { fontSize: font.small, fontWeight: '700', color: colors.green },
@@ -246,4 +248,4 @@ const styles = StyleSheet.create({
   request: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md, gap: 6 },
   badge: { fontSize: font.tiny, fontWeight: '800', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3, overflow: 'hidden' },
   codes: { fontSize: font.body, fontWeight: '700', color: colors.text },
-});
+}));
