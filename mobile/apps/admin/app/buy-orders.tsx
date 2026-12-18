@@ -54,7 +54,7 @@ export default function BuyOrders() {
   };
 
   return (
-    <FlatList
+    <FlatList automaticallyAdjustKeyboardInsets
       data={orders.data}
       keyExtractor={o => o.id}
       contentContainerStyle={styles.list}

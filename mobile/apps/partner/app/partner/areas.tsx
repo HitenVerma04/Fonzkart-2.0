@@ -108,7 +108,7 @@ export default function ServiceAreas() {
   const mineShown = showAllMine ? pincodes : pincodes.slice(0, SHOW_FIRST);
 
   return (
-    <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled"
+    <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled"
       refreshControl={<RefreshControl refreshing={data.isRefetching} onRefresh={() => void data.refetch()} />}>
       {message ? <Notice tone={message.tone} text={message.text} /> : null}
 
@@ -154,7 +154,7 @@ export default function ServiceAreas() {
                 <Text style={styles.link}>{suggestions.every(s => chosen.includes(s)) ? 'Clear' : 'Select all'}</Text>
               </Pressable>
             </View>
-            <ScrollView style={styles.suggestBox} contentContainerStyle={styles.chips} nestedScrollEnabled>
+            <ScrollView automaticallyAdjustKeyboardInsets style={styles.suggestBox} contentContainerStyle={styles.chips} nestedScrollEnabled>
               {suggestions.map(code => {
                 const on = chosen.includes(code);
                 return (

@@ -9,6 +9,7 @@ import { motion } from 'framer-motion';
 import { emailOrPhoneProblem } from '@/lib/validate';
 import { invalidBox, useFormChecks } from '@/lib/useFormChecks';
 import { FieldError } from '@/components/ui/FieldError';
+import { PasswordInput } from '@/components/ui/PasswordInput';
 
 export default function LoginPage() {
     const [state, action, isPending] = useActionState(signin, null);
@@ -54,9 +55,8 @@ export default function LoginPage() {
                                 Forgot your password?
                             </Link>
                         </div>
-                        <input
+                        <PasswordInput
                             name="password"
-                            type="password"
                             autoComplete="current-password"
                             value={password}
                             onChange={e => setPassword(e.target.value)}

@@ -85,7 +85,7 @@ export function HomeCarousel({ width }: { width: number }) {
 
   return (
     <View style={styles.box}>
-      <FlatList
+      <FlatList automaticallyAdjustKeyboardInsets
         ref={list}
         data={slides}
         keyExtractor={s => s.id}

@@ -32,7 +32,7 @@ export default function Compose() {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+    <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
       <TextField label="From (your mailbox)" value={from} onChangeText={setFrom} autoCapitalize="none" keyboardType="email-address" />
       <TextField label="To" value={to} onChangeText={setTo} autoCapitalize="none" keyboardType="email-address" />
       <TextField label="Subject" value={subject} onChangeText={setSubject} />

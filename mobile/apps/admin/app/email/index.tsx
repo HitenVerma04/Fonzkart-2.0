@@ -18,7 +18,7 @@ export default function Email() {
 
   return (
     <>
-      <FlatList
+      <FlatList automaticallyAdjustKeyboardInsets
         data={list.data.emails}
         keyExtractor={m => m.id}
         contentContainerStyle={styles.list}

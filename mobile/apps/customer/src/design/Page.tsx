@@ -26,7 +26,7 @@ export function Page({ children, gap = 16, bottom = 32, contentStyle, ...scroll 
 }) {
   const styles = useStyles();
   return (
-    <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={styles.scroll} {...scroll}
+    <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={styles.scroll} {...scroll}
       contentContainerStyle={[styles.page, { gap, paddingBottom: bottom }, contentStyle]}>
       {children}
     </ScrollView>

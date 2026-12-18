@@ -73,7 +73,7 @@ export default function RepairPriceEditor() {
   const canSave = !!form.brand.trim() && !!form.model.trim() && form.price > 0 && !rangeProblem;
 
   return (
-    <FlatList
+    <FlatList automaticallyAdjustKeyboardInsets
       data={matching.slice(0, SHOWN)}
       keyExtractor={p => p.id}
       contentContainerStyle={styles.list}

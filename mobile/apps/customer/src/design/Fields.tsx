@@ -11,7 +11,8 @@ import { radii, type } from './tokens';
 /**
  * A labelled text box. `error` (a @fonzkart/core check: phoneProblem, pincodeProblem, …) shows in red under the box
  * once the customer leaves the field, or at once with `showError` (after they pressed the button), so nobody is told
- * off while still typing. A field that was wrong and is now right gets a green tick.
+ * off while still typing. A field that was wrong and is now right gets a green tick. A password (`secureTextEntry`)
+ * gets an eye button that shows or hides it, so the customer can check what they typed.
  */
 export function TextField({ label, prefix, hint, error, showError, onFocus, onBlur, ...input }: TextInputProps & {
   label: string;
@@ -30,6 +31,8 @@ export function TextField({ label, prefix, hint, error, showError, onFocus, onBl
   const visibleError = error && (left || showError) ? error : null;
   if (visibleError && !wasWrong) setWasWrong(true);
   const fixed = wasWrong && !error && !!input.value;
+  const secret = !!input.secureTextEntry;
+  const [shown, setShown] = useState(false);
   return (
     <View style={styles.field}>
       <Text style={[styles.label, focused && { color: colors.green }, visibleError ? { color: colors.danger } : null]}>{label}</Text>
@@ -44,10 +47,18 @@ export function TextField({ label, prefix, hint, error, showError, onFocus, onBl
           aria-invalid={!!visibleError}
           onFocus={e => { setFocused(true); onFocus?.(e); }}
           onBlur={e => { setFocused(false); setLeft(true); onBlur?.(e); }}
+          {...(secret ? { autoCapitalize: 'none' as const, autoCorrect: false, spellCheck: false } : null)}
           {...input}
+          secureTextEntry={secret && !shown}
           style={[styles.input, input.style]}
         />
         {fixed ? <Icon name="check" color={colors.green} size={18} strokeWidth={2.6} /> : null}
+        {secret ? (
+          <Tap onPress={() => setShown(s => !s)} hitSlop={10} accessibilityRole="button"
+            accessibilityLabel={shown ? 'Hide password' : 'Show password'} style={styles.reveal}>
+            <Icon name={shown ? 'eyeOff' : 'eye'} color={shown ? colors.green : colors.muted} size={20} />
+          </Tap>
+        ) : null}
       </View>
       {visibleError ? (
         <Animated.View entering={FadeInDown.duration(180)} style={styles.errorRow}>
@@ -142,6 +153,7 @@ const useStyles = makeStyles(colors => ({
   boxMultiline: { alignItems: 'flex-start', paddingVertical: 4 },
   prefix: { ...type.body, fontWeight: '600', color: colors.muted, marginRight: 8 },
   input: { flex: 1, ...type.body, color: colors.text, paddingVertical: 10 },
+  reveal: { marginLeft: 6, padding: 4 },
   hint: { ...type.small, fontSize: 12, color: colors.muted },
   boxError: { borderColor: colors.danger, boxShadow: `0px 0px 0px 3px ${colors.danger}22` },
   errorRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },

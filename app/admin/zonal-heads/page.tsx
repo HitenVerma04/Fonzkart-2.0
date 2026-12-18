@@ -9,6 +9,7 @@ import { addZonalHead } from '@/actions/admin';
 import ZonalHeadUpgradeForm from '@/components/admin/ZonalHeadUpgradeForm';
 import { ADMINS, hasStaffRole, requireStaffRole } from '@/lib/staff-access';
 import { backendRequest, formFields, usesApi } from '@/lib/backend';
+import { PasswordInput } from '@/components/ui/PasswordInput';
 
 export const dynamic = 'force-dynamic';
 
@@ -92,7 +93,7 @@ export default async function ZonalHeadsPage() {
                             </div>
                             <div>
                                 <label className="block text-sm font-medium mb-1">Temporary Password</label>
-                                <input name="password" type="password" required className="w-full h-10 px-3 rounded-md border text-sm outline-none focus:border-primary bg-background" />
+                                <PasswordInput name="password" required className="w-full h-10 px-3 rounded-md border text-sm outline-none focus:border-primary bg-background" />
                             </div>
                             <button type="submit" className="w-full h-10 mt-2 bg-primary text-primary-foreground rounded-md text-sm font-medium hover:bg-primary/90">
                                 Create New Zonal Head

@@ -68,7 +68,7 @@ export default function RefurbishedEditor() {
   const canSave = !!form.name.trim() && !!form.brand.trim() && !!form.storage.trim() && !priceProblem;
 
   return (
-    <FlatList
+    <FlatList automaticallyAdjustKeyboardInsets
       data={items}
       keyExtractor={d => d.id}
       contentContainerStyle={styles.list}

@@ -101,6 +101,7 @@ export {
   cleanPhone,
   cleanSerial,
   deviceIdKind,
+  hasCellular,
   emailOrPhoneProblem,
   emailProblem,
   imeiProblem,
@@ -114,3 +115,4 @@ export {
 } from './validate';
 export { groupSeries, type Series } from './series';
 export { orderRef } from './orderRef';
+export { doodleWall, doodleLayers, DOODLE_COUNT, type Wall, type Rect as DoodleRect } from './doodles';

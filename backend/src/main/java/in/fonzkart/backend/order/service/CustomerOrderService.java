@@ -159,21 +159,18 @@ public class CustomerOrderService {
             return placed(order);
         }
 
-        // Route the order. One partner covers its pincode and takes its category: theirs, as before. Several: it stays
-        // unrouted and is offered to all of them; the first to accept gets it (OrderWorkflow.acceptOrder). None: it
-        // stays unrouted for staff to route.
-        List<User> covering = JsText.truthy(r.pincode())
-                ? people.findPartnersForPincodeAndCategory(r.pincode(), category) : List.of();
-        Optional<User> routed = covering.size() == 1 ? Optional.of(covering.get(0)) : Optional.empty();
-        List<User> offered = covering.size() > 1 ? covering : List.of();
+        // The order stays with the admins for the first PARTNER_HOLD_MINUTES; then releaseToPartners() routes it
+        // (one covering partner: theirs; several: offered to all, the first to accept gets it; none: staff route it).
+        holdForAdmins(answers);
+        answersText = json.stringify(answers);
         CustomerOrder saved = orders.saveAndFlush(CustomerOrder.newOrder(UUID.randomUUID().toString(), me.id(),
                 deviceName, price, OrderStatus.PENDING, r.address(), r.pincode(), lat, lng, answersText,
-                routed.map(User::getId).orElse(null), JsDates.nowUtc()));
+                null, JsDates.nowUtc()));
         CustomerOrder order = orders.findById(saved.getId()).orElse(saved);
         pricing.logQuote("order", order.getId(), priced.variant(), priced.quote(), priced.answers());
 
         Optional<User> customer = users.findById(me.id());
-        broadcastNewOrder(order, routed.orElse(null), offered, customer.map(User::getName).orElse(null));
+        broadcastNewOrder(order, null, List.of(), customer.map(User::getName).orElse(null));
         customer.map(User::getEmail).filter(JsText::truthy).ifPresent(email ->
                 mail.sendSystemEmailAsync(email, "Fonzkart: Order Confirmed",
                         orderConfirmedHtml(me.name(), device, r.variant(), price)));
@@ -260,20 +257,17 @@ public class CustomerOrderService {
             lng = r.location().path("lng").isNumber() ? r.location().get("lng").asDouble() : null;
         }
         String pincode = clean(r.pincode());
-        String category = answers.path(PartnerCategories.ORDER_KEY).asText("");
-        List<User> covering = people.findPartnersForPincodeAndCategory(pincode, category);
-        Optional<User> routed = covering.size() == 1 ? Optional.of(covering.get(0)) : Optional.empty();
-        List<User> offered = covering.size() > 1 ? covering : List.of();
+        holdForAdmins(answers); // partners get it after PARTNER_HOLD_MINUTES (releaseToPartners)
 
         order.setPickup(clean(r.address()), pincode, lat, lng);
         order.setAnswers(json.stringify(answers));
         order.setStatus(OrderStatus.PENDING);
-        order.setPartnerId(routed.map(User::getId).orElse(null));
+        order.setPartnerId(null);
         order.touch(JsDates.nowUtc());
         orders.saveAndFlush(order);
 
         String customerName = name.isEmpty() ? customer.map(User::getName).orElse(null) : name;
-        broadcastNewOrder(order, routed.orElse(null), offered, customerName);
+        broadcastNewOrder(order, null, List.of(), customerName);
         String device = order.getDevice();
         customer.map(User::getEmail).filter(JsText::truthy).ifPresent(email ->
                 mail.sendSystemEmailAsync(email, "Fonzkart: Order Confirmed",
@@ -421,6 +415,89 @@ public class CustomerOrderService {
             case "tv" -> "smarttv";
             default -> c;
         };
+    }
+
+    /** Minutes a new order stays with the admins (they may route it themselves) before partners get it. */
+    public static final int PARTNER_HOLD_MINUTES = 5;
+    /** In the order's answers: true while the order is held for the admins (OrderAccess hides it from partners). */
+    public static final String PARTNERS_HELD = "partnersHeld";
+    /** In the order's answers: when (epoch ms) the hold ends. */
+    public static final String PARTNERS_AT = "partnersAtMs";
+
+    private static void holdForAdmins(ObjectNode answers) {
+        answers.put(PARTNERS_HELD, true);
+        answers.put(PARTNERS_AT, System.currentTimeMillis() + PARTNER_HOLD_MINUTES * 60_000L);
+    }
+
+    /**
+     * The hold is over: route the order as placing it used to. One partner covers its pincode and takes its
+     * category: theirs. Several: offered to all of them, the first to accept gets it (OrderWorkflow.acceptOrder).
+     * None: it stays unrouted for staff to route. An order the admins already routed, gave an executive or cancelled
+     * only loses the hold. Returns true when partners were told.
+     */
+    @org.springframework.transaction.annotation.Transactional
+    public boolean releaseToPartners(String orderId) {
+        CustomerOrder order = orders.lockById(orderId).orElse(null);
+        if (order == null) {
+            return false;
+        }
+        ObjectNode answers = json.parseAnswers(order.getAnswers());
+        if (!answers.path(PARTNERS_HELD).asBoolean(false)) {
+            return false;
+        }
+        boolean open = !JsText.truthy(order.getPartnerId()) && !JsText.truthy(order.getRiderId())
+                && OrderStatus.PENDING.equals(order.getStatus());
+        String category = answers.path(PartnerCategories.ORDER_KEY).asText("");
+        answers.remove(PARTNERS_HELD);
+        List<User> covering = open && JsText.truthy(order.getPincode())
+                ? people.findPartnersForPincodeAndCategory(order.getPincode(), category) : List.of();
+        User routed = covering.size() == 1 ? covering.get(0) : null;
+        List<User> offered = covering.size() > 1 ? covering : List.of();
+        order.setAnswers(json.stringify(answers));
+        if (routed != null) {
+            order.setPartnerId(routed.getId());
+        }
+        order.touch(JsDates.nowUtc());
+        orders.saveAndFlush(order);
+        if (open && (routed != null || !offered.isEmpty())) {
+            notifyPartners(order, routed, offered);
+        }
+        return open;
+    }
+
+    /** The partners an order is released to: the offer (or "New pickup for you"), the ringing and the email. */
+    private void notifyPartners(CustomerOrder order, User routed, List<User> offered) {
+        try {
+            String customerId = order.getUserId();
+            String area = JsText.truthy(order.getPincode()) ? order.getPincode() : "unknown area";
+            List<User> partners = routed != null ? List.of(routed) : offered;
+            List<String> ids = partners.stream().map(User::getId).filter(id -> !Objects.equals(id, customerId)).toList();
+            if (ids.isEmpty()) {
+                return;
+            }
+            if (routed == null) {
+                String offer = "Order " + order.ref() + ": " + order.getDevice() + " in " + area + ", "
+                        + OrderWorkflow.rupees(order.getPrice()) + ". Accept it before another partner does.";
+                notify.notifyUsers(ids, "New pickup near you", offer, OrderNotifications.ORDER_OPEN, order.getId(),
+                        true, PickupAlarm.CATEGORY);
+                alarm.ring(order.getId(), ids, "New pickup near you", offer, OrderNotifications.ORDER_OPEN);
+            } else {
+                String text = "Order " + order.ref() + ": " + order.getDevice() + " in " + area + ", "
+                        + OrderWorkflow.rupees(order.getPrice()) + ". Assign an executive.";
+                notify.notifyUsers(ids, "New pickup for you", text, "order_new", order.getId(), true);
+                alarm.ring(order.getId(), ids, "New pickup for you", text, "order_new");
+            }
+            String customerName = users.findById(customerId).map(User::getName).orElse(null);
+            String html = newOrderAlertHtml(order, customerName);
+            for (User p : partners) {
+                if (JsText.truthy(p.getEmail()) && !Objects.equals(p.getId(), customerId)) {
+                    mail.sendSystemEmailAsync(p.getEmail(),
+                            "New Order Alert: " + order.ref() + " (" + order.getPincode() + ")", html);
+                }
+            }
+        } catch (RuntimeException e) {
+            log.error("Partner notification failed: {}", e.getMessage());
+        }
     }
 
     /**

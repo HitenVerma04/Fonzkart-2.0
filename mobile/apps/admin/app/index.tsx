@@ -43,7 +43,7 @@ function SignIn() {
   };
   return (
     <SafeAreaView style={styles.safe}>
-      <ScrollView contentContainerStyle={styles.signIn} keyboardShouldPersistTaps="handled">
+      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.signIn} keyboardShouldPersistTaps="handled">
         <View style={styles.brand}>
           <Logo variant="stacked" height={120} />
           <Text style={styles.app}>Admin</Text>
@@ -96,7 +96,7 @@ function Dashboard({ name, role }: { name: string; role: string }) {
   // Each tile opens the orders list on its own status.
   const tiles = [
     { label: 'Waiting for executive', filter: 'new', value: unassigned.data ?? count((s, r) => s === normalizeStatus(ORDER_STATUS.PENDING) && !r) },
-    { label: 'Price approvals', filter: 'review', value: count(s => s === ORDER_STATUS.PRICE_REVIEW) },
+    { label: 'Approvals', filter: 'review', value: count(s => s === ORDER_STATUS.PRICE_REVIEW) },
     { label: 'Out for pickup', filter: 'active', value: count(s => s === ORDER_STATUS.ASSIGNED) },
     { label: 'Picked up', filter: 'picked', value: count(s => s === ORDER_STATUS.PICKED_UP) },
     { label: 'At hub', filter: 'hub', value: count(s => s === ORDER_STATUS.COMPLETED) },
@@ -113,7 +113,7 @@ function Dashboard({ name, role }: { name: string; role: string }) {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.page}
+      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.page}
         refreshControl={<RefreshControl refreshing={page.isRefetching} onRefresh={() => { void page.refetch(); void unassigned.refetch(); }} />}>
         <View style={styles.header}>
           <Logo variant="horizontal" height={40} />

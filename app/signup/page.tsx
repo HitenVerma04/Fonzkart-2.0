@@ -8,6 +8,7 @@ import { motion } from 'framer-motion';
 import { cleanPhone, emailProblem, nameProblem, passwordProblem, phoneProblem } from '@/lib/validate';
 import { invalidBox, useFormChecks } from '@/lib/useFormChecks';
 import { FieldError } from '@/components/ui/FieldError';
+import { PasswordInput } from '@/components/ui/PasswordInput';
 
 const box = 'w-full h-12 px-4 rounded-lg border bg-background focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all';
 
@@ -89,9 +90,8 @@ export default function SignupPage() {
                     </div>
                     <div>
                         <label className="block text-sm font-medium mb-1">Password</label>
-                        <input
+                        <PasswordInput
                             name="password"
-                            type="password"
                             autoComplete="new-password"
                             value={form.password}
                             onChange={e => setForm(f => ({ ...f, password: e.target.value }))}

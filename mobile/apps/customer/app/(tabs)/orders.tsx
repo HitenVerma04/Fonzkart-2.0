@@ -49,7 +49,7 @@ export default function MyOrders() {
     if (active.isError) return <ErrorState error={active.error} onRetry={() => active.refetch()} />;
     if (kind === 'bought') {
       return (
-        <FlatList
+        <FlatList automaticallyAdjustKeyboardInsets
           data={boughtOrders.data}
           keyExtractor={o => o.id}
           contentContainerStyle={[styles.list, { paddingBottom: bottom }]}
@@ -67,7 +67,7 @@ export default function MyOrders() {
     }
     if (kind === 'repairs') {
       return (
-        <FlatList
+        <FlatList automaticallyAdjustKeyboardInsets
           data={repairBookings.data}
           keyExtractor={b => b.id}
           contentContainerStyle={[styles.list, { paddingBottom: bottom }]}
@@ -85,7 +85,7 @@ export default function MyOrders() {
     }
     if (kind === 'shop') {
       return (
-        <FlatList
+        <FlatList automaticallyAdjustKeyboardInsets
           data={shopOrders.data}
           keyExtractor={o => o.id}
           contentContainerStyle={[styles.list, { paddingBottom: bottom }]}
@@ -102,7 +102,7 @@ export default function MyOrders() {
       );
     }
     return (
-      <FlatList
+      <FlatList automaticallyAdjustKeyboardInsets
         data={orders.data}
         keyExtractor={o => o.id}
         contentContainerStyle={[styles.list, { paddingBottom: bottom }]}

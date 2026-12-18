@@ -166,7 +166,7 @@ export default function Partners() {
 
   return (
     <>
-      <FlatList
+      <FlatList automaticallyAdjustKeyboardInsets
         data={mode === 'list' ? shown : []}
         // Redraw the cards when one opens or closes, or the executives arrive (they are not part of `data`).
         extraData={[open, team, riders.isPending]}

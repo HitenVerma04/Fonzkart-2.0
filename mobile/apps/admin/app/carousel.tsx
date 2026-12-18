@@ -86,7 +86,7 @@ export default function CarouselEditor() {
 
   return (
     <>
-      <FlatList
+      <FlatList automaticallyAdjustKeyboardInsets
         data={list}
         keyExtractor={s => s.id}
         contentContainerStyle={styles.list}

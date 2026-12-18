@@ -1,7 +1,7 @@
 // "How would you like to be paid?" on the booking page: one card per payout method with its own mark (UPI, a bank,
-// Amazon, Flipkart, and a drawn "in person" symbol), what it means, and a radio. The instant online methods come first
-// and say so. Marks: assets/payout (the UPI, Amazon and Flipkart marks from Wikimedia Commons, used only to name the
-// payout method; the bank and in-person symbols drawn for Fonzkart).
+// Amazon, Flipkart), what it means, and a radio. The instant online methods come first and say so. Being paid in person
+// is no longer offered. Marks: assets/payout (the UPI, Amazon and Flipkart marks from Wikimedia Commons, used only to
+// name the payout method; the bank and in-person symbols drawn for Fonzkart).
 import { Image, Text, View, type ImageSourcePropType } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 import { PAYMENT_METHODS, type PaymentMethod } from '@fonzkart/core';
@@ -13,7 +13,7 @@ const MARKS: Record<PaymentMethod, ImageSourcePropType> = {
   bank_transfer: require('../../assets/payout/bank.png'),
   amazon_voucher: require('../../assets/payout/amazon.png'),
   flipkart_voucher: require('../../assets/payout/flipkart.png'),
-  cash: require('../../assets/payout/in-person.png'),
+  cash: require('../../assets/payout/in-person.png'), // no longer offered (PAYMENT_METHODS)
 };
 const INSTANT = new Set<PaymentMethod>(['upi', 'bank_transfer']);
 

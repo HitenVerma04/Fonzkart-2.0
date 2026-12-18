@@ -43,7 +43,7 @@ export default function FestiveThemeEditor() {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.list}
+    <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.list}
       refreshControl={<RefreshControl refreshing={theme.isRefetching} onRefresh={() => void theme.refetch()} />}>
       <Text style={styles.muted}>Changes the Customer app for everyone: colours, the home header decorations and a greeting. It stays on until you change it here.</Text>
       {message ? <Notice tone={message.tone} text={message.text} /> : null}

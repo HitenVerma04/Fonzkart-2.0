@@ -53,6 +53,8 @@ class OrderOfferIntegrationTest {
     private JdbcTemplate jdbc;
     @Autowired
     private OrderWaitingAlerts waiting;
+    @Autowired
+    private in.fonzkart.backend.order.service.CustomerOrderService orderService;
 
     private final ObjectMapper mapper = new ObjectMapper();
     private final HttpClient http = HttpClient.newHttpClient();
@@ -73,6 +75,34 @@ class OrderOfferIntegrationTest {
     @AfterEach
     void restore() {
         jdbc.update("UPDATE \"User\" SET pincodes = '{625001}' WHERE id = 'u-p2'");
+    }
+
+    @Test
+    void aNewOrderStaysWithTheAdminsForFiveMinutes() throws Exception {
+        String o = placeHeld("600001");
+        // Only the admins hear about it; the partners neither see it nor can accept it yet.
+        assertThat(partnerOf(o)).isNull();
+        assertThat(titles("u-admin", o)).contains("New Order: Action Required");
+        assertThat(titles("u-p1", o)).doesNotContain("New pickup near you");
+        assertThat(inList(p1, o)).isFalse();
+        assertThat(call("POST", "/api/staff/orders/" + o + "/accept", p1, null).status()).isIn(403, 404);
+        long at = mapper.readTree(jdbc.queryForObject("SELECT answers FROM \"Order\" WHERE id = ?", String.class, o))
+                .path("partnersAtMs").asLong();
+        assertThat(at - System.currentTimeMillis()).isBetween(4 * 60_000L, 5 * 60_000L);
+
+        // Once released, both partners get the offer.
+        assertThat(orderService.releaseToPartners(o)).isTrue();
+        assertThat(titles("u-p1", o)).contains("New pickup near you");
+        assertThat(inList(p1, o)).isTrue();
+        assertThat(orderService.releaseToPartners(o)).isFalse(); // only once
+    }
+
+    @Test
+    void anOrderTheAdminsRoutedDuringTheHoldIsNotOffered() throws Exception {
+        String o = placeHeld("600001");
+        jdbc.update("UPDATE \"Order\" SET \"partnerId\" = 'u-p1' WHERE id = ?", o);
+        assertThat(orderService.releaseToPartners(o)).isFalse();
+        assertThat(titles("u-p2", o)).doesNotContain("New pickup near you");
     }
 
     @Test
@@ -125,7 +155,7 @@ class OrderOfferIntegrationTest {
     void anOrderOnlyOnePartnerCoversIsTheirsAtOnce() throws Exception {
         String o = place("600002"); // only Partner One
         assertThat(partnerOf(o)).isEqualTo("u-p1");
-        assertThat(titles("u-p1", o)).contains("New Order: Action Required").doesNotContain("New pickup near you");
+        assertThat(titles("u-p1", o)).contains("New pickup for you").doesNotContain("New pickup near you");
         assertThat(titles("u-p2", o)).isEmpty();
         // Customers cannot accept, and neither can the partner it was never offered to.
         assertThat(call("POST", "/api/staff/orders/" + o + "/accept", customer, null).status()).isIn(401, 403);
@@ -166,7 +196,14 @@ class OrderOfferIntegrationTest {
 
     // ------------------------------------------------------------------ helpers
 
+    /** Places an order and ends its admin hold at once (the job does that after five minutes). */
     private String place(String pincode) throws Exception {
+        String id = placeHeld(pincode);
+        orderService.releaseToPartners(id);
+        return id;
+    }
+
+    private String placeHeld(String pincode) throws Exception {
         Res res = call("POST", "/api/orders", customer, Map.of("device", "iPhone 13", "variant", "128GB",
                 "address", "9 Beach Rd, Chennai", "pincode", pincode,
                 "answers", Map.of("physical_condition", "good", "body_condition", "flawless", "functional_issues", List.of(),

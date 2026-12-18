@@ -124,7 +124,9 @@ export default function OrderCard({ order }: OrderCardProps) {
                             )}
                             {inReview && (
                                 <div className="mb-4 text-sm rounded-lg border border-orange-200 bg-orange-50 dark:border-orange-900/40 dark:bg-orange-950/20 p-3 text-orange-900 dark:text-orange-200">
-                                    After checking your device the executive offered <b>₹{(review?.requestedPrice ?? order.offeredPrice ?? order.price).toLocaleString()}</b> instead of ₹{quotedPrice.toLocaleString()}. Our team is reviewing it — the executive will confirm the final price with you before collecting the device.
+                                    {review?.pickAnyway && (review.requestedPrice ?? order.price) === quotedPrice
+                                        ? <>The executive's check of your device is with our team for a quick approval. The executive will complete the pickup once it is approved.</>
+                                        : <>After checking your device the executive offered <b>₹{(review?.requestedPrice ?? order.offeredPrice ?? order.price).toLocaleString()}</b> instead of ₹{quotedPrice.toLocaleString()}. Our team is reviewing it — the executive will confirm the final price with you before collecting the device.</>}
                                 </div>
                             )}
                             {confirm && (

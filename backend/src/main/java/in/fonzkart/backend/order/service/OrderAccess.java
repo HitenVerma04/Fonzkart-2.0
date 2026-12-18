@@ -147,6 +147,11 @@ public class OrderAccess {
     }
 
     public static boolean inScope(OrderScope scope, CustomerOrder order) {
+        // A new order is held for the admins for its first minutes (CustomerOrderService.releaseToPartners).
+        if (scope.staff().isPartner() && !JsText.truthy(order.getPartnerId()) && order.getAnswers() != null
+                && order.getAnswers().contains("\"" + CustomerOrderService.PARTNERS_HELD + "\":true")) {
+            return false;
+        }
         return inScope(scope, order.getPartnerId(), order.getPincode(), order.getAddress(),
                 PartnerCategories.ofOrderAnswers(order.getAnswers()));
     }

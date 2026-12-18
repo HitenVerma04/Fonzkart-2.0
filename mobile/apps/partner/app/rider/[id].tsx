@@ -13,7 +13,7 @@ import {
 import { Button, Card, ErrorState, InfoRow, Loading, Notice, StatusBadge, TextField, TextPrompt, colors, font, spacing } from '@fonzkart/ui';
 import { customerPhone, dayOf, directionsUrl, paymentDetails, slotOf } from '../../src/orderInfo';
 
-type Prompt = 'fail' | 'paid' | null;
+type Prompt = 'fail' | 'decline' | 'paid' | 'anyway' | null;
 
 export default function Pickup() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -48,10 +48,12 @@ export default function Pickup() {
     setError('');
     try {
       await task();
-      await client.invalidateQueries({ queryKey: executiveKeys.orders });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Something went wrong. Try again.');
     } finally {
+      // Reloaded after a refusal too: the order may have moved on (a customer's code now waiting, say), and the
+      // screen then shows the step the server expects instead of the button it just refused.
+      await client.invalidateQueries({ queryKey: executiveKeys.orders }).catch(() => undefined);
       setBusy(false);
     }
   };
@@ -71,17 +73,23 @@ export default function Pickup() {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.page}
+    <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.page}
       refreshControl={<RefreshControl refreshing={order.isRefetching} onRefresh={() => void order.refetch()} />}>
       <Card title={`Order ${orderRef(o)}`} right={<StatusBadge status={o.status} audience="staff" />}>
         <Text style={styles.device}>{o.device}</Text>
         <Text style={styles.price}>{formatInr(o.price)}</Text>
-        {status === ORDER_STATUS.PRICE_REVIEW && review ? (
+        {status === ORDER_STATUS.PRICE_REVIEW && review?.pickAnyway ? (
+          <Notice text={`You asked to pick up anyway at ${formatInr(review.requestedPrice)}${review.requestedPrice !== review.quotedPrice ? ` (quoted ${formatInr(review.quotedPrice)})` : ''}. Waiting for your partner's approval — don't collect the device yet.`} />
+        ) : status === ORDER_STATUS.PRICE_REVIEW && review ? (
           <Notice text={`You offered ${formatInr(review.requestedPrice)} (quoted ${formatInr(review.quotedPrice)}). Waiting for approval — don't collect the device yet.`} />
         ) : null}
-        {approved ? <Notice tone="success" text={`${formatInr(o.price)} approved. Pay the customer and confirm the pickup.`} /> : null}
+        {approved ? <Notice tone="success" text={review?.pickAnyway
+          ? `Your partner approved picking up anyway at ${formatInr(o.price)}. Pay the customer and confirm the pickup.`
+          : `${formatInr(o.price)} approved. Pay the customer and confirm the pickup.`} /> : null}
         {status === ORDER_STATUS.ASSIGNED && review?.decision === 'rejected' && !confirm && !payment ? (
-          <Notice tone="error" text={`The revised price was not approved${review.reason ? `: ${review.reason}` : ''}. Check the device again.`} />
+          <Notice tone="error" text={review.pickAnyway
+            ? `Your partner did not approve picking up anyway${review.reason ? `: ${review.reason}` : ''}. Don't take the device; check it again.`
+            : `The revised price was not approved${review.reason ? `: ${review.reason}` : ''}. Check the device again.`} />
         ) : null}
         {status === ORDER_STATUS.FAILED ? <Notice tone="error" text={`Cancelled: ${failureReasonOf(o) ?? 'no reason given'}`} /> : null}
       </Card>
@@ -109,6 +117,7 @@ export default function Pickup() {
           {sent ? <Notice tone="success" text={sent} /> : null}
           <TextField label="Customer's code" value={code} onChangeText={t => setCode(t.replace(/\D/g, '').slice(0, 6))}
             keyboardType="number-pad" placeholder="6 digits" />
+          {error ? <Notice tone="error" text={error} /> : null}
           <Button title={`Confirm ${formatInr(confirm.price)} and pick up`} loading={busy} disabled={code.length !== 6}
             onPress={() => void act(async () => {
               await executiveApi.confirmPriceCode(o.id, code);
@@ -121,8 +130,27 @@ export default function Pickup() {
               setSent(r.emailed ? `A new code was sent${r.sentTo ? ` to ${r.sentTo}` : ''}. The old one no longer works.` : '');
               if (!r.emailed) throw new Error('The email could not be sent. Try again in a minute.');
             })} />
-          <Button title="Customer disagrees: check the device again" variant="link"
-            onPress={() => router.push({ pathname: '/rider/check/[id]', params: { id: o.id } })} />
+          <View style={styles.divider} />
+          <Text style={styles.subheading}>Customer doesn't accept {formatInr(confirm.price)}?</Text>
+          <Text style={styles.detail}>
+            Don't take the device. Check it again if something was missed, or cancel the pickup: the device stays with
+            the customer and your partner is told why.
+          </Text>
+          <View style={styles.buttons}>
+            <View style={styles.flex}>
+              <Button title="Check again" variant="secondary" disabled={busy}
+                onPress={() => router.push({ pathname: '/rider/check/[id]', params: { id: o.id } })} />
+            </View>
+            <View style={styles.flex}>
+              <Button title="Cancel pickup" variant="secondary" disabled={busy} onPress={() => setPrompt('decline')} />
+            </View>
+          </View>
+          <View style={styles.divider} />
+          <Text style={styles.subheading}>Customer accepts but can't give the code?</Text>
+          <Text style={styles.detail}>
+            Ask your partner to approve the pickup instead. Don't take the device until it is approved.
+          </Text>
+          <Button title="Pick anyway: ask your partner" variant="secondary" disabled={busy} onPress={() => setPrompt('anyway')} />
         </Card>
       ) : null}
 
@@ -138,6 +166,7 @@ export default function Pickup() {
           {paySent ? <Notice tone="success" text={paySent} /> : null}
           <TextField label="Partner's code" value={payCode} onChangeText={t => setPayCode(t.replace(/\D/g, '').slice(0, 6))}
             keyboardType="number-pad" placeholder="6 digits" />
+          {error ? <Notice tone="error" text={error} /> : null}
           <Button title={`Pay ${formatInr(payment.price)} and pick up`} loading={busy} disabled={payCode.length !== 6}
             onPress={() => void act(async () => {
               await executiveApi.confirmPaymentCode(o.id, payCode);
@@ -179,7 +208,8 @@ export default function Pickup() {
         </Card>
       ) : null}
 
-      {error ? <Notice tone="error" text={error} /> : null}
+      {/* With a code box open the message shows in it, next to the code typed. */}
+      {error && !confirm && !payment ? <Notice tone="error" text={error} /> : null}
       <View style={styles.actions}>
         {status === ORDER_STATUS.ASSIGNED && !approved && !confirm && !payment ? (
           <Button title="Check the device" onPress={() => router.push({ pathname: '/rider/check/[id]', params: { id: o.id } })} />
@@ -201,6 +231,17 @@ export default function Pickup() {
       </View>
 
       <TextPrompt
+        visible={prompt === 'anyway'}
+        title="Pick up anyway?"
+        message={confirm ? `Your partner approves ${formatInr(confirm.price)} without the customer's code, or rejects it. Don't take the device until it is approved.` : undefined}
+        label="Why can't the customer give the code?"
+        placeholder="e.g. No email on this phone; accepted the price"
+        confirmLabel="Ask my partner"
+        required
+        onClose={() => setPrompt(null)}
+        onSubmit={reason => { setPrompt(null); void act(() => executiveApi.pickAnyway(o.id, reason)); }}
+      />
+      <TextPrompt
         visible={prompt === 'paid'}
         title="Customer paid"
         message="For UPI, bank transfer or a gift card, enter the transaction or gift-card order ID (never the gift card code)."
@@ -220,6 +261,17 @@ export default function Pickup() {
         onClose={() => setPrompt(null)}
         onSubmit={reason => { setPrompt(null); void act(() => executiveApi.setStatus(o.id, 'failed', reason)); }}
       />
+      <TextPrompt
+        visible={prompt === 'decline'}
+        title="Customer doesn't accept the price"
+        message="The pickup is cancelled, the device stays with the customer and your partner is told why."
+        label="Reason"
+        initialText={confirm ? `Customer did not accept ${formatInr(confirm.price)}` : ''}
+        confirmLabel="Cancel pickup"
+        required
+        onClose={() => setPrompt(null)}
+        onSubmit={reason => { setPrompt(null); void act(() => executiveApi.setStatus(o.id, 'failed', reason)); }}
+      />
     </ScrollView>
   );
 }
@@ -229,6 +281,8 @@ const styles = StyleSheet.create({
   device: { fontSize: font.heading, fontWeight: '800', color: colors.navy },
   price: { fontSize: 28, fontWeight: '800', color: colors.green },
   codePrice: { fontSize: 32, fontWeight: '800', color: colors.green },
+  subheading: { fontSize: font.body, fontWeight: '800', color: colors.navy },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginVertical: spacing.xs },
   buttons: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.xs },
   flex: { flex: 1 },
   detail: { fontSize: font.body, color: colors.text },

@@ -62,7 +62,7 @@ export function TeamManager() {
   };
 
   return (
-    <FlatList
+    <FlatList automaticallyAdjustKeyboardInsets
       data={riders}
       keyExtractor={r => r.id}
       contentContainerStyle={styles.page}

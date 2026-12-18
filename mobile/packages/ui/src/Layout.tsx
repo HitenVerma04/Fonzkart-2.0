@@ -74,7 +74,7 @@ export function ListPicker<T>({ visible, title, items, keyOf, labelOf, detailOf,
             <Text style={styles.close}>Close</Text>
           </Pressable>
         </View>
-        <FlatList
+        <FlatList automaticallyAdjustKeyboardInsets
           data={items}
           keyExtractor={keyOf}
           contentContainerStyle={styles.sheetList}

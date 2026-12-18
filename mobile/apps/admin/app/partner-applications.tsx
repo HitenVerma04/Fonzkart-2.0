@@ -73,7 +73,7 @@ export default function PartnerApplications() {
 
   if (onboarding) {
     return (
-      <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
         <Text style={styles.muted}>Onboard a partner with their certificate of incorporation (and GSTIN and GST certificate when the business has GST). It goes for approval like an application.</Text>
         <PartnerApplicationForm mode="onboard" pickDocument={pickDocument} onSubmitted={({ email }) => {
           setOnboarding(false);
@@ -88,7 +88,7 @@ export default function PartnerApplications() {
 
   return (
     <>
-      <FlatList
+      <FlatList automaticallyAdjustKeyboardInsets
         data={list.data?.applications ?? []}
         keyExtractor={a => a.id}
         contentContainerStyle={styles.list}

@@ -6,7 +6,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { SessionProvider, createQueryClient } from '@fonzkart/api';
-import { InAppNotifier, useRefreshOnAppFocus, useTheme } from '@fonzkart/ui';
+import { InAppNotifier, KeyboardLift, useRefreshOnAppFocus, useTheme } from '@fonzkart/ui';
 import { AppHeader } from '../src/design';
 import { FestiveProvider } from '../src/festive/FestiveProvider';
 import { LaunchIntro } from '../src/LaunchIntro';
@@ -81,30 +81,32 @@ function Screens() {
   return (
     <NavigationThemeProvider value={navigationTheme}>
       {Platform.OS === 'ios' ? null : <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />}
-      <Stack screenOptions={screenOptions}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Home' }} />
-        <Stack.Screen name="search" options={{ title: 'Search', animation: 'fade_from_bottom' }} />
-        <Stack.Screen name="quote/questions" options={{ title: 'Device check' }} />
-        <Stack.Screen name="quote/offer" options={{ title: 'Your offer' }} />
-        <Stack.Screen name="account/sign-in" options={{ title: 'Sign in', animation: 'fade_from_bottom' }} />
-        <Stack.Screen name="account/sign-up" options={{ title: 'Create account' }} />
-        <Stack.Screen name="account/verify" options={{ title: 'Verify email' }} />
-        <Stack.Screen name="account/forgot" options={{ title: 'Reset password' }} />
-        <Stack.Screen name="book" options={{ title: 'Book pickup' }} />
-        <Stack.Screen name="quick-book" options={{ title: 'Book pickup' }} />
-        <Stack.Screen name="orders/[id]" options={{ title: 'Order' }} />
-        <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
-        <Stack.Screen name="bulk" options={{ title: 'For business' }} />
-        <Stack.Screen name="screen-guard" options={{ title: 'Screen guards' }} />
-        <Stack.Screen name="shop/cart" options={{ title: 'Cart' }} />
-        <Stack.Screen name="shop/checkout" options={{ title: 'Checkout' }} />
-        <Stack.Screen name="shop/order/[id]" options={{ title: 'Order' }} />
-        <Stack.Screen name="refurbished/[id]" options={{ title: 'Device' }} />
-        <Stack.Screen name="refurbished/checkout" options={{ title: 'Checkout' }} />
-        <Stack.Screen name="refurbished/order/[id]" options={{ title: 'Order' }} />
-        <Stack.Screen name="repairs/book" options={{ title: 'Book a repair' }} />
-        <Stack.Screen name="repairs/booking/[id]" options={{ title: 'Repair booking' }} />
-      </Stack>
+      <KeyboardLift>
+        <Stack screenOptions={screenOptions}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Home' }} />
+          <Stack.Screen name="search" options={{ title: 'Search', animation: 'fade_from_bottom' }} />
+          <Stack.Screen name="quote/questions" options={{ title: 'Device check' }} />
+          <Stack.Screen name="quote/offer" options={{ title: 'Your offer' }} />
+          <Stack.Screen name="account/sign-in" options={{ title: 'Sign in', animation: 'fade_from_bottom' }} />
+          <Stack.Screen name="account/sign-up" options={{ title: 'Create account' }} />
+          <Stack.Screen name="account/verify" options={{ title: 'Verify email' }} />
+          <Stack.Screen name="account/forgot" options={{ title: 'Reset password' }} />
+          <Stack.Screen name="book" options={{ title: 'Book pickup' }} />
+          <Stack.Screen name="quick-book" options={{ title: 'Book pickup' }} />
+          <Stack.Screen name="orders/[id]" options={{ title: 'Order' }} />
+          <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
+          <Stack.Screen name="bulk" options={{ title: 'For business' }} />
+          <Stack.Screen name="screen-guard" options={{ title: 'Screen guards' }} />
+          <Stack.Screen name="shop/cart" options={{ title: 'Cart' }} />
+          <Stack.Screen name="shop/checkout" options={{ title: 'Checkout' }} />
+          <Stack.Screen name="shop/order/[id]" options={{ title: 'Order' }} />
+          <Stack.Screen name="refurbished/[id]" options={{ title: 'Device' }} />
+          <Stack.Screen name="refurbished/checkout" options={{ title: 'Checkout' }} />
+          <Stack.Screen name="refurbished/order/[id]" options={{ title: 'Order' }} />
+          <Stack.Screen name="repairs/book" options={{ title: 'Book a repair' }} />
+          <Stack.Screen name="repairs/booking/[id]" options={{ title: 'Repair booking' }} />
+        </Stack>
+      </KeyboardLift>
       {/* A new update while the app is open slides in from the top. */}
       <InAppNotifier items={inbox.items} onOpen={inbox.open} />
     </NavigationThemeProvider>

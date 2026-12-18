@@ -94,7 +94,7 @@ export default function Repair() {
     <View style={styles.screen}>
       <Behind soon={COMING_SOON.repair}>
         <TabTitle title="Repair" />
-        <FlatList
+        <FlatList automaticallyAdjustKeyboardInsets
           data={ready ? shown : []}
           keyExtractor={p => `${p.brand}|${p.model}`}
           renderItem={renderItem}

@@ -2,8 +2,8 @@
 // remove button, a box to add one, and "Add all", which for a city fills in the city's known pincodes and for a
 // partner assigns every pincode of its city (a partner may only serve pincodes on its city's master list).
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { Button, font, makeStyles, radius, spacing, useColors } from '@fonzkart/ui';
+import { ActivityIndicator, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Button, KeyboardLift, font, makeStyles, radius, spacing, useColors } from '@fonzkart/ui';
 
 /** The pincode ranges the website fills in instantly for its launch cities. */
 const KNOWN: Record<string, [prefix: string, count: number]> = {
@@ -106,7 +106,7 @@ export function PincodeEditor({ visible, title, note, initial, cityName, master,
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.backdrop}>
+      <KeyboardLift popup style={styles.backdrop}>
         <View style={styles.dialog}>
           <Text style={styles.title}>{title}</Text>
           {note ? <Text style={styles.note}>{note}</Text> : null}
@@ -120,7 +120,7 @@ export function PincodeEditor({ visible, title, note, initial, cityName, master,
             ) : null}
           </View>
 
-          <ScrollView style={styles.chipsBox} contentContainerStyle={styles.chips} keyboardShouldPersistTaps="handled">
+          <ScrollView automaticallyAdjustKeyboardInsets style={styles.chipsBox} contentContainerStyle={styles.chips} keyboardShouldPersistTaps="handled">
             {pincodes.length ? pincodes.map(p => (
               <Pressable key={p} onPress={() => remove(p)} style={styles.chip} accessibilityRole="button" accessibilityLabel={`Remove ${p}`}>
                 <Text style={styles.chipText}>{p}</Text>
@@ -164,7 +164,7 @@ export function PincodeEditor({ visible, title, note, initial, cityName, master,
             <View style={styles.action}><Button title={changed ? 'Save' : 'Saved'} disabled={!changed} onPress={() => onSave(pincodes)} /></View>
           </View>
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardLift>
     </Modal>
   );
 }

@@ -36,7 +36,7 @@ export default function Notifications() {
   const unread = list.data.filter(n => !n.isRead).length;
 
   return (
-    <FlatList
+    <FlatList automaticallyAdjustKeyboardInsets
       data={list.data}
       keyExtractor={n => n.id}
       contentContainerStyle={styles.list}

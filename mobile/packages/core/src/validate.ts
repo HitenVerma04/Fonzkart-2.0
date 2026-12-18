@@ -98,9 +98,27 @@ export function imeiProblem(imei: string, { required = true }: { required?: bool
   return sum % 10 === 0 ? null : 'This IMEI is not valid; check each digit (dial *#06#).';
 }
 
-/** Phones are told apart by their IMEI; laptops and every other device by the serial number on their label. */
-export function deviceIdKind(category: string | undefined): 'imei' | 'serial' {
-  return !category || category === 'smartphone' ? 'imei' : 'serial';
+/**
+ * Whether a device has cellular (a SIM, so an IMEI), from its model and variant names as the catalog writes them:
+ * "iPad Air M3 11 inch (WiFi + Cellular)", "Apple Watch Series 10 (GPS + Cellular)", "Galaxy Tab S11 5G", "... LTE".
+ * "WiFi Only", "(GPS)" or nothing said: no cellular.
+ */
+export function hasCellular(device: string | undefined): boolean {
+  const name = (device ?? '').toLowerCase();
+  if (/cellular/.test(name)) return true;
+  if (/wi-?fi\s*only/.test(name)) return false;
+  return /\blte\b|\b[45]g\b/.test(name);
+}
+
+/**
+ * What tells this device apart at pickup: the IMEI when it has cellular (every phone; a tablet or watch with a SIM),
+ * otherwise (Wi-Fi only, laptops, everything else) the serial number on its label. `device` is the order's device
+ * name with its variant.
+ */
+export function deviceIdKind(category: string | undefined, device?: string): 'imei' | 'serial' {
+  const c = (category ?? '').trim().toLowerCase();
+  if (!c || c === 'smartphone' || c === 'mobile') return 'imei';
+  return hasCellular(device) ? 'imei' : 'serial';
 }
 
 /** Letters and digits only, upper case, at most 30 (a serial number). */

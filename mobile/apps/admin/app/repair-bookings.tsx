@@ -57,7 +57,7 @@ export default function RepairBookings() {
   };
 
   return (
-    <FlatList
+    <FlatList automaticallyAdjustKeyboardInsets
       data={bookings.data}
       keyExtractor={b => b.id}
       contentContainerStyle={styles.list}

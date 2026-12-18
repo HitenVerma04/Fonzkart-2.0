@@ -179,6 +179,96 @@ class PriceCodeFlowIntegrationTest {
     }
 
     @Test
+    void pickAnywayWaitsForTheApprovalEvenAtTheQuotedPrice() throws Exception {
+        Booked o = book();
+        mail.clear();
+        Res asked = call("POST", "/api/executive/orders/" + o.id() + "/verification", rider, Map.of("offeredPrice", o.quote(),
+                "riderAnswers", Map.of("answers", Map.of(), "notes", "", "imei", "356789104512345"),
+                "verificationImages", List.of("/uploads/front.jpg", "/uploads/back.jpg"),
+                "pickAnyway", Map.of("reason", "Customer swapped the SIM tray", "issues", List.of("IMEI 1 is another phone"))));
+        assertThat(asked.status()).isEqualTo(200);
+        assertThat(asked.body().get("status").asText()).isEqualTo("pending_verification");
+        JsonNode review = call("GET", "/api/executive/orders/" + o.id(), rider, null).body().at("/answers/priceReview");
+        assertThat(review.get("pickAnyway").asBoolean()).isTrue();
+        assertThat(review.get("note").asText()).isEqualTo("Customer swapped the SIM tray");
+        assertThat(review.at("/issues/0").asText()).isEqualTo("IMEI 1 is another phone");
+        assertThat(review.has("skipCustomerCode")).isFalse();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM \"Notification\" WHERE \"orderId\" = ? AND type = 'order_price_review'"
+                + " AND title = 'Pick up anyway?'", Integer.class, o.id())).isPositive();
+
+        // Not before the approval.
+        assertThat(call("POST", "/api/executive/orders/" + o.id() + "/status", rider, Map.of("status", "picked_up")).status())
+                .isEqualTo(400);
+        assertThat(call("POST", "/api/staff/orders/" + o.id(), admin, Map.of("action", "approve_verification")).status())
+                .isEqualTo(200);
+        assertThat(column(o.id(), "status")).isEqualTo("assigned");
+        assertThat(priceEmails()).as("the quoted price: no customer code").isEmpty();
+        Res picked = call("POST", "/api/executive/orders/" + o.id() + "/status", rider, Map.of("status", "picked_up"));
+        assertThat(picked.status()).isEqualTo(200);
+        assertThat(column(o.id(), "status")).isEqualTo("picked_up");
+        assertThat(column(o.id(), "price")).isEqualTo(String.valueOf(o.quote()));
+    }
+
+    @Test
+    void pickAnywayNeedsAReason() throws Exception {
+        Booked o = book();
+        Res refused = call("POST", "/api/executive/orders/" + o.id() + "/verification", rider, Map.of("offeredPrice", o.quote(),
+                "riderAnswers", Map.of("answers", Map.of()), "verificationImages", List.of(),
+                "pickAnyway", Map.of("reason", " ", "issues", List.of("IMEI 1 is another phone"))));
+        assertThat(refused.status()).isEqualTo(400);
+        assertThat(refused.body().get("error").asText()).isEqualTo("Say why the device should be picked up anyway.");
+        assertThat(column(o.id(), "status")).isEqualTo("assigned");
+    }
+
+    @Test
+    void withoutTheCustomersCodeThePartnersApprovalLetsThePickupGoAhead() throws Exception {
+        Booked o = book();
+        long checked = checkedPrice();
+        mail.clear();
+        check(o.id(), checked);
+        assertThat(priceEmails()).hasSize(1);
+
+        Res asked = call("POST", "/api/executive/orders/" + o.id() + "/pick-anyway", rider,
+                Map.of("reason", "Customer has no email on this phone; agreed the price in person"));
+        assertThat(asked.status()).isEqualTo(200);
+        assertThat(asked.body().get("status").asText()).isEqualTo("pending_verification");
+        JsonNode order = call("GET", "/api/executive/orders/" + o.id(), rider, null).body();
+        assertThat(order.at("/answers/priceReview/skipCustomerCode").asBoolean()).isTrue();
+        assertThat(order.at("/answers/priceReview/requestedPrice").asLong()).isEqualTo(checked);
+        assertThat(order.at("/answers/priceConfirm/status").asText()).isEqualTo("set_aside");
+        assertThat(order.toString()).doesNotContain("codeMac");
+
+        assertThat(call("POST", "/api/staff/orders/" + o.id(), admin, Map.of("action", "approve_verification")).status())
+                .isEqualTo(200);
+        assertThat(priceEmails()).as("no second code for the customer").hasSize(1);
+        Res picked = call("POST", "/api/executive/orders/" + o.id() + "/status", rider, Map.of("status", "picked_up"));
+        assertThat(picked.status()).isEqualTo(200);
+        assertThat(column(o.id(), "status")).isEqualTo("picked_up");
+        assertThat(column(o.id(), "price")).isEqualTo(String.valueOf(checked));
+
+        // Only while a code is waiting.
+        Booked other = book();
+        Res nothing = call("POST", "/api/executive/orders/" + other.id() + "/pick-anyway", rider, Map.of("reason", "x"));
+        assertThat(nothing.status()).isEqualTo(400);
+    }
+
+    @Test
+    void aRejectedPickAnywaySendsTheExecutiveBackToTheCheck() throws Exception {
+        Booked o = book();
+        call("POST", "/api/executive/orders/" + o.id() + "/verification", rider, Map.of("offeredPrice", o.quote(),
+                "riderAnswers", Map.of("answers", Map.of()), "verificationImages", List.of("/uploads/front.jpg", "/uploads/back.jpg"),
+                "pickAnyway", Map.of("reason", "Serial label worn off", "issues", List.of())));
+        Res rejected = call("POST", "/api/staff/orders/" + o.id(), admin, Map.of("action", "reject_verification", "reason", "Bring it to the hub instead"));
+        assertThat(rejected.status()).isEqualTo(200);
+        assertThat(column(o.id(), "status")).isEqualTo("assigned");
+        JsonNode review = call("GET", "/api/executive/orders/" + o.id(), rider, null).body().at("/answers/priceReview");
+        assertThat(review.get("decision").asText()).isEqualTo("rejected");
+        assertThat(review.get("pickAnyway").asBoolean()).isTrue();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM \"Notification\" WHERE \"orderId\" = ? AND title = 'Pickup not approved'",
+                Integer.class, o.id())).isPositive();
+    }
+
+    @Test
     void theQuotedPriceNeedsNoCode() throws Exception {
         Booked o = book();
         mail.clear();

@@ -160,7 +160,7 @@ export default function Home() {
     </ArtActivity.Provider>
     <ArtActivity.Provider value={artActive}>
     <MotionActivity.Provider value={artActive}>
-    <Animated.ScrollView style={styles.scroll} contentContainerStyle={{ paddingBottom: bottom }} showsVerticalScrollIndicator={false}
+    <Animated.ScrollView automaticallyAdjustKeyboardInsets style={styles.scroll} contentContainerStyle={{ paddingBottom: bottom }} showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled" onScroll={onScroll} scrollEventThrottle={16}
       onContentSizeChange={(_, h) => { contentHeight.value = h; }}>
       <View style={[styles.hero, festive ? styles.heroFestive : dark ? styles.heroDark : styles.heroLight,

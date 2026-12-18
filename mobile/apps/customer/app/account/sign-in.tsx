@@ -5,6 +5,7 @@ import { authApi } from '@fonzkart/api';
 import { emailOrPhoneProblem } from '@fonzkart/core';
 import { Logo, makeStyles } from '@fonzkart/ui';
 import { networkMessage, useAuthOutcome } from '../../src/authFlow';
+import { takeSignInPrefill } from '../../src/signInPrefill';
 import { Appear, Button, Notice, Page, TextField, type, useDesign } from '../../src/design';
 
 export default function SignIn() {
@@ -13,7 +14,8 @@ export default function SignIn() {
   const { returnTo, notice } = useLocalSearchParams<{ returnTo?: string; notice?: string }>();
   const router = useRouter();
   const handle = useAuthOutcome(returnTo);
-  const [id, setId] = useState('');
+  // Starts with the email or phone number from "Sign in instead" on Create account, if that is how we got here.
+  const [id, setId] = useState(takeSignInPrefill);
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

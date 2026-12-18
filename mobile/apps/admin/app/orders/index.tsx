@@ -42,7 +42,7 @@ export default function Orders() {
   const riderName = (id: string | null) => page.data.riders.find(r => r.id === id)?.name;
 
   return (
-    <FlatList
+    <FlatList automaticallyAdjustKeyboardInsets
       data={visible}
       keyExtractor={o => o.id}
       contentContainerStyle={styles.list}

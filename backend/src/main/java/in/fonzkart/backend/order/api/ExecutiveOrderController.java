@@ -88,6 +88,13 @@ public class ExecutiveOrderController {
         return orders.resendPriceCode(request, id);
     }
 
+    /** Pick anyway: the customer cannot give the code for the new price, so the partner approves instead. Body {@code {reason}}. */
+    @PostMapping("/orders/{id}/pick-anyway")
+    public Map<String, Object> pickAnyway(HttpServletRequest request, @PathVariable String id,
+                                          @RequestBody(required = false) JsonNode body) {
+        return orders.pickAnyway(request, id, body == null ? null : body.get("reason"));
+    }
+
     /** The partner's code that lets the wallet pay the customer: body {@code {code}}. */
     @PostMapping("/orders/{id}/payment-code")
     public Map<String, Object> confirmPaymentCode(HttpServletRequest request, @PathVariable String id,

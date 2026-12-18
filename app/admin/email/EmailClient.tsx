@@ -11,6 +11,7 @@ import {
     syncImapEmails,
 } from '@/actions/email-hub';
 import type { AttachmentInfo } from '@/lib/mail-attachments';
+import { PasswordInput } from '@/components/ui/PasswordInput';
 import {
     ArrowLeft, CircleCheck, Inbox, KeyRound, LoaderCircle, Mail, MailPlus, Paperclip, PenLine, RefreshCw, Reply, Search, Send,
     Trash2, TriangleAlert, X,
@@ -579,7 +580,7 @@ export default function EmailClient({ role, userEmail }: { role: string; userEma
                         </div>
                         <div>
                             <label className={label} htmlFor="box-password">Password</label>
-                            <input id="box-password" type="password" required minLength={8} autoComplete="new-password"
+                            <PasswordInput id="box-password" required minLength={8} autoComplete="new-password"
                                 className={field} value={newPassword} onChange={e => setNewPassword(e.target.value)} />
                             <p className="mt-1 text-xs text-muted-foreground">At least 8 characters. It signs in to this mailbox here and in mail apps.</p>
                         </div>
@@ -644,7 +645,7 @@ export default function EmailClient({ role, userEmail }: { role: string; userEma
                                             <form onSubmit={e => void savePassword(e, a.email)} className="mt-3 space-y-2 rounded-xl border bg-muted/30 p-3">
                                                 <label className={label} htmlFor={`pw-${a.email}`}>New password for {a.email}</label>
                                                 <div className="space-y-2">
-                                                    <input id={`pw-${a.email}`} type="password" required minLength={8} autoComplete="new-password" autoFocus
+                                                    <PasswordInput id={`pw-${a.email}`} required minLength={8} autoComplete="new-password" autoFocus
                                                         className={field} value={changePassword} onChange={e => setChangePassword(e.target.value)} />
                                                     <div className="flex gap-2">
                                                         <button type="submit" className={`${primaryBtn} flex-1 sm:flex-none`} disabled={savingPassword}>

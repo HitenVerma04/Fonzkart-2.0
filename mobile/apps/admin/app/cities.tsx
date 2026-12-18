@@ -37,7 +37,7 @@ export default function Cities() {
 
   return (
     <>
-      <FlatList
+      <FlatList automaticallyAdjustKeyboardInsets
         data={data.data.cities}
         keyExtractor={c => c.id}
         contentContainerStyle={styles.list}

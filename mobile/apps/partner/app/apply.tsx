@@ -14,7 +14,7 @@ export default function Apply() {
   const [done, setDone] = useState(false);
 
   return (
-    <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+    <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
       {done ? (
         <Card title="Application sent">
           <Notice tone="success" text="Thank you. Your application and documents are with the Fonzkart team." />

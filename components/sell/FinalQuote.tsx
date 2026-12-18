@@ -10,6 +10,7 @@ import dynamic from 'next/dynamic';
 import { bankAccountProblem, cleanPhone, ifscProblem, nameProblem, phoneProblem, pincodeProblem, upiProblem } from '@/lib/validate';
 import { invalidBox, useFormChecks } from '@/lib/useFormChecks';
 import { FieldError } from '@/components/ui/FieldError';
+import { PasswordInput } from '@/components/ui/PasswordInput';
 
 // Dynamic Import for Map (Client Only)
 const MapPicker = dynamic(() => import('./MapPicker'), { ssr: false });
@@ -1009,23 +1010,6 @@ export default function FinalQuote({ basePrice, answers, deviceInfo, isRepair, u
                     </div>
                     {paymentMethod === 'flipkart_voucher' && <div className="text-primary mt-1 font-bold text-xs uppercase bg-primary/10 px-2 py-1 rounded-full">Selected</div>}
                 </button>
-
-                {/* Paid in person (cash): offered last, as online payment is preferred */}
-                <button
-                    onClick={() => setPaymentMethod('cash')}
-                    className={`w-full flex items-start gap-4 p-5 rounded-2xl border-2 text-left transition-all ${
-                        paymentMethod === 'cash' ? 'border-primary bg-primary/5 shadow-md ring-2 ring-primary/10' : 'border-border bg-card hover:border-primary/50'
-                    }`}
-                >
-                    <div className={`p-3 rounded-full ${paymentMethod === 'cash' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
-                        <Wallet className="w-6 h-6" />
-                    </div>
-                    <div className="flex-1">
-                        <span className="block font-bold text-lg">Paid in Person</span>
-                        <span className="text-sm text-muted-foreground">Prefer not to be paid online? Our agent pays you in person at your doorstep during inspection.</span>
-                    </div>
-                    {paymentMethod === 'cash' && <div className="text-primary mt-1 font-bold text-xs uppercase bg-primary/10 px-2 py-1 rounded-full">Selected</div>}
-                </button>
             </div>
 
             <button
@@ -1123,8 +1107,7 @@ export default function FinalQuote({ basePrice, answers, deviceInfo, isRepair, u
 
                             <div className="space-y-1.5">
                                 <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">Password</label>
-                                <input
-                                    type="password"
+                                <PasswordInput
                                     required
                                     value={authPassword}
                                     onChange={(e) => setAuthPassword(e.target.value)}

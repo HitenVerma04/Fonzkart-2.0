@@ -48,7 +48,7 @@ export default function ZonalHeads() {
 
   return (
     <>
-      <FlatList
+      <FlatList automaticallyAdjustKeyboardInsets
         data={heads.data}
         keyExtractor={z => z.id}
         contentContainerStyle={styles.list}

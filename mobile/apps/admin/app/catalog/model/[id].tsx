@@ -49,7 +49,7 @@ export default function ModelVariants() {
   };
 
   return (
-    <FlatList
+    <FlatList automaticallyAdjustKeyboardInsets
       data={variants.data}
       keyExtractor={v => v.id}
       contentContainerStyle={styles.list}

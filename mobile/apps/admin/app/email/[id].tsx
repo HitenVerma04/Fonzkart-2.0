@@ -13,7 +13,7 @@ export default function EmailMessage() {
   const m = message.data;
   const body = m.text || (m.bodyHtml ?? '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   return (
-    <ScrollView contentContainerStyle={styles.page}>
+    <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.page}>
       <Card title={m.subject}>
         <InfoRow label="From" value={m.fromEmail} />
         <InfoRow label="To" value={m.toEmail} />

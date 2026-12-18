@@ -166,6 +166,11 @@ export interface VerificationInput {
   riderAnswers: { notes?: string; answers?: Record<string, unknown>; [key: string]: unknown };
   /** 'failed': the customer declined or the device could not be collected. */
   status?: 'failed';
+  /**
+   * Pick anyway: something does not match (the IMEI is another phone's, ...) and the executive asks to take the device
+   * all the same. It waits for the partner's approval, whatever the price.
+   */
+  pickAnyway?: { reason: string; issues: string[] };
 }
 
 /**
@@ -208,6 +213,9 @@ export const executiveApi = {
   /** The customer's code for a changed price: right, and the device is picked up at that price. */
   confirmPriceCode: async (id: string, code: string) =>
     (await request<{ success: boolean; status: string }>('POST', `/api/executive/orders/${enc(id)}/price-code`, { body: { code } })).data,
+  /** The customer cannot give the code for the new price: the partner's approval instead (the order waits for it). */
+  pickAnyway: async (id: string, reason: string) =>
+    (await request<{ success: boolean; status: string }>('POST', `/api/executive/orders/${enc(id)}/pick-anyway`, { body: { reason } })).data,
   /** Emails the customer a new code for the changed price. */
   resendPriceCode: async (id: string) =>
     (await request<{ success: boolean; emailed: boolean; sentTo: string }>('POST', `/api/executive/orders/${enc(id)}/price-code/resend`)).data,

@@ -55,7 +55,7 @@ export type Tone = 'amber' | 'blue' | 'orange' | 'purple' | 'green' | 'red' | 'g
 const LABELS: Record<string, { staff: string; customer: string; tone: Tone }> = {
     [normalizeStatus(S.PENDING)]: { staff: 'To be assigned', customer: 'Order placed', tone: 'amber' },
     [S.ASSIGNED]: { staff: 'Executive assigned', customer: 'Executive assigned', tone: 'blue' },
-    [S.PRICE_REVIEW]: { staff: 'Price approval needed', customer: 'Revised price under review', tone: 'orange' },
+    [S.PRICE_REVIEW]: { staff: 'Approval needed', customer: 'Under review', tone: 'orange' },
     [S.PICKED_UP]: { staff: 'Picked up', customer: 'Picked up', tone: 'purple' },
     [S.COMPLETED]: { staff: 'Delivered to hub', customer: 'Completed', tone: 'green' },
     [S.FAILED]: { staff: 'Failed', customer: 'Cancelled', tone: 'red' },
@@ -165,6 +165,15 @@ export type PriceReview = {
     decidedBy?: string;
     approvedPrice?: number;
     reason?: string;
+    /**
+     * Pick anyway (Partner app): something did not match at the pickup and the executive asked to take the device
+     * all the same. `issues` are what the app found, `note` the executive's reason; `skipCustomerCode`: the customer
+     * could not give the code for the new price.
+     */
+    pickAnyway?: boolean;
+    skipCustomerCode?: boolean;
+    issues?: string[];
+    note?: string;
 };
 
 export function priceReviewOf(order: { answers?: unknown }): PriceReview | null {
@@ -270,15 +279,21 @@ export function trackerSteps(order: TrackableOrder): TrackerStep[] {
         const quoted = review?.quotedPrice ?? quotedPriceOf(order);
         let detail: string | undefined;
         let done = false;
+        const requested = review?.requestedPrice ?? order.offeredPrice ?? order.price;
+        // The executive asked to pick up anyway at the quoted price: a check to approve, not a new price.
+        const checkOnly = !!review?.pickAnyway && requested === quoted;
         if (status === S.PRICE_REVIEW) {
-            detail = `Revised offer ${rupees(review?.requestedPrice ?? order.offeredPrice ?? order.price)} (quoted ${rupees(quoted)}) is waiting for approval`;
+            detail = checkOnly ? 'The executive\'s check is waiting for a quick approval'
+                : `Revised offer ${rupees(requested)} (quoted ${rupees(quoted)}) is waiting for approval`;
         } else if (review?.decision === 'approved') {
             done = true;
-            detail = `Approved at ${rupees(review.approvedPrice ?? order.price)} (quoted ${rupees(quoted)})`;
+            detail = checkOnly && (review.approvedPrice ?? order.price) === quoted ? `Approved at ${rupees(quoted)}`
+                : `Approved at ${rupees(review.approvedPrice ?? order.price)} (quoted ${rupees(quoted)})`;
         } else if (review?.decision === 'rejected') {
-            detail = 'The revised offer was not approved; the executive will re-check the device';
+            detail = checkOnly ? 'The executive will check the device again'
+                : 'The revised offer was not approved; the executive will re-check the device';
         }
-        steps.push({ key: 'review', label: 'Price review', done: done || pickedUp, detail });
+        steps.push({ key: 'review', label: checkOnly ? 'Pickup check' : 'Price review', done: done || pickedUp, detail });
     }
 
     steps.push(

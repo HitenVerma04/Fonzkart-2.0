@@ -52,7 +52,7 @@ export default function Catalog() {
   };
 
   return (
-    <FlatList
+    <FlatList automaticallyAdjustKeyboardInsets
       data={brands.data ?? []}
       keyExtractor={b => b.id}
       contentContainerStyle={styles.list}

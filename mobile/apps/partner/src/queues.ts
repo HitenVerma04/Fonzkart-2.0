@@ -6,7 +6,7 @@ export type Queue = 'assign' | 'approve' | 'active' | 'hub' | 'unpaid' | 'done' 
 
 export const QUEUE_LABELS: Record<Queue, string> = {
   assign: 'Needs executive',
-  approve: 'Price approvals',
+  approve: 'Approvals',
   active: 'In progress',
   hub: 'Hub receipt',
   unpaid: 'Unpaid',
@@ -15,7 +15,7 @@ export const QUEUE_LABELS: Record<Queue, string> = {
 };
 
 /**
- * assign: placed, no executive yet · approve: a revised price waits · active: with an executive or picked up ·
+ * assign: placed, no executive yet · approve: a revised price or a pick-anyway waits · active: with an executive or picked up ·
  * hub: delivered, not yet received at the hub · unpaid: received but the customer is not marked paid · done.
  */
 export function queueOf(o: AppOrder): Queue {

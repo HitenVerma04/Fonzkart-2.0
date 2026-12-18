@@ -252,15 +252,24 @@ public class OrderWorkflow {
      * ({@link #confirmPriceCode}) and the device is picked up.</li>
      * <li>Any other price (the executive changed the system's price): the order waits for approval (partner, RM, zonal
      * head or admin) before the device may be collected; then the customer's code as above.</li>
+     * <li>Pick anyway ({@code pickAnyway {reason, issues}}): something does not match (another phone's IMEI, a
+     * serial number that will not pass, ...) and the executive asks to take the device all the same. Whatever the
+     * price, it waits for approval as above, the approver seeing the issues and the executive's reason.</li>
      * </ul>
      */
     public Map<String, Object> submitPickup(CustomerOrder order, JsonNode priceInput, JsonNode riderAnswers,
                                             JsonNode images, JsonNode updatedAnswers) {
+        return submitPickup(order, priceInput, riderAnswers, images, updatedAnswers, null);
+    }
+
+    public Map<String, Object> submitPickup(CustomerOrder order, JsonNode priceInput, JsonNode riderAnswers,
+                                            JsonNode images, JsonNode updatedAnswers, JsonNode pickAnywayInput) {
         requireStatus(OrderStatus.ASSIGNED.equals(OrderStatus.normalize(order.getStatus())));
         long price = jsRound(JsValues.toNumber(priceInput == null ? JsValues.undefined() : priceInput));
         if (price == INVALID) {
             throw invalid("Invalid: Price");
         }
+        PickAnyway pickAnyway = PickAnyway.of(pickAnywayInput);
 
         ObjectNode answers = json.parseAnswers(order.getAnswers());
         answers.setAll(json.parseAnswers(updatedAnswers));
@@ -270,7 +279,7 @@ public class OrderWorkflow {
         String[] imageList = strings(images);
         String riderAnswersText = json.stringify(riderAnswers);
 
-        if (price == order.getPrice()) {
+        if (price == order.getPrice() && pickAnyway == null) {
             return pickUp(order, price, answers, o -> {
                 o.setRiderAnswers(riderAnswersText);
                 o.setVerificationImages(imageList);
@@ -278,7 +287,7 @@ public class OrderWorkflow {
         }
 
         OptionalLong system = codes.systemPrice(order, answers);
-        if (system.isPresent() && price == system.getAsLong() && codes.canEmail(order)) {
+        if (pickAnyway == null && system.isPresent() && price == system.getAsLong() && codes.canEmail(order)) {
             PriceCodes.Issued issued = codes.issue(order, price, order.getPrice(), 1);
             answers.set(PriceCodes.KEY, issued.confirm());
             update(order, o -> {
@@ -307,6 +316,9 @@ public class OrderWorkflow {
         }
         review.put("requestedAt", now());
         review.put("decision", "pending");
+        if (pickAnyway != null) {
+            pickAnyway.writeTo(review, false);
+        }
         answers.set("priceReview", review);
         update(order, o -> {
             o.setRiderAnswers(riderAnswersText);
@@ -316,6 +328,19 @@ public class OrderWorkflow {
             o.setAnswers(json.stringify(answers));
         });
 
+        if (pickAnyway != null) {
+            notifyPickAnyway(order, price, pickAnyway);
+            if (price == order.getPrice()) {
+                notify.notifyCustomer(order.getUserId(), "Pickup check under review",
+                        "The executive's check of your " + order.getDevice() + " is with us for a quick approval. "
+                                + "We will confirm it shortly.", order.getId());
+            } else {
+                notify.notifyCustomer(order.getUserId(), "Revised price under review",
+                        "After checking your " + order.getDevice() + ", the executive offered " + rupees(price) + " (quoted "
+                                + rupees(order.getPrice()) + "). We will confirm it shortly.", order.getId());
+            }
+            return result("status", OrderStatus.PRICE_REVIEW);
+        }
         List<String> approvers = new ArrayList<>(notify.caretakers(order.getPartnerId()));
         approvers.addAll(notify.adminIds());
         notify.notifyUsers(approvers, "Price approval needed",
@@ -324,6 +349,92 @@ public class OrderWorkflow {
         notify.notifyCustomer(order.getUserId(), "Revised price under review",
                 "After checking your " + order.getDevice() + ", the executive offered " + rupees(price) + " (quoted "
                         + rupees(order.getPrice()) + "). We will confirm it shortly.", order.getId());
+        return result("status", OrderStatus.PRICE_REVIEW);
+    }
+
+    /**
+     * The executive's request to take the device although something is wrong: the reason they give and the problems
+     * the app found (each kept short). Null when the request carries neither.
+     */
+    record PickAnyway(String reason, List<String> issues) {
+        static PickAnyway of(JsonNode input) {
+            if (input == null || !input.isObject()) {
+                return null;
+            }
+            String reason = input.path("reason").isTextual() ? jsSlice(JsText.trim(input.get("reason").asText()), 500) : "";
+            List<String> issues = new ArrayList<>();
+            JsonNode list = input.get("issues");
+            if (list != null && list.isArray()) {
+                for (JsonNode i : list) {
+                    String text = i.isTextual() ? jsSlice(JsText.trim(i.asText()), 200) : "";
+                    if (!text.isEmpty() && issues.size() < 8) {
+                        issues.add(text);
+                    }
+                }
+            }
+            if (reason.isEmpty()) {
+                throw invalid("Say why the device should be picked up anyway.");
+            }
+            return new PickAnyway(reason, issues);
+        }
+
+        void writeTo(ObjectNode review, boolean skipCustomerCode) {
+            review.put("pickAnyway", true);
+            if (skipCustomerCode) {
+                review.put("skipCustomerCode", true);
+            }
+            ArrayNode list = review.putArray("issues");
+            issues.forEach(list::add);
+            review.put("note", reason);
+        }
+    }
+
+    /** The partner (and Fonzkart's admins) asked to approve a pick-anyway, with what is wrong. */
+    private void notifyPickAnyway(CustomerOrder order, long price, PickAnyway pickAnyway) {
+        List<String> approvers = new ArrayList<>(notify.caretakers(order.getPartnerId()));
+        approvers.addAll(notify.adminIds());
+        String what = pickAnyway.issues().isEmpty() ? pickAnyway.reason() : String.join("; ", pickAnyway.issues());
+        notify.notifyUsers(approvers, "Pick up anyway?",
+                "Order " + order.ref() + ": " + executiveName(order) + " asks to pick up the " + order.getDevice()
+                        + " anyway at " + rupees(price) + " (" + jsSlice(what, 160) + "). Approve or reject it.",
+                "order_price_review", order.getId());
+    }
+
+    /**
+     * Pick anyway when the customer cannot give the code for the new price (no email at hand, say): the code is set
+     * aside and the price goes to the partner for approval instead; once approved the executive confirms the pickup
+     * without the customer's code.
+     */
+    public Map<String, Object> pickAnywayWithoutCode(CustomerOrder order, JsonNode reasonInput) {
+        requireStatus(OrderStatus.ASSIGNED.equals(OrderStatus.normalize(order.getStatus())));
+        ObjectNode answers = json.parseAnswers(order.getAnswers());
+        ObjectNode confirm = PriceCodes.pending(answers);
+        if (confirm == null) {
+            throw invalid("No price is waiting for the customer's code. Check the device again.");
+        }
+        ObjectNode input = F.objectNode();
+        input.set("reason", reasonInput);
+        input.putArray("issues").add("The customer could not give the code for the new price");
+        PickAnyway pickAnyway = PickAnyway.of(input);
+        long price = confirm.path("price").asLong();
+
+        ObjectNode review = F.objectNode();
+        JsonNode quoted = answers.get("quotedPrice");
+        review.put("quotedPrice", quoted != null && quoted.isNumber() ? quoted.asLong() : confirm.path("quotedPrice").asLong(order.getPrice()));
+        review.put("requestedPrice", price);
+        review.put("requestedAt", now());
+        review.put("decision", "pending");
+        pickAnyway.writeTo(review, true);
+        answers.set("priceReview", review);
+        confirm.put("status", "set_aside");
+        confirm.remove("codeMac");
+        answers.set(PriceCodes.KEY, confirm);
+        update(order, o -> {
+            o.setOfferedPrice((int) price);
+            o.setStatus(OrderStatus.PRICE_REVIEW);
+            o.setAnswers(json.stringify(answers));
+        });
+        notifyPickAnyway(order, price, pickAnyway);
         return result("status", OrderStatus.PRICE_REVIEW);
     }
 
@@ -367,11 +478,16 @@ public class OrderWorkflow {
             decided.put("decision", "approved");
             decided.put("approvedPrice", price);
             answers.set("priceReview", decided);
-            // A price other than the customer's quote: the customer accepts it with the code from their email.
+            // A price other than the customer's quote: the customer accepts it with the code from their email. Not
+            // when the executive asked to pick up anyway because the customer could not give that code.
+            boolean pickAnyway = review.path("pickAnyway").asBoolean(false);
+            boolean skipCustomerCode = pickAnyway && review.path("skipCustomerCode").asBoolean(false);
             JsonNode quotedNode = answers.get("quotedPrice");
             long quotedPrice = quotedNode != null && quotedNode.isNumber() ? quotedNode.asLong() : order.getPrice();
-            boolean needsCode = price != quotedPrice && codes.canEmail(order);
-            answers.remove(PriceCodes.KEY);
+            boolean needsCode = price != quotedPrice && codes.canEmail(order) && !skipCustomerCode;
+            if (!skipCustomerCode) {
+                answers.remove(PriceCodes.KEY);
+            }
             if (needsCode) {
                 answers.set(PriceCodes.KEY, codes.issue(order, price, quotedPrice, 1).confirm());
             }
@@ -384,12 +500,18 @@ public class OrderWorkflow {
                     o.setAnswers(json.stringify(answers));
                 });
             });
-            notify.notifyRider(order.getRiderId(), "Price approved", needsCode
+            notify.notifyRider(order.getRiderId(), pickAnyway ? "Pickup approved" : "Price approved", needsCode
                     ? "Order " + order.ref() + ": ₹" + price + " approved. The customer got the price and a code by email: enter the code to complete the pickup."
+                    : pickAnyway
+                    ? "Order " + order.ref() + ": picking up anyway at ₹" + price + " is approved. Confirm the pickup."
                     : "Order " + order.ref() + ": ₹" + price + " approved. Pay the customer and confirm the pickup.",
                     "order_assigned", order.getId());
             if (needsCode) {
                 notifyCustomerOfCode(order, price, quotedPrice);
+            } else if (pickAnyway && price == quotedPrice) {
+                notify.notifyCustomer(order.getUserId(), "Pickup check approved",
+                        "The check of your " + order.getDevice() + " is approved at " + rupees(price)
+                                + ". The executive will complete the pickup.", order.getId());
             } else {
                 notify.notifyCustomer(order.getUserId(), "Revised price approved",
                         "The revised price of " + rupees(price) + " for your " + order.getDevice() + " was approved.", order.getId());
@@ -421,11 +543,15 @@ public class OrderWorkflow {
             o.setRiderAnswers(null);
             o.setAnswers(json.stringify(answers));
         });
-        notify.notifyRider(order.getRiderId(), "Revised price rejected",
-                JsText.trim("Order " + order.ref() + ": the revised price was not approved. " + reason),
+        boolean pickAnyway = review.path("pickAnyway").asBoolean(false);
+        notify.notifyRider(order.getRiderId(), pickAnyway ? "Pickup not approved" : "Revised price rejected",
+                JsText.trim("Order " + order.ref() + (pickAnyway
+                        ? ": picking up anyway was not approved. Do not take the device; check it again. "
+                        : ": the revised price was not approved. ") + reason),
                 "order_assigned", order.getId());
-        notify.notifyCustomer(order.getUserId(), "Price check continues",
-                "The revised price was not approved. The executive will check your " + order.getDevice() + " again.",
+        notify.notifyCustomer(order.getUserId(), "Price check continues", pickAnyway
+                ? "The executive will check your " + order.getDevice() + " again."
+                : "The revised price was not approved. The executive will check your " + order.getDevice() + " again.",
                 order.getId());
         return result("price", order.getPrice());
     }

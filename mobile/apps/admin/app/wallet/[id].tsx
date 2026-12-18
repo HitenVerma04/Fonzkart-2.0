@@ -44,7 +44,7 @@ export default function PartnerWalletAdmin() {
   const noteProblem = note.trim() ? null : 'Say why (the partner sees it).';
 
   return (
-    <ScrollView contentContainerStyle={styles.page}
+    <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.page}
       refreshControl={<RefreshControl refreshing={wallet.isRefetching} onRefresh={() => void wallet.refetch()} />}>
       <Card title={w.partner?.name ?? 'Partner'}>
         <InfoRow label="Phone / email" value={w.partner?.phone ? displayPhone(w.partner.phone) : w.partner?.email} />

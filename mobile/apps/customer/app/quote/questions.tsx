@@ -110,7 +110,7 @@ export default function Questions() {
 
   return (
     <View style={styles.screen}>
-      <ScrollView ref={scroll} contentContainerStyle={styles.page} showsVerticalScrollIndicator={false}>
+      <ScrollView automaticallyAdjustKeyboardInsets ref={scroll} contentContainerStyle={styles.page} showsVerticalScrollIndicator={false}>
         <View style={[styles.device, { boxShadow: d.shadow.sm }]}>
           <View style={styles.deviceImage}>
             <ProductImage uri={draft.img} label={draft.modelName} size={48} kind={deviceKindOf(draft.category)} />

@@ -66,7 +66,7 @@ export default function PincodeRequests() {
 
   return (
     <>
-      <FlatList
+      <FlatList automaticallyAdjustKeyboardInsets
         data={list.data}
         keyExtractor={r => r.id}
         contentContainerStyle={styles.list}

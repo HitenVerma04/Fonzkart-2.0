@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Modal, Pressable, Text, View } from 'react-native';
 import type { City } from '@fonzkart/api';
-import { Button, SearchField, font, makeStyles, radius, spacing } from '@fonzkart/ui';
+import { Button, KeyboardLift, SearchField, font, makeStyles, radius, spacing } from '@fonzkart/ui';
 import { matchCity, type CityMatch } from './citySearch';
 
 /** One line of the list: a heading (chosen, matches, a letter) or a city. */
@@ -121,87 +121,89 @@ export function CityChecklist({ visible, title, cities, initial, initialMain, lo
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose} presentationStyle="pageSheet">
-      <View style={styles.sheet}>
-        <View style={styles.head}>
-          <Text style={styles.title} numberOfLines={1}>{title}</Text>
-          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={12}>
-            <Text style={styles.close}>Close</Text>
-          </Pressable>
-        </View>
-        <View style={styles.top}>
-          <Text style={styles.count}>
-            {chosen.length ? `${chosen.length} cit${chosen.length === 1 ? 'y' : 'ies'} chosen` : 'No city chosen yet'}
-          </Text>
-          {ordered.length ? (
-            <View style={styles.chips}>
-              {ordered.map(id => (
-                <Pressable key={id} onPress={() => toggle(id)} disabled={lockedIds.has(id)} accessibilityRole="button"
-                  accessibilityLabel={`${nameOf(id)}${id === main ? ', main city' : ''}. Tap to remove`}
-                  style={[styles.chip, id === main && styles.chipMain]}>
-                  <Text style={[styles.chipText, id === main && styles.chipTextMain]}>
-                    {id === main ? '★ ' : ''}{nameOf(id)}{lockedIds.has(id) ? '' : '  ✕'}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-          ) : null}
-          <SearchField placeholder={`Search ${all.length} cities, e.g. Bengaluru`} value={query} onChangeText={setQuery} />
-        </View>
-        <FlatList
-          ref={listRef}
-          data={rows}
-          keyExtractor={r => r.key}
-          extraData={[chosen, main]}
-          stickyHeaderIndices={sticky}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          contentContainerStyle={styles.list}
-          ListEmptyComponent={<Text style={styles.empty}>No cities yet. Add them on the Cities page.</Text>}
-          renderItem={({ item }) => {
-            if (item.kind === 'head') {
+      <KeyboardLift popup>
+        <View style={styles.sheet}>
+          <View style={styles.head}>
+            <Text style={styles.title} numberOfLines={1}>{title}</Text>
+            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={12}>
+              <Text style={styles.close}>Close</Text>
+            </Pressable>
+          </View>
+          <View style={styles.top}>
+            <Text style={styles.count}>
+              {chosen.length ? `${chosen.length} cit${chosen.length === 1 ? 'y' : 'ies'} chosen` : 'No city chosen yet'}
+            </Text>
+            {ordered.length ? (
+              <View style={styles.chips}>
+                {ordered.map(id => (
+                  <Pressable key={id} onPress={() => toggle(id)} disabled={lockedIds.has(id)} accessibilityRole="button"
+                    accessibilityLabel={`${nameOf(id)}${id === main ? ', main city' : ''}. Tap to remove`}
+                    style={[styles.chip, id === main && styles.chipMain]}>
+                    <Text style={[styles.chipText, id === main && styles.chipTextMain]}>
+                      {id === main ? '★ ' : ''}{nameOf(id)}{lockedIds.has(id) ? '' : '  ✕'}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
+            <SearchField placeholder={`Search ${all.length} cities, e.g. Bengaluru`} value={query} onChangeText={setQuery} />
+          </View>
+          <FlatList automaticallyAdjustKeyboardInsets
+            ref={listRef}
+            data={rows}
+            keyExtractor={r => r.key}
+            extraData={[chosen, main]}
+            stickyHeaderIndices={sticky}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            contentContainerStyle={styles.list}
+            ListEmptyComponent={<Text style={styles.empty}>No cities yet. Add them on the Cities page.</Text>}
+            renderItem={({ item }) => {
+              if (item.kind === 'head') {
+                return (
+                  <View style={styles.section}>
+                    <Text style={styles.sectionLabel}>{item.label}</Text>
+                    {item.note ? <Text style={styles.sectionNote}>{item.note}</Text> : null}
+                  </View>
+                );
+              }
+              const c = item.city;
+              const on = chosen.includes(c.id);
+              const isLocked = lockedIds.has(c.id);
+              const pincodes = c.pincodes?.length ?? 0;
+              const via = item.match?.via;
               return (
-                <View style={styles.section}>
-                  <Text style={styles.sectionLabel}>{item.label}</Text>
-                  {item.note ? <Text style={styles.sectionNote}>{item.note}</Text> : null}
-                </View>
+                <Pressable onPress={() => toggle(c.id)} disabled={isLocked} accessibilityRole="checkbox"
+                  accessibilityState={{ checked: on, disabled: isLocked }}
+                  accessibilityLabel={via ? `${c.name}, also called ${via}` : c.name}
+                  style={({ pressed }) => [styles.row, on && styles.rowOn, pressed && styles.rowPressed, isLocked && styles.rowLocked, item.dim && !on && styles.rowDim]}>
+                  <View style={[styles.box, on && styles.boxOn]}>{on ? <Text style={styles.tick}>✓</Text> : null}</View>
+                  <View style={styles.flex}>
+                    {nameText(c, item.match)}
+                    <Text style={styles.detail} numberOfLines={1}>
+                      {isLocked
+                        ? 'Managed by another zonal head'
+                        : [via ? `Also called ${via}` : null, `${pincodes} pincode${pincodes === 1 ? '' : 's'}`].filter(Boolean).join(' · ')}
+                    </Text>
+                  </View>
+                  {on && !isLocked ? (
+                    c.id === main
+                      ? <Text style={styles.mainTag}>★ Main</Text>
+                      : <Pressable onPress={() => setMain(c.id)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Make ${c.name} the main city`}
+                          style={styles.makeMainButton}>
+                          <Text style={styles.makeMain}>Make main</Text>
+                        </Pressable>
+                  ) : null}
+                </Pressable>
               );
-            }
-            const c = item.city;
-            const on = chosen.includes(c.id);
-            const isLocked = lockedIds.has(c.id);
-            const pincodes = c.pincodes?.length ?? 0;
-            const via = item.match?.via;
-            return (
-              <Pressable onPress={() => toggle(c.id)} disabled={isLocked} accessibilityRole="checkbox"
-                accessibilityState={{ checked: on, disabled: isLocked }}
-                accessibilityLabel={via ? `${c.name}, also called ${via}` : c.name}
-                style={({ pressed }) => [styles.row, on && styles.rowOn, pressed && styles.rowPressed, isLocked && styles.rowLocked, item.dim && !on && styles.rowDim]}>
-                <View style={[styles.box, on && styles.boxOn]}>{on ? <Text style={styles.tick}>✓</Text> : null}</View>
-                <View style={styles.flex}>
-                  {nameText(c, item.match)}
-                  <Text style={styles.detail} numberOfLines={1}>
-                    {isLocked
-                      ? 'Managed by another zonal head'
-                      : [via ? `Also called ${via}` : null, `${pincodes} pincode${pincodes === 1 ? '' : 's'}`].filter(Boolean).join(' · ')}
-                  </Text>
-                </View>
-                {on && !isLocked ? (
-                  c.id === main
-                    ? <Text style={styles.mainTag}>★ Main</Text>
-                    : <Pressable onPress={() => setMain(c.id)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Make ${c.name} the main city`}
-                        style={styles.makeMainButton}>
-                        <Text style={styles.makeMain}>Make main</Text>
-                      </Pressable>
-                ) : null}
-              </Pressable>
-            );
-          }}
-        />
-        <View style={styles.foot}>
-          <Text style={styles.hint}>The main city (★) is shown first and on the website. Pincodes of a city you take off leave the partner's service areas.</Text>
-          <Button title={saveLabel} disabled={!changed} onPress={() => onSave(ordered, main)} />
+            }}
+          />
+          <View style={styles.foot}>
+            <Text style={styles.hint}>The main city (★) is shown first and on the website. Pincodes of a city you take off leave the partner's service areas.</Text>
+            <Button title={saveLabel} disabled={!changed} onPress={() => onSave(ordered, main)} />
+          </View>
         </View>
-      </View>
+      </KeyboardLift>
     </Modal>
   );
 }

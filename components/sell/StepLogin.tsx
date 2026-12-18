@@ -7,6 +7,7 @@ import { Loader2, ArrowRight } from 'lucide-react';
 import { cleanPhone, emailProblem, nameProblem, passwordProblem, phoneProblem } from '@/lib/validate';
 import { invalidBox, useFormChecks } from '@/lib/useFormChecks';
 import { FieldError } from '@/components/ui/FieldError';
+import { PasswordInput } from '@/components/ui/PasswordInput';
 
 interface StepLoginProps {
     onSuccess: (user: any) => void;
@@ -114,9 +115,8 @@ export default function StepLogin({ onSuccess }: StepLoginProps) {
 
                 <div className="space-y-2">
                     <label className="text-sm font-medium">Password</label>
-                    <input
+                    <PasswordInput
                         name="password"
-                        type="password"
                         autoComplete={registering ? 'new-password' : 'current-password'}
                         {...fieldProps('password')}
                         onChange={set('password')}

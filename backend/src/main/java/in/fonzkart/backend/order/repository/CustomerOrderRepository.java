@@ -41,6 +41,10 @@ public interface CustomerOrderRepository extends JpaRepository<CustomerOrder, St
     @Query("SELECT o FROM CustomerOrder o WHERE o.id = :id")
     Optional<CustomerOrder> lockById(@Param("id") String id);
 
+    /** New orders still held for the admins (CustomerOrderService.releaseToPartners). */
+    @Query("SELECT o.id FROM CustomerOrder o WHERE o.answers LIKE '%\"partnersHeld\":true%'")
+    List<String> findHeldForAdmins();
+
     /** Orders placed between these times that still have no executive (OrderWaitingAlerts). */
     @Query("SELECT o FROM CustomerOrder o WHERE o.riderId IS NULL AND o.status = 'Pending Pickup' "
             + "AND o.createdAt >= :from AND o.createdAt < :to ORDER BY o.createdAt")

@@ -55,7 +55,7 @@ export default function BrandModels() {
       ) : models.isError ? (
         <ErrorState error={models.error} onRetry={() => models.refetch()} />
       ) : (
-        <FlatList
+        <FlatList automaticallyAdjustKeyboardInsets
           data={shown}
           keyExtractor={m => m.id}
           numColumns={COLUMNS}

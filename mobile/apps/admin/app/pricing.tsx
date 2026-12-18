@@ -52,7 +52,7 @@ export default function Pricing() {
   };
 
   return (
-    <FlatList
+    <FlatList automaticallyAdjustKeyboardInsets
       data={rows}
       keyExtractor={r => `${r.questionKey}|${r.answerKey}`}
       contentContainerStyle={styles.list}

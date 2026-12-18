@@ -19,7 +19,7 @@ export default function Leads() {
   if (leads.isError) return <ErrorState message="Could not load the leads." onRetry={() => leads.refetch()} />;
 
   return (
-    <FlatList
+    <FlatList automaticallyAdjustKeyboardInsets
       data={leads.data}
       keyExtractor={l => l.id}
       contentContainerStyle={styles.list}

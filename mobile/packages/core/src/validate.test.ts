@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   addressProblem, bankAccountProblem, cleanImei, cleanPhone, emailOrPhoneProblem, emailProblem, ifscProblem, imeiProblem,
   nameProblem, passwordProblem, phoneProblem, pincodeProblem, quantityProblem, upiProblem, cleanSerial, deviceIdKind,
-  serialProblem,
+  hasCellular, serialProblem,
 } from './validate';
 
 test('phones are checked by IMEI, laptops and other devices by the serial number on their label', () => {
@@ -11,12 +11,30 @@ test('phones are checked by IMEI, laptops and other devices by the serial number
   assert.equal(deviceIdKind(undefined), 'imei');
   assert.equal(deviceIdKind('laptop'), 'serial');
   assert.equal(deviceIdKind('tablet'), 'serial');
+  assert.equal(deviceIdKind('mobile'), 'imei');
   assert.equal(cleanSerial(' c02x-l0gh jgh5 '), 'C02XL0GHJGH5');
   assert.equal(serialProblem('C02XL0GHJGH5'), null);
   assert.match(serialProblem('')!, /serial number/);
   assert.equal(serialProblem('', { required: false }), null);
   assert.match(serialProblem('AB1')!, /too short/);
   assert.match(serialProblem('AB-123')!, /letters and digits/);
+});
+
+test('a device with cellular is checked by IMEI, a Wi-Fi-only one by its serial number', () => {
+  assert.equal(deviceIdKind('tablet', 'iPad mini A17 Pro (WiFi + Cellular) (128 GB)'), 'imei');
+  assert.equal(deviceIdKind('tablet', 'iPad mini A17 Pro (WiFi Only) (128 GB)'), 'serial');
+  assert.equal(deviceIdKind('tablet', 'iPad 11th Gen (WiFi + Cellular - 128 GB)'), 'imei');
+  assert.equal(deviceIdKind('tablet', 'Galaxy Tab S11 5G (12 GB / 256 GB)'), 'imei');
+  assert.equal(deviceIdKind('tablet', 'Galaxy Tab S11 WiFi Only (12 GB / 256 GB)'), 'serial');
+  assert.equal(deviceIdKind('tablet', 'OnePlus Pad 3 (12GB / 256GB)'), 'serial');
+  assert.equal(deviceIdKind('watch', 'Apple Watch Series 10 Aluminium 42 MM (GPS + Cellular)'), 'imei');
+  assert.equal(deviceIdKind('watch', 'Apple Watch SE 2nd Gen 44mm GPS CELLULAR'), 'imei');
+  assert.equal(deviceIdKind('watch', 'Apple Watch Series 10 Aluminium 42 MM (GPS)'), 'serial');
+  assert.equal(deviceIdKind('watch', 'Galaxy Watch7 44mm LTE'), 'imei');
+  assert.equal(deviceIdKind('laptop', 'MacBook Air M4 (16GB / 512GB)'), 'serial');
+  assert.equal(deviceIdKind('smartphone', 'iPhone 15 (128GB)'), 'imei');
+  assert.equal(hasCellular('iPad Pro M5 11 Inch (WiFi) (256GB)'), false);
+  assert.equal(hasCellular('Galaxy Tab A9 (4GB / 64GB)'), false);
 });
 
 test('mobile numbers: pasted forms are cleaned, and every mistake has its own message', () => {

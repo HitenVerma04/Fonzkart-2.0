@@ -26,7 +26,7 @@ export default function PricingEngine() {
   const overview = useEngineOverview();
   const open = overview.data ? Object.values(overview.data.openSuggestions).reduce((a, b) => a + b, 0) : undefined;
   return (
-    <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled"
+    <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled"
       refreshControl={<RefreshControl refreshing={overview.isRefetching} onRefresh={() => void overview.refetch()} />}>
       <Segmented<Tab> value={tab} onChange={setTab} options={[
         { id: 'overview', label: 'Overview' },

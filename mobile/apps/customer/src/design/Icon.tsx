@@ -8,7 +8,7 @@ export type IconName =
   | 'mail' | 'bolt' | 'truck' | 'wallet' | 'sparkle' | 'logout' | 'trash' | 'sun' | 'moon' | 'auto' | 'clock'
   | 'cash' | 'refresh' | 'alert' | 'box' | 'user' | 'lock' | 'building'
   | 'laptop' | 'tablet' | 'watch' | 'tv' | 'gamepad' | 'camera' | 'headphones' | 'monitor' | 'recycle' | 'grid' | 'home'
-  | 'invoice';
+  | 'invoice' | 'eye' | 'eyeOff';
 
 export function Icon({ name, color, size = 24, filled = false, strokeWidth }: {
   name: IconName;
@@ -181,6 +181,14 @@ export function Icon({ name, color, size = 24, filled = false, strokeWidth }: {
         <>
           <Rect x="4.5" y="10.5" width="15" height="10" rx="2.5" {...f} />
           <Path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" {...s} />
+        </>
+      ) : null}
+      {name === 'eye' || name === 'eyeOff' ? (
+        // An eye (show the password); crossed out (hide it).
+        <>
+          <Path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z" {...f} />
+          <Circle cx="12" cy="12" r="2.8" {...s} />
+          {name === 'eyeOff' ? <Path d="M4 4l16 16" {...s} /> : null}
         </>
       ) : null}
       {name === 'building' ? (

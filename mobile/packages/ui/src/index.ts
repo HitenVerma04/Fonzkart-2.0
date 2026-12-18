@@ -24,6 +24,7 @@ export { useRefreshOnAppFocus } from './AppFocus';
 export { QuestionStepView } from './QuestionStep';
 export { Card, InfoRow, ListPicker, Segmented } from './Layout';
 export { TextPrompt } from './Prompt';
+export { KeyboardLift } from './KeyboardLift';
 export { InboxList, type InboxItem } from './Inbox';
 export { InAppNotifier } from './InAppNotice';
 export { usePhonePush, type PushData } from './phonePush';

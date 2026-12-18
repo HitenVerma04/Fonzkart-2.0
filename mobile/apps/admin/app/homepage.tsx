@@ -15,7 +15,7 @@ export default function Homepage() {
   if (prices.isError || cities.isError) return <ErrorState onRetry={() => { void prices.refetch(); void cities.refetch(); }} />;
 
   return (
-    <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+    <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
       {message ? <Notice tone={message.tone} text={message.text} /> : null}
       <Card title="Banner prices">
         <Text style={styles.muted}>The "get up to" figure shown for each category on the home page banner.</Text>

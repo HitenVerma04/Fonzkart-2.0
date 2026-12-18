@@ -11,6 +11,7 @@ import { PARTNER_MANAGERS, hasStaffRole, requireStaffRole } from '@/lib/staff-ac
 import { backendRequest, formFields, usesApi } from '@/lib/backend';
 import PartnerCitiesPicker from '@/components/admin/PartnerCitiesPicker';
 import { extraCityIds, mergeCities, partnerIdsInExtraCities, savePartnerCities } from '@/lib/partner-cities';
+import { PasswordInput } from '@/components/ui/PasswordInput';
 
 export const dynamic = 'force-dynamic';
 
@@ -169,7 +170,7 @@ export default async function PartnersPage() {
                             </div>
                             <div>
                                 <label className="block text-sm font-medium mb-1">Temporary Password</label>
-                                <input name="password" type="password" required className="w-full h-10 px-3 rounded-md border text-sm outline-none focus:border-primary bg-background" />
+                                <PasswordInput name="password" required className="w-full h-10 px-3 rounded-md border text-sm outline-none focus:border-primary bg-background" />
                             </div>
                             <div>
                                 <label className="block text-sm font-medium mb-1">Cities (tick every city they serve; ★ is the main city)</label>

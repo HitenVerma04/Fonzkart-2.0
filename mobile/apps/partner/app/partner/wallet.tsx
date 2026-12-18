@@ -55,7 +55,7 @@ export default function PartnerWallet() {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.page}
+    <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.page}
       refreshControl={<RefreshControl refreshing={wallet.isRefetching} onRefresh={() => void wallet.refetch()} />}>
       <Card title="Wallet balance" right={s.testMode ? <Text style={styles.test}>TEST MODE</Text> : undefined}>
         <Text style={styles.balance} accessibilityLabel={`Available ${formatInr(w.available)}`}>{formatInr(w.available)}</Text>

@@ -1,15 +1,18 @@
 // A small dialog asking for one line of text (a reason, a payment reference). React Native's Alert.prompt is
 // iPhone-only, so the apps use this on both platforms.
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Text, View } from 'react-native';
+import { Modal, Text, View } from 'react-native';
 import { Button } from './Button';
+import { KeyboardLift } from './KeyboardLift';
 import { TextField } from './TextField';
 import { makeStyles } from './ThemeContext';
 import { font, radius, spacing } from './theme';
 
-export function TextPrompt({ visible, title, message, label, placeholder, confirmLabel, required, keyboardType, onSubmit, onClose }: {
+export function TextPrompt({ visible, title, message, label, placeholder, initialText, confirmLabel, required, keyboardType, onSubmit, onClose }: {
   visible: boolean;
   title: string;
+  /** The text the field opens with (it can be changed). */
+  initialText?: string;
   message?: string;
   label: string;
   placeholder?: string;
@@ -22,11 +25,12 @@ export function TextPrompt({ visible, title, message, label, placeholder, confir
   const styles = useStyles();
   const [text, setText] = useState('');
   useEffect(() => {
-    if (visible) setText('');
-  }, [visible]);
+    // Only when the dialog opens: what the person typed is never replaced while it is open.
+    if (visible) setText(initialText ?? '');
+  }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.backdrop}>
+      <KeyboardLift popup style={styles.backdrop}>
         <View style={styles.dialog}>
           <Text style={styles.title}>{title}</Text>
           {message ? <Text style={styles.message}>{message}</Text> : null}
@@ -38,7 +42,7 @@ export function TextPrompt({ visible, title, message, label, placeholder, confir
             </View>
           </View>
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardLift>
     </Modal>
   );
 }

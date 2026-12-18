@@ -68,7 +68,7 @@ export default function BrandModels() {
   const remove = (m: Model) => void run(() => catalogAdminApi.deleteModel(m.id), `${m.name} deleted.`);
 
   return (
-    <FlatList
+    <FlatList automaticallyAdjustKeyboardInsets
       data={list}
       keyExtractor={m => m.id}
       contentContainerStyle={styles.list}

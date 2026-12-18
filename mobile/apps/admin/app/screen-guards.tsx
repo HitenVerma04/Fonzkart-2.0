@@ -125,7 +125,7 @@ export default function ScreenGuardStoreEditor() {
   const off = discountPercent(form.mrp, form.price);
 
   return (
-    <FlatList
+    <FlatList automaticallyAdjustKeyboardInsets
       data={items}
       keyExtractor={g => g.id}
       contentContainerStyle={styles.list}

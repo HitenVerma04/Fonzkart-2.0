@@ -124,8 +124,9 @@ export default function VerificationModal({ order, onClose, onSubmit }: { order:
         }
     };
 
-    // Phones by IMEI; laptops and every other device by the serial number on their label.
-    const bySerial = deviceIdKind(deviceCategory) === 'serial';
+    // The IMEI for anything with cellular (phones, a tablet or watch with a SIM); the serial number on the label for
+    // Wi-Fi-only devices, laptops and the rest.
+    const bySerial = deviceIdKind(deviceCategory, order.device) === 'serial';
     const isLaptop = deviceCategory === 'laptop';
     const idMissing = bySerial ? !!serialProblem(serial) : imei.length < 15;
     /** The serial number (and a laptop's cycle count) for the executive's check, as the Partner app records them. */

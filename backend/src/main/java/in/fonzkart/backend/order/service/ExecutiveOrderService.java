@@ -99,7 +99,8 @@ public class ExecutiveOrderService {
 
     /**
      * submitVerification(orderId, payload). Decline: the order fails. Pickup at the quoted price: picked up. Pickup at
-     * another price: the order waits for approval (pending_verification) before the device may be collected.
+     * another price, or pick anyway ({@code pickAnyway {reason, issues}}, something does not match): the order waits
+     * for approval (pending_verification) before the device may be collected.
      */
     public Map<String, Object> submitVerification(HttpServletRequest request, String orderId, JsonNode payload) {
         Own own = requireOwnOrder(request, orderId);
@@ -127,7 +128,7 @@ public class ExecutiveOrderService {
 
         JsonNode updatedAnswers = riderAnswers != null && riderAnswers.isObject() ? riderAnswers.get("answers") : null;
         Map<String, Object> result = workflow.submitPickup(own.order(), p.get("offeredPrice"), riderAnswers,
-                p.get("verificationImages"), updatedAnswers);
+                p.get("verificationImages"), updatedAnswers, p.get("pickAnyway"));
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("success", true);
         m.put("status", result.get("status"));
@@ -157,6 +158,17 @@ public class ExecutiveOrderService {
     public Map<String, Object> confirmPriceCode(HttpServletRequest request, String orderId, JsonNode code) {
         Own own = requireOwnOrder(request, orderId);
         Map<String, Object> m = new LinkedHashMap<>(workflow.confirmPriceCode(own.order(), code != null && code.isValueNode() ? code.asText() : ""));
+        m.put("success", true);
+        return m;
+    }
+
+    /**
+     * Pick anyway when the customer cannot give the code for the new price (body {@code {reason}}): the partner's
+     * approval instead of the code.
+     */
+    public Map<String, Object> pickAnyway(HttpServletRequest request, String orderId, JsonNode reason) {
+        Own own = requireOwnOrder(request, orderId);
+        Map<String, Object> m = new LinkedHashMap<>(workflow.pickAnywayWithoutCode(own.order(), reason));
         m.put("success", true);
         return m;
     }

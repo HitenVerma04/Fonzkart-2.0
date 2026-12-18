@@ -5,6 +5,7 @@ import { requestPasswordReset, verifyAndResetPassword } from '@/actions/auth';
 import Link from 'next/link';
 import { KeyRound, ArrowLeft, Loader2, ShieldCheck } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { PasswordInput } from '@/components/ui/PasswordInput';
 
 export default function ForgotPasswordPage() {
     const [requestState, requestAction, isRequestPending] = useActionState(requestPasswordReset, null);
@@ -99,9 +100,8 @@ export default function ForgotPasswordPage() {
 
                         <div>
                             <label className="block text-sm font-medium mb-1">New Password</label>
-                            <input
+                            <PasswordInput
                                 name="password"
-                                type="password"
                                 required
                                 className="w-full h-12 px-4 rounded-lg border bg-background focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
                                 placeholder="••••••••"

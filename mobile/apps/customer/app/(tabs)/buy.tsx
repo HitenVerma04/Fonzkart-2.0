@@ -81,7 +81,7 @@ export default function Buy() {
     <View style={styles.screen}>
       <Behind soon={COMING_SOON.buy}>
         <TabTitle title="Buy" />
-        <FlatList
+        <FlatList automaticallyAdjustKeyboardInsets
           data={ready ? shown : []}
           keyExtractor={i => i.id}
           renderItem={renderItem}

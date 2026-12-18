@@ -92,12 +92,20 @@ export function StaffOrderDetail({ orderId, onDeleted }: { orderId: string; onDe
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.page}
+    <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.page}
       refreshControl={<RefreshControl refreshing={page.isRefetching} onRefresh={() => void page.refetch()} />}>
       <Card title={`Order ${orderRef(o)}`} right={<StatusBadge status={o.status} audience="staff" />}>
         <Text style={styles.device}>{o.device}</Text>
         <Text style={styles.price}>{formatInr(o.price)}</Text>
-        {status === ORDER_STATUS.PRICE_REVIEW && review ? (
+        {status === ORDER_STATUS.PRICE_REVIEW && review?.pickAnyway ? (
+          // The executive asks to pick up although something does not match: what the app found and their reason.
+          <Notice text={`The executive asks to pick up anyway at ${formatInr(review.requestedPrice)}`
+            + (review.requestedPrice !== review.quotedPrice ? ` (quoted ${formatInr(review.quotedPrice)})` : '') + '.'
+            + (review.issues?.length ? ` What doesn't match: ${review.issues.join(' ')}` : '')
+            + (review.note ? ` Their reason: "${review.note}".` : '')
+            + (review.skipCustomerCode ? ' Approving lets them pick up without the customer\'s code.' : '')
+            + ' Check the photos and the IMEI or serial number below.'} />
+        ) : status === ORDER_STATUS.PRICE_REVIEW && review ? (
           <Notice text={`The executive offers ${formatInr(review.requestedPrice)} instead of ${formatInr(review.quotedPrice)}.`
             + (typeof review.systemPrice === 'number' && review.systemPrice !== review.requestedPrice
               ? ` The system's price for the checked answers is ${formatInr(review.systemPrice)}.` : '')} />
@@ -200,9 +208,10 @@ export function StaffOrderDetail({ orderId, onDeleted }: { orderId: string; onDe
       <TextPrompt visible={prompt === 'approveOther'} title="Approve at another price" label="Price (₹)" keyboardType="number-pad"
         confirmLabel="Approve" required onClose={() => setPrompt(null)}
         onSubmit={value => { setPrompt(null); void act(`Approved at ₹${value}.`, { action: 'approve_verification', overridePrice: value }); }} />
-      <TextPrompt visible={prompt === 'reject'} title="Reject the revised price" message="The executive checks the device again." label="Reason"
+      <TextPrompt visible={prompt === 'reject'} title={review?.pickAnyway ? 'Don\'t pick up' : 'Reject the revised price'}
+        message={review?.pickAnyway ? 'The executive leaves the device and checks it again.' : 'The executive checks the device again.'} label="Reason"
         confirmLabel="Reject" onClose={() => setPrompt(null)}
-        onSubmit={reason => { setPrompt(null); void act('Revised price rejected.', { action: 'reject_verification', reason }); }} />
+        onSubmit={reason => { setPrompt(null); void act(review?.pickAnyway ? 'Pickup not approved.' : 'Revised price rejected.', { action: 'reject_verification', reason }); }} />
       <TextPrompt visible={prompt === 'fail'} title="Mark as failed" label="Reason" confirmLabel="Mark failed" required onClose={() => setPrompt(null)}
         onSubmit={reason => { setPrompt(null); void act('Marked as failed.', { action: 'fail_order', reason }); }} />
       <TextPrompt visible={prompt === 'paid'} title="Customer paid" message="Transaction or gift-card order ID (never the gift card code)."
@@ -215,7 +224,7 @@ export function StaffOrderDetail({ orderId, onDeleted }: { orderId: string; onDe
     const buttons: ReactElement[] = [];
     if (status === ORDER_STATUS.PRICE_REVIEW && can.approvePrice) {
       const offered = review?.requestedPrice ?? o!.offeredPrice ?? o!.price;
-      buttons.push(<Button key="approve" title={`Approve ${formatInr(offered)}`} loading={busy}
+      buttons.push(<Button key="approve" title={review?.pickAnyway ? `Approve pickup at ${formatInr(offered)}` : `Approve ${formatInr(offered)}`} loading={busy}
         onPress={() => void act(`Approved at ${formatInr(offered)}.`, { action: 'approve_verification' })} />);
       buttons.push(<Button key="other" title="Approve at another price" variant="secondary" onPress={() => setPrompt('approveOther')} />);
       buttons.push(<Button key="reject" title="Reject" variant="secondary" onPress={() => setPrompt('reject')} />);

@@ -13,7 +13,7 @@ export default function RmDashboard() {
   if (data.isError) return <ErrorState message="The RM dashboard is for relationship managers." onRetry={() => data.refetch()} />;
   const { partners, totalDelayed } = data.data;
   return (
-    <ScrollView contentContainerStyle={styles.page}
+    <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.page}
       refreshControl={<RefreshControl refreshing={data.isRefetching} onRefresh={() => void data.refetch()} />}>
       {totalDelayed ? <Notice tone="error" text={`${totalDelayed} order${totalDelayed === 1 ? ' is' : 's are'} running late.`} />
         : <Notice tone="success" text="No delayed orders." />}

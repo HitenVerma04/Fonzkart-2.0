@@ -37,7 +37,7 @@ export default function Search() {
       ) : results.isError ? (
         <ErrorState error={results.error} onRetry={() => results.refetch()} />
       ) : (
-        <FlatList
+        <FlatList automaticallyAdjustKeyboardInsets
           data={results.data}
           keyExtractor={m => m.id}
           keyboardShouldPersistTaps="handled"

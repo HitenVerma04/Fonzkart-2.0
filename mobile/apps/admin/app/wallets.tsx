@@ -68,7 +68,7 @@ export default function Wallets() {
 
   if (tab === 'partners') {
     return (
-      <FlatList
+      <FlatList automaticallyAdjustKeyboardInsets
         data={o.partners}
         keyExtractor={p => p.id}
         contentContainerStyle={styles.list}
@@ -82,7 +82,7 @@ export default function Wallets() {
 
   return (
     <>
-      <FlatList
+      <FlatList automaticallyAdjustKeyboardInsets
         data={payouts.data ?? []}
         keyExtractor={p => p.id}
         extraData={busy}

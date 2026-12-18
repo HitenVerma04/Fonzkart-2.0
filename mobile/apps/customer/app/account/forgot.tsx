@@ -5,6 +5,7 @@ import { authApi } from '@fonzkart/api';
 import { emailProblem, passwordProblem } from '@fonzkart/core';
 import { Logo, makeStyles } from '@fonzkart/ui';
 import { networkMessage } from '../../src/authFlow';
+import { takeSignInPrefill } from '../../src/signInPrefill';
 import { Appear, Button, Notice, Page, TextField, type, useDesign } from '../../src/design';
 
 export default function Forgot() {
@@ -13,7 +14,7 @@ export default function Forgot() {
   const { returnTo } = useLocalSearchParams<{ returnTo?: string }>();
   const router = useRouter();
   const [step, setStep] = useState<'email' | 'code'>('email');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(takeSignInPrefill); // from Create account, if that is how we got here
   const [otp, setOtp] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);

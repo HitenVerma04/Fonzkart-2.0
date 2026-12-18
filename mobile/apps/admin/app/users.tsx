@@ -89,7 +89,7 @@ export default function Users() {
   );
 
   return (
-    <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+    <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
       <Card title="Give a role">
         <Segmented<Grant> value={grant} onChange={setGrant} options={[
           { id: 'rm', label: 'Relationship manager' }, { id: 'zonal', label: 'Zonal head' }, { id: 'admin', label: 'Admin' },

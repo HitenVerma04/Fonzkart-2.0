@@ -5,6 +5,9 @@
 // up. The system's price for the checked answers: no approval; the customer accepts it with the code from their email.
 // A price the executive typed: the partner's or Fonzkart's approval first, then the customer's code.
 // A full IMEI is checked against the order's phone (ImeiResult): another model gives a warning with its name.
+// The IMEI for anything with cellular (every phone, a tablet or watch with a SIM); the serial number otherwise.
+// Pick anyway: when something does not match (another phone's IMEI, an IMEI or serial number that will not pass) or
+// is wrong in another way, the executive can still ask to take the device; it waits for the partner's approval.
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -15,7 +18,7 @@ import {
   batteryCycleBand, cleanSerial, deviceIdKind, formatInr, imageUrl, imeiProblem, parseAnswers, requiredGroups, priceFromSheet, serialProblem,
   splitDevice, stepsForDevice, withBatteryHealth, withBillRule, type Answers,
 } from '@fonzkart/core';
-import { Button, Card, EmptyState, ErrorState, Loading, Notice, QuestionStepView, TextField, colors, font, radius, spacing } from '@fonzkart/ui';
+import { Button, Card, EmptyState, ErrorState, Loading, Notice, QuestionStepView, TextField, TextPrompt, colors, font, radius, spacing } from '@fonzkart/ui';
 import { ImeiScanner } from '../../../src/ImeiScanner';
 
 const MAX_PHOTOS = 6;
@@ -48,6 +51,9 @@ export default function DeviceCheck() {
   const [offer, setOffer] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  /** What the IMEI checks found wrong, per field (null: nothing). */
+  const [imeiIssues, setImeiIssues] = useState<{ imei: string | null; imei2: string | null }>({ imei: null, imei2: null });
+  const [asking, setAsking] = useState(false);
 
   const steps = useMemo(
     () => (questionnaire.data && device && category ? stepsForDevice(questionnaire.data, category, device.model) : []),
@@ -104,7 +110,7 @@ export default function DeviceCheck() {
     }
   };
 
-  const submit = async (declined: boolean) => {
+  const submit = async (declined: boolean, pickAnyway?: { reason: string; issues: string[] }) => {
     setBusy(true);
     setError('');
     try {
@@ -116,6 +122,7 @@ export default function DeviceCheck() {
           notes, imei, imei2, ...(serial ? { serial } : {}), ...(cycles ? { batteryCycles: Number(cycles) } : {}),
           verifiedAt: new Date().toISOString(), answers: current,
         },
+        ...(pickAnyway ? { pickAnyway } : {}),
       });
       await client.invalidateQueries({ queryKey: executiveKeys.orders });
       // Back to the pickup: it now shows the next step (pay and deliver, or wait for the price approval).
@@ -139,9 +146,18 @@ export default function DeviceCheck() {
     const list = current?.[step.id];
     return !group.some(id => Array.isArray(list) && list.includes(id));
   }));
-  // Phones by IMEI; laptops and every other device by the serial number on their label.
-  const bySerial = deviceIdKind(category) === 'serial';
+  // The IMEI for anything with cellular (phones; a tablet or watch "WiFi + Cellular", "GPS + Cellular", "5G", "LTE");
+  // the serial number on the label for Wi-Fi-only devices, laptops and the rest.
+  const bySerial = deviceIdKind(category, o.device) === 'serial';
   const laptop = category === 'laptop';
+  const phone = !category || category === 'smartphone' || category === 'mobile';
+  const watch = category === 'watch' || category === 'smartwatch';
+  // What does not match: picking up then needs the partner's approval (Pick anyway).
+  const serialIssue = bySerial ? serialProblem(serial, { required: false }) : null;
+  const issues = bySerial
+    ? (serialIssue ? [`Serial number: ${serialIssue}`] : [])
+    : [imeiIssues.imei, imeiIssues.imei2].filter((i): i is string => !!i);
+  const ready = !uploading && photos.length >= MIN_PHOTOS && !healthOpen && typeof offered === 'number' && !Number.isNaN(offered);
   // The cycle count read off the laptop picks the "Battery Charge Cycles" answer, so the price follows it.
   const onCycles = (text: string) => {
     const digits = text.replace(/\D/g, '').slice(0, 5);
@@ -150,7 +166,7 @@ export default function DeviceCheck() {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+    <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
       <Card title={o.device}>
         <Text style={styles.muted}>Quoted to the customer: {formatInr(o.price)}</Text>
         <Text style={styles.muted}>Go through the customer's answers with the device in hand and correct what differs.</Text>
@@ -194,12 +210,15 @@ export default function DeviceCheck() {
         </Card>
       ) : (
         <Card title="IMEI">
+          {!phone ? <Text style={styles.muted}>This {watch ? 'watch' : 'device'} has cellular, so it is checked by its IMEI.</Text> : null}
           <TextField label="IMEI 1" value={imei} onChangeText={t => setImei(t.replace(/\D/g, '').slice(0, 15))} keyboardType="number-pad"
-            hint="Dial *#06# on the phone, or scan the box label." />
-          <ImeiResult orderId={id} imei={imei} />
+            hint={phone ? 'Dial *#06# on the phone, or scan the box label.'
+              : watch ? 'On the paired phone: Watch app > General > About (Apple Watch), or Galaxy Wearable > Watch settings > About watch. Or scan the box label.'
+              : 'Settings > General > About (iPad), or Settings > About tablet > Status. Or scan the box label.'} />
+          <ImeiResult orderId={id} imei={imei} label="IMEI 1" onIssue={issue => setImeiIssues(prev => prev.imei === issue ? prev : { ...prev, imei: issue })} />
           <Button title="Scan IMEI 1" variant="link" onPress={() => setScanning('imei')} />
-          <TextField label="IMEI 2 (dual SIM)" value={imei2} onChangeText={t => setImei2(t.replace(/\D/g, '').slice(0, 15))} keyboardType="number-pad" />
-          <ImeiResult orderId={id} imei={imei2} />
+          <TextField label={phone ? 'IMEI 2 (dual SIM)' : 'IMEI 2 (if it has one)'} value={imei2} onChangeText={t => setImei2(t.replace(/\D/g, '').slice(0, 15))} keyboardType="number-pad" />
+          <ImeiResult orderId={id} imei={imei2} label="IMEI 2" onIssue={issue => setImeiIssues(prev => prev.imei2 === issue ? prev : { ...prev, imei2: issue })} />
           <Button title="Scan IMEI 2" variant="link" onPress={() => setScanning('imei2')} />
         </Card>
       )}
@@ -228,12 +247,34 @@ export default function DeviceCheck() {
       </Card>
 
       {healthOpen ? <Notice text={`Choose the battery health (below or above 85%) under ${healthOpen.title} to confirm the pickup.`} /> : null}
+      {issues.length ? (
+        <Notice tone="error" text={`Something doesn't match: ${issues.join(' ')} Don't take the device yet. Check it again, or pick it up anyway once your partner approves.`} />
+      ) : null}
       {error ? <Notice tone="error" text={error} /> : null}
-      <Button title={kind === 'quote' ? 'Confirm pickup' : kind === 'system' ? `Send ${formatInr(offered!)} to the customer` : 'Send revised price for approval'}
-        loading={busy}
-        disabled={uploading || photos.length < MIN_PHOTOS || !!healthOpen || typeof offered !== 'number' || Number.isNaN(offered)}
-        onPress={() => void submit(false)} />
+      {issues.length ? (
+        <Button title="Pick anyway: ask your partner" loading={busy} disabled={!ready} onPress={() => setAsking(true)} />
+      ) : (
+        <Button title={kind === 'quote' ? 'Confirm pickup' : kind === 'system' ? `Send ${formatInr(offered!)} to the customer` : 'Send revised price for approval'}
+          loading={busy}
+          disabled={!ready}
+          onPress={() => void submit(false)} />
+      )}
+      {!issues.length ? (
+        <Button title="Something else wrong? Pick anyway: ask your partner" variant="link" disabled={busy || !ready} onPress={() => setAsking(true)} />
+      ) : null}
       <Button title="Customer declined / device not accepted" variant="link" disabled={busy} onPress={() => void submit(true)} />
+
+      <TextPrompt
+        visible={asking}
+        title="Pick up anyway?"
+        message={`Your partner sees ${issues.length ? 'what doesn\'t match, ' : ''}your photos and your reason, and approves or rejects it. Don't take the device until it is approved.${typeof offered === 'number' && offered !== o.price ? ` The price asked: ${formatInr(offered)} (quoted ${formatInr(o.price)}).` : ''}`}
+        label="Why pick it up anyway?"
+        placeholder={issues.length ? 'e.g. The customer replaced the phone\'s board; bill matches' : 'e.g. Box missing, customer still wants to sell'}
+        confirmLabel="Ask my partner"
+        required
+        onClose={() => setAsking(false)}
+        onSubmit={reason => { setAsking(false); void submit(false, { reason, issues }); }}
+      />
 
       <ImeiScanner
         visible={scanning !== null}
@@ -250,17 +291,26 @@ export default function DeviceCheck() {
 
 /**
  * Under an IMEI field: whether the IMEI is valid and belongs to the phone on the order. Another model pops up a warning
- * once, with the model the IMEI is registered to; the executive decides what to do (it never blocks the pickup).
+ * once, with the model the IMEI is registered to. Either problem goes up as an issue (onIssue): the pickup then needs
+ * the partner's approval (Pick anyway).
  */
-function ImeiResult({ orderId, imei }: { orderId: string | undefined; imei: string }) {
+function ImeiResult({ orderId, imei, label, onIssue }: {
+  orderId: string | undefined; imei: string; label: string; onIssue: (issue: string | null) => void;
+}) {
   const problem = imei.length === 15 ? imeiProblem(imei) : null;
   const check = useImeiCheck(orderId, problem ? '' : imei);
   const result = check.data;
   useEffect(() => {
     if (result?.verdict === 'mismatch' && result.imei === imei) {
-      Alert.alert('Not the same phone', result.message);
+      Alert.alert('Not the same device', result.message);
     }
   }, [result, imei]);
+  // A part-typed IMEI (1–14 digits) is not an issue yet; an invalid or another device's IMEI is.
+  const issue = imei.length > 0 && imei.length < 15 ? null
+    : problem ? `${label} is not valid.`
+    : result?.verdict === 'mismatch' && result.imei === imei ? `${label}: ${result.message}`
+    : null;
+  useEffect(() => { onIssue(issue); }, [issue]); // eslint-disable-line react-hooks/exhaustive-deps
   if (imei.length !== 15) return null;
   if (problem) return <Notice tone="error" text={problem} />;
   if (check.isLoading) return <Text style={styles.muted}>Checking the IMEI…</Text>;

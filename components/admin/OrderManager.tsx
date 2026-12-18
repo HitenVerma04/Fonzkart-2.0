@@ -1015,6 +1015,14 @@ export default function OrderManager({
                                                     <span className="font-medium text-muted-foreground">Quoted: <span className="line-through">₹{(priceReviewOf(order)?.quotedPrice ?? order.price).toLocaleString()}</span></span>
                                                     <span className="font-bold text-amber-900 dark:text-amber-200 text-sm">Offered: ₹{(priceReviewOf(order)?.requestedPrice ?? order.offeredPrice)?.toLocaleString() ?? "N/A"}</span>
                                                 </div>
+                                                {priceReviewOf(order)?.pickAnyway ? (
+                                                    <p className="text-xs text-amber-900/80 dark:text-amber-200/80">
+                                                        <b>Pick anyway:</b> the executive asks to take the device although something doesn't match.
+                                                        {priceReviewOf(order)!.issues?.length ? <> {priceReviewOf(order)!.issues!.join(' ')}</> : null}
+                                                        {priceReviewOf(order)!.note ? <> Reason: &ldquo;{priceReviewOf(order)!.note}&rdquo;.</> : null}
+                                                        {priceReviewOf(order)!.skipCustomerCode ? <> Approving lets them pick up without the customer's code.</> : null}
+                                                    </p>
+                                                ) : null}
                                                 {typeof priceReviewOf(order)?.systemPrice === 'number' && priceReviewOf(order)!.systemPrice !== priceReviewOf(order)!.requestedPrice ? (
                                                     <p className="text-xs text-amber-900/80 dark:text-amber-200/80">
                                                         The system's price for the checked answers is ₹{priceReviewOf(order)!.systemPrice!.toLocaleString()}; the executive typed another price.

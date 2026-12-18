@@ -26,7 +26,7 @@ export function InboxList({ items, refreshing, onRefresh, onOpen, onMarkAll, emp
   const styles = useStyles();
   const unread = items.filter(n => !n.isRead).length;
   return (
-    <FlatList
+    <FlatList automaticallyAdjustKeyboardInsets
       data={items}
       keyExtractor={n => n.id}
       contentContainerStyle={styles.list}

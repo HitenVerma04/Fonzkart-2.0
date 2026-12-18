@@ -1,13 +1,19 @@
+// Sign-in: the Fonzkart Partner card with the two ways in (a partner account by email or phone, or a field
+// executive's phone number) over a still wall of the launch intro's doodles.
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { authApi, executiveApi, setAuthToken } from '@fonzkart/api';
 import { cleanPhone, emailOrPhoneProblem, passwordProblem, phoneProblem } from '@fonzkart/core';
-import { Button, Loading, Logo, Notice, Segmented, TextField, colors, font, spacing } from '@fonzkart/ui';
+import { Button, Loading, Notice, TextField, colors, font, radius, spacing } from '@fonzkart/ui';
 import { STAFF_ELSEWHERE, usePartnerSession } from '../src/session';
+import { ScreenDoodles } from '../src/ui/Home';
 
 type Mode = 'account' | 'rider';
+
+const WORDMARK = require('../../../brand/fonzkart_wordmark.png');
+const WORDMARK_RATIO = 346 / 1408;
 
 export default function Start() {
   const { session, signIn } = usePartnerSession();
@@ -22,6 +28,8 @@ export default function Start() {
   const [busy, setBusy] = useState(false);
   // Pressed the button with a mistake: the fields say what is wrong.
   const [tried, setTried] = useState(false);
+  const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
 
   if (session.status === 'loading') return <Loading />;
   if (session.status === 'executive') return <Redirect href="/rider" />;
@@ -77,19 +85,29 @@ export default function Start() {
     return null;
   });
 
+  const wordW = Math.min(180, width * 0.46);
+
   return (
-    <SafeAreaView style={styles.safe}>
-      <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+    <View style={styles.safe}>
+      <ScreenDoodles salt={303} count={48} strength={0.6} />
+      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={[styles.scroll, { paddingTop: insets.top + spacing.xl }]} keyboardShouldPersistTaps="handled">
+        <View style={styles.page}>
         <View style={styles.brand}>
-          <Logo variant="stacked" height={120} />
-          <Text style={styles.app}>Partner</Text>
+          <Image source={WORDMARK} style={{ width: wordW, height: wordW * WORDMARK_RATIO }} resizeMode="contain"
+            accessibilityLabel="Fonzkart" />
+          <Text style={styles.app}>PARTNER</Text>
+          <Text style={styles.tagline}>Pickups, payouts and your team, in one place.</Text>
         </View>
         {session.notice ? <Notice text={session.notice} /> : null}
-        <Segmented<Mode>
-          options={[{ id: 'account', label: 'Partner / staff account' }, { id: 'rider', label: 'Field executive (phone)' }]}
-          value={mode}
-          onChange={m => { setMode(m); setError(null); setOnboardingId(null); setTried(false); }}
-        />
+        <View style={styles.switch} accessibilityRole="tablist">
+          {([['account', 'Partner account'], ['rider', 'Field executive']] as const).map(([m, label]) => (
+            <Pressable key={m} accessibilityRole="tab" accessibilityState={{ selected: mode === m }}
+              onPress={() => { setMode(m); setError(null); setOnboardingId(null); setTried(false); }}
+              style={[styles.switchHalf, mode === m && styles.switchOn]}>
+              <Text style={[styles.switchText, mode === m && styles.switchTextOn]} numberOfLines={1}>{label}</Text>
+            </Pressable>
+          ))}
+        </View>
 
         {mode === 'account' ? (
           <>
@@ -124,16 +142,27 @@ export default function Start() {
             <Button title="Become a partner" variant="secondary" onPress={() => router.push('/apply')} />
           </View>
         ) : null}
+        </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  page: { padding: spacing.lg, gap: spacing.md, maxWidth: 480, width: '100%', alignSelf: 'center', paddingTop: spacing.xxl },
-  brand: { alignItems: 'center', gap: spacing.xs, marginBottom: spacing.md },
-  apply: { marginTop: spacing.lg, gap: spacing.sm, alignItems: 'stretch' },
+  scroll: { flexGrow: 1, justifyContent: 'center', paddingBottom: spacing.xxl },
+  page: {
+    padding: spacing.lg, gap: spacing.md, maxWidth: 480, alignSelf: 'center',
+    width: '92%', backgroundColor: colors.surface, borderRadius: radius.lg + 8, borderWidth: 1, borderColor: colors.border,
+  },
+  brand: { alignItems: 'center', gap: 6, marginBottom: spacing.xs },
+  tagline: { fontSize: font.small, color: colors.muted, textAlign: 'center' },
+  switch: { flexDirection: 'row', backgroundColor: colors.placeholder, borderRadius: radius.pill, padding: 4 },
+  switchHalf: { flex: 1, alignItems: 'center', paddingVertical: spacing.sm + 1, borderRadius: radius.pill },
+  switchOn: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  switchText: { fontSize: font.small, fontWeight: '700', color: colors.muted },
+  switchTextOn: { color: colors.navy },
+  apply: { marginTop: spacing.sm, gap: spacing.sm, alignItems: 'stretch' },
   applyText: { fontSize: font.small, color: colors.muted, textAlign: 'center' },
-  app: { fontSize: font.heading, fontWeight: '800', color: colors.green, letterSpacing: 1, textTransform: 'uppercase' },
+  app: { fontSize: 12, fontWeight: '800', color: colors.green, letterSpacing: 6 },
 });
