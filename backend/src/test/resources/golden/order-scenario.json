@@ -49,7 +49,7 @@
     { "actor": "r2", "action": "updateOrderStatus", "input": { "orderId": "$order:#1", "status": "picked_up" } },
     { "actor": "r1", "action": "updateOrderStatus", "input": { "orderId": "$order:#1", "status": "completed" } },
     { "actor": "r1", "action": "updateOrderStatus", "input": { "orderId": "$order:#1", "status": "teleported" } },
-    { "actor": "r1", "action": "submitVerification", "input": { "orderId": "$order:#1", "payload": { "offeredPrice": 1234, "verificationImages": ["/uploads/front.jpg", 7, "/uploads/back.jpg"], "riderAnswers": { "notes": "Scratches on the back", "answers": { "physical_condition": "average", "imei": "356789012345678" } } } } },
+    { "actor": "r1", "action": "submitVerification", "input": { "orderId": "$order:#1", "payload": { "offeredPrice": 1234, "verificationImages": ["/uploads/front.jpg", 7, "/uploads/back.jpg"], "riderAnswers": { "notes": "Scratches on the back", "imei": "356789012345678", "answers": { "physical_condition": "average", "imei": "356789012345678" } } } } },
     { "actor": "r1", "action": "updateOrderStatus", "input": { "orderId": "$order:#1", "status": "picked_up" } },
     { "actor": "p2", "action": "route:order", "input": { "orderId": "$order:#1", "body": { "action": "approve_verification" } } },
     { "actor": "cust", "action": "route:order", "input": { "orderId": "$order:#1", "body": { "action": "approve_verification" } } },
@@ -69,7 +69,7 @@
     { "actor": "p1", "action": "route:order", "input": { "orderId": "$order:#1", "body": { "action": "update_hub_status", "hubStatus": "handed_over" } } },
     { "actor": "super", "action": "route:order", "input": { "orderId": "$order:#1", "body": { "action": "update_hub_status", "hubStatus": "pending" } } },
 
-    { "actor": "r1", "action": "submitVerification", "input": { "orderId": "$order:#3", "payload": { "offeredPrice": "999", "verificationImages": "not-a-list", "riderAnswers": { "notes": "", "answers": { "body_condition": "below_average" } } } } },
+    { "actor": "r1", "action": "submitVerification", "input": { "orderId": "$order:#3", "payload": { "offeredPrice": "999", "verificationImages": "not-a-list", "riderAnswers": { "notes": "", "imei": "356789012345678", "answers": { "body_condition": "below_average" } } } } },
     { "actor": "p1", "action": "route:order", "input": { "orderId": "$order:#3", "body": { "action": "reject_verification", "reason": "Too low for this condition" } } },
     { "actor": "r1", "action": "submitVerification", "input": { "orderId": "$order:#3", "payload": { "status": "failed", "offeredPrice": "12.6", "verificationImages": ["/uploads/x.jpg"], "riderAnswers": { "notes": "Customer declined" } } } },
     { "actor": "r1", "action": "submitVerification", "input": { "orderId": "$order:#3", "payload": { "offeredPrice": 1 } } },

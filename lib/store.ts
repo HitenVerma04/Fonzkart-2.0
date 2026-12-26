@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/db';
 import { backendGet, usesApi } from '@/lib/backend';
+import { rupees } from '@/lib/order-status';
 import { Rider as PrismaRider, Brand as PrismaBrand, Model as PrismaModel, Variant as PrismaVariant, Order as PrismaOrder } from '@prisma/client';
 import { CATALOG_2026_MODELS, get2026ModelsForBrand, deduplicateModels, getModelIdentityKey } from '@/lib/catalog2026';
 
@@ -210,7 +211,7 @@ export const db = {
                     <p style="font-size: 16px; color: #333;">Order <b>#${newOrder.orderNumber}</b> has been placed and requires your attention.</p>
                     <div style="background-color: #f0fdf4; padding: 20px; border-radius: 12px; margin: 20px 0; border: 1px solid #d1fae5;">
                         <p style="margin: 5px 0;"><b>Device:</b> ${newOrder.device}</p>
-                        <p style="margin: 5px 0;"><b>Estimated Offer:</b> ₹${newOrder.price}</p>
+                        <p style="margin: 5px 0;"><b>Estimated Offer:</b> ${rupees(newOrder.price)}</p>
                         <p style="margin: 5px 0;"><b>Pincode:</b> ${newOrder.pincode || 'Not provided'}</p>
                         <p style="margin: 5px 0;"><b>Customer:</b> ${newOrder.user.name}</p>
                     </div>

@@ -201,7 +201,7 @@ class WalletFlowIntegrationTest {
         // nothing is paid or picked up yet.
         mail.clear();
         Res waiting = call("POST", "/api/executive/orders/" + upi + "/verification", rider, Map.of("offeredPrice", 20000,
-                "riderAnswers", Map.of("answers", Map.of(), "notes", ""), "verificationImages", List.of()));
+                "riderAnswers", Map.of("answers", Map.of(), "notes", "", "imei", "356789104512345"), "verificationImages", List.of()));
         assertThat(waiting.status()).isEqualTo(200);
         assertThat(waiting.body().get("status").asText()).isEqualTo("awaiting_payment_code");
         assertThat(waiting.body().get("emailed").asBoolean()).isTrue();
@@ -305,7 +305,7 @@ class WalletFlowIntegrationTest {
 
         // A higher price is approved: the hold follows it.
         call("POST", "/api/executive/orders/" + o + "/verification", rider, Map.of("offeredPrice", 5000,
-                "riderAnswers", Map.of("answers", Map.of(), "notes", ""), "verificationImages", List.of()));
+                "riderAnswers", Map.of("answers", Map.of(), "notes", "", "imei", "356789104512345"), "verificationImages", List.of()));
         assertThat(status(o)).isEqualTo("pending_verification");
         assertThat(call("POST", "/api/staff/orders/" + o, admin, Map.of("action", "approve_verification")).status()).isEqualTo(200);
         assertThat(held("u-p1") - heldBefore).isEqualTo(5000);

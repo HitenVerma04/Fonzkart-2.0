@@ -6,7 +6,7 @@ import {
 } from '@/lib/order-access';
 import {
     ORDER_STATUS as S, PriceReview, isAssignable, isCompleted, isFailed, normalizeStatus, parseAnswers, payoutOf,
-    priceReviewOf,
+    priceReviewOf, rupees,
 } from '@/lib/order-status';
 
 // Every change of an order's state, shared by the server actions (actions/admin.ts, actions/executive.ts) and the
@@ -168,7 +168,7 @@ export async function submitPickup(order: Order, input: { price: unknown; riderA
     await prisma.order.update({ where: { id: order.id }, data: { ...common, status: S.PRICE_REVIEW, answers: JSON.stringify(answers) } });
 
     await notifyUsers([...await orderCaretakers(order.partnerId), ...await adminIds()], 'Price approval needed',
-        `Order #${order.orderNumber}: the executive offers ₹${price} instead of ₹${order.price}. Approve or reject it.`,
+        `Order #${order.orderNumber}: the executive offers ${rupees(price)} instead of ${rupees(order.price)}. Approve or reject it.`,
         'order_price_review', order.id);
     return { status: S.PRICE_REVIEW };
 }
@@ -196,7 +196,7 @@ export async function decidePrice({ order, staff }: OrderContext, approve: boole
             data: { status: S.ASSIGNED, price, offeredPrice: price, answers: JSON.stringify(answers) },
         });
         await notifyRider(order.riderId, 'Price approved',
-            `Order #${order.orderNumber}: ₹${price} approved. Pay the customer and confirm the pickup.`, 'order_assigned', order.id);
+            `Order #${order.orderNumber}: ${rupees(price)} approved. Pay the customer and confirm the pickup.`, 'order_assigned', order.id);
         return { price };
     }
 

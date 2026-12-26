@@ -5,8 +5,8 @@ import { Alert, Linking, RefreshControl, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { customerOrdersApi, useMyOrder } from '@fonzkart/api';
 import {
-  displayPhone, failureReasonOf, formatInr, isFailed, isPickedUpOrLater, parseAnswers, payoutOf, pendingPriceConfirmOf, priceReviewOf,
-  telHref, trackerSteps,
+  ORDER_STATUS, displayPhone, failureReasonOf, formatInr, isFailed, isPickedUpOrLater, normalizeStatus, parseAnswers, payoutOf,
+  pendingPriceConfirmOf, priceReviewOf, telHref, trackerSteps,
 } from '@fonzkart/core';
 import { Icon3D, formatDateTime, makeStyles, stageIcon, useColors } from '@fonzkart/ui';
 import {
@@ -62,7 +62,7 @@ export default function OrderTracker() {
   return (
     <Page refreshControl={<RefreshControl refreshing={order.isRefetching} onRefresh={() => void order.refetch()}
       colors={[colors.green]} tintColor={colors.green} />}>
-      {placed && o.status !== 'pending_details' ? <Appear><Notice tone="success" text={"Pickup booked! We'll assign an executive shortly."} /></Appear> : null}
+      {placed && normalizeStatus(o.status) === normalizeStatus(ORDER_STATUS.PENDING) ? <Appear><Notice tone="success" text={"Pickup booked! We'll assign an executive shortly."} /></Appear> : null}
       {o.status === 'pending_details' ? (
         <Appear>
           <Notice text="Your pickup is not booked yet. Add your name, address, pickup slot and payout to book it." />

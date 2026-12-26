@@ -82,6 +82,10 @@ export default function Offer() {
     }
   };
 
+  // The offer is rounded down to ₹10: without this line the amounts above it would not add up.
+  const rounding = typeof quote.data?.price === 'number'
+    ? draft.basePrice - breakdown.reduce((sum, line) => sum + line.amount, 0) - quote.data.price : 0;
+
   return (
     <Page>
       <Appear>
@@ -132,6 +136,12 @@ export default function Offer() {
                   </Text>
                 </View>
               ))}
+              {rounding > 0 && rounding < 10 ? (
+                <View style={[styles.answer, styles.answerDivider]}>
+                  <Text style={styles.answerTitle}>Rounded to ₹10</Text>
+                  <Text style={styles.answerValue}>−{formatInr(rounding)}</Text>
+                </View>
+              ) : null}
               <View style={[styles.answer, styles.answerDivider]}>
                 <Text style={[styles.answerTitle, { color: colors.text, fontWeight: '700' }]}>Your offer</Text>
                 <Text style={styles.answerValue}>{formatInr(quote.data!.price)}</Text>

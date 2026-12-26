@@ -210,6 +210,16 @@ export function walletEntryLabel(e: WalletEntry): string {
   }
 }
 
+const MADE_BY: Record<string, string> = {
+  SUPER_ADMIN: 'Super admin', ADMIN: 'Admin', ZONAL_HEAD: 'Zonal head', RELATIONSHIP_MANAGER: 'Relationship manager',
+  PARTNER: 'Partner', FIELD_EXECUTIVE: 'Field executive',
+};
+
+/** Who made an entry, in words: `createdBy` is "ROLE:id" (or empty for what the system did). */
+export function walletEntryBy(e: WalletEntry): string | null {
+  return MADE_BY[(e.createdBy ?? '').split(':')[0]!] ?? null;
+}
+
 export const WALLET_PAYOUT_LABELS: Record<WalletPayoutStatus, string> = {
   sending: 'Sending to the customer',
   due: 'Fonzkart is transferring it',

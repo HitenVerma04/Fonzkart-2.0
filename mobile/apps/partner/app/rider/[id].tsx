@@ -7,8 +7,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { executiveApi, executiveKeys, useExecutiveOrder } from '@fonzkart/api';
 import {
-  ORDER_STATUS, displayPhone, failureReasonOf, formatInr, imageUrl, normalizeStatus, orderRef, pendingPaymentConfirmOf,
-  pendingPriceConfirmOf, priceReviewOf, telHref,
+  ORDER_STATUS, displayPhone, failureReasonOf, formatInr, imageUrl, normalizeStatus, orderRef, payoutOf, payoutReferenceHelp,
+  pendingPaymentConfirmOf, pendingPriceConfirmOf, priceReviewOf, telHref,
 } from '@fonzkart/core';
 import { Button, Card, ErrorState, Icon3D, InfoRow, Loading, Notice, StatusBadge, TextField, TextPrompt, font, spacing, stageIcon, makeStyles, useColors } from '@fonzkart/ui';
 import { customerPhone, dayOf, directionsUrl, paymentDetails, slotOf } from '../../src/orderInfo';
@@ -37,6 +37,7 @@ export default function Pickup() {
   const status = normalizeStatus(o.status);
   const review = priceReviewOf(o);
   const pay = paymentDetails(o);
+  const payHelp = payoutReferenceHelp(payoutOf(o).method);
   const phone = customerPhone(o);
   // A changed price waiting for the customer's code (sent by email when the check or an approval changed the price).
   const confirm = status === ORDER_STATUS.ASSIGNED ? pendingPriceConfirmOf(o) : null;
@@ -250,8 +251,9 @@ export default function Pickup() {
       <TextPrompt
         visible={prompt === 'paid'}
         title="Customer paid"
-        message="For UPI, bank transfer or a gift card, enter the transaction or gift-card order ID (never the gift card code)."
-        label="Reference (optional for cash)"
+        message={payHelp.message}
+        label={payHelp.label}
+        required={payHelp.required}
         confirmLabel="Mark paid"
         onClose={() => setPrompt(null)}
         onSubmit={reference => { setPrompt(null); void act(() => executiveApi.markPaid(o.id, reference || undefined)); }}

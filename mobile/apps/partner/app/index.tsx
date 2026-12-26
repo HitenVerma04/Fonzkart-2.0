@@ -68,6 +68,7 @@ export default function Start() {
     const body = response.data ?? {};
     if (body.needsOnboarding && body.id) {
       setOnboardingId(body.id);
+      setTried(false); // a new question: nothing is wrong with it yet
       return null;
     }
     if (body.error) return body.error;
@@ -122,7 +123,7 @@ export default function Start() {
         ) : onboardingId ? (
           <>
             <Notice text="Welcome! This is your first sign-in. Choose a password for your account." />
-            <TextField label="New password" value={newPassword} onChangeText={setNewPassword} secureTextEntry
+            <TextField key="new-password" label="New password" value={newPassword} onChangeText={setNewPassword} secureTextEntry
               textContentType="newPassword" hint="At least 6 characters." error={passwordProblem(newPassword)} showError={tried} />
             <Button title="Set password and continue" loading={busy}
               onPress={() => { setTried(true); if (!passwordProblem(newPassword)) void setFirstPassword(); }} />

@@ -14,7 +14,7 @@ import { radii, type } from './tokens';
  * off while still typing. A field that was wrong and is now right gets a green tick. A password (`secureTextEntry`)
  * gets an eye button that shows or hides it, so the customer can check what they typed.
  */
-export function TextField({ label, prefix, hint, error, showError, onFocus, onBlur, ...input }: TextInputProps & {
+export function TextField({ label, prefix, hint, error, showError, onFocus, onBlur, onChangeText, ...input }: TextInputProps & {
   label: string;
   prefix?: string;
   hint?: string;
@@ -28,6 +28,17 @@ export function TextField({ label, prefix, hint, error, showError, onFocus, onBl
   const [focused, setFocused] = useState(false);
   const [left, setLeft] = useState(false);
   const [wasWrong, setWasWrong] = useState(false);
+  // A form that empties its boxes after it was sent starts afresh: no "Enter your name" next to "Sent". A box emptied by
+  // hand keeps its message (`typed` is then empty too).
+  const [typed, setTyped] = useState(input.value);
+  const [last, setLast] = useState(input.value);
+  if (last !== input.value) {
+    setLast(input.value);
+    if (!input.value && typed) {
+      setLeft(false);
+      setWasWrong(false);
+    }
+  }
   const visibleError = error && (left || showError) ? error : null;
   if (visibleError && !wasWrong) setWasWrong(true);
   const fixed = wasWrong && !error && !!input.value;
@@ -49,6 +60,7 @@ export function TextField({ label, prefix, hint, error, showError, onFocus, onBl
           onBlur={e => { setFocused(false); setLeft(true); onBlur?.(e); }}
           {...(secret ? { autoCapitalize: 'none' as const, autoCorrect: false, spellCheck: false } : null)}
           {...input}
+          onChangeText={text => { setTyped(text); onChangeText?.(text); }}
           secureTextEntry={secret && !shown}
           style={[styles.input, input.style]}
         />

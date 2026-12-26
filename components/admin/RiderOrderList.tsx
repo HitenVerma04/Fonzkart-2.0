@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { Order } from '@/lib/store';
 import OrderDetails from '@/components/OrderDetails';
 import VerificationModal from '@/components/admin/VerificationModal';
-import { ORDER_STATUS, TONE_BADGE, displayPhone, orderRef, parseAnswers, payoutOf, telHref, pendingPaymentConfirmOf, pendingPriceConfirmOf, priceReviewOf, quotedPriceOf, statusLabel, statusTone } from '@/lib/order-status';
+import { ORDER_STATUS, TONE_BADGE, displayPhone, orderRef, parseAnswers, payoutOf, payoutReferenceHelp, telHref, pendingPaymentConfirmOf, pendingPriceConfirmOf, priceReviewOf, quotedPriceOf, rupees, statusLabel, statusTone } from '@/lib/order-status';
 
 interface OrderAnswers {
     accessories?: string[];
@@ -154,9 +154,9 @@ export default function RiderOrderList({
 
     const handleMarkPaid = async (order: Order) => {
         const payout = payoutOf(order);
+        const help = payoutReferenceHelp(payout.method);
         const reference = window.prompt(
-            `Confirm you paid the customer ₹${payout.amount.toLocaleString()} by ${payout.methodLabel}.\n` +
-            'Reference (UPI / bank transaction or gift-card order ID — NOT the gift card code). Leave empty for cash:', '');
+            `Confirm you paid the customer ${rupees(payout.amount)} by ${payout.methodLabel}.\n${help.label}: ${help.message}`, '');
         if (reference === null) return;
         setUpdatingId(order.id);
         try {

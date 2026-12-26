@@ -6,6 +6,7 @@ import { SUPER_ADMIN_EMAILS } from '@/lib/auth-utils';
 import { revalidatePath } from 'next/cache';
 import { randomUUID } from 'crypto';
 import { sendSystemEmail } from '@/lib/email';
+import { rupees } from '@/lib/order-status';
 import { prisma } from '@/lib/db';
 import {
     ADMINS, FORBIDDEN_SCOPE, FORBIDDEN_TEAM, PARTNER_MANAGERS, RIDER_MANAGERS, requireAssignableTarget,
@@ -604,7 +605,7 @@ export async function assignRider(orderId: string, riderId: string) {
             <div style="background-color: #f0fdf4; padding: 15px; border-radius: 8px; margin: 20px 0; border: 1px solid #10b981;">
                 <p style="margin: 5px 0;"><b>Executive Name:</b> ${rider.name}</p>
                 <p style="margin: 5px 0;"><b>Executive Contact:</b> ${rider.phone}</p>
-                <p style="margin: 5px 0;"><b>Estimated Offer:</b> ₹${order.price}</p>
+                <p style="margin: 5px 0;"><b>Estimated Offer:</b> ${rupees(order.price)}</p>
             </div>
             <p>They will contact you shortly to coordinate the pickup time at your provided address.</p>
             <p style="color: #888; font-size: 12px; margin-top: 20px;">Fonzkart Logistics Tracking</p>

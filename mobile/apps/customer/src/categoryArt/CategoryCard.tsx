@@ -81,7 +81,7 @@ export function CategoryCard({ id, name, width, index, onPress, badge, caption }
   width: number;
   index: number;
   onPress: () => void;
-  /** A small pill in the corner ("SOON"). */
+  /** A small pill on the card's top edge ("SOON"), clear of the name. */
   badge?: string;
   /** In place of the card's usual line under the name. */
   caption?: string;
@@ -106,7 +106,6 @@ export function CategoryCard({ id, name, width, index, onPress, badge, caption }
         style={[styles.card, dark && styles.cardDark, { width, height, backgroundColor: look.background }]}
       >
         <View pointerEvents="none" style={[styles.gloss, dark && styles.glossDark]} />
-        {badge ? <Text style={[styles.badge, { fontSize: 8.5 * k, paddingHorizontal: 6 * k, top: 6 * k, right: 6 * k }]} maxFontSizeMultiplier={1}>{badge}</Text> : null}
         <Text style={[styles.name, { color: look.text, height: nameArea, paddingTop: 8 * k, paddingHorizontal: 8 * k, fontSize: (name.length > 10 ? 13.5 : 15) * k, lineHeight: 20 * k }]}
           numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1}>{name}</Text>
         <View style={styles.art} pointerEvents="none">
@@ -119,6 +118,11 @@ export function CategoryCard({ id, name, width, index, onPress, badge, caption }
         <Text style={[styles.caption, { color: look.text, height: captionArea, paddingHorizontal: 8 * k, paddingTop: 2 * k, fontSize: 8 * k, lineHeight: 10 * k }]}
           numberOfLines={2} maxFontSizeMultiplier={1}>{caption ?? look.caption}</Text>
       </Tap>
+      {badge ? (
+        <View pointerEvents="none" style={[styles.badge, { paddingHorizontal: 6 * k, top: -7 * k, right: 8 * k }]}>
+          <Text style={[styles.badgeText, { fontSize: 8.5 * k, lineHeight: 11 * k }]} maxFontSizeMultiplier={1}>{badge}</Text>
+        </View>
+      ) : null}
     </Animated.View>
   );
 }
@@ -128,10 +132,8 @@ const styles = StyleSheet.create({
   name: { fontWeight: '900', letterSpacing: -0.4, textAlign: 'center' },
   art: { flex: 1, alignItems: 'center', overflow: 'hidden' },
   cardDark: { borderColor: 'rgba(255,255,255,0.1)' },
-  badge: {
-    position: 'absolute', zIndex: 2, overflow: 'hidden', borderRadius: 999, paddingVertical: 2, backgroundColor: '#16a34a', color: '#ffffff',
-    fontWeight: '900', letterSpacing: 0.6,
-  },
+  badge: { position: 'absolute', zIndex: 2, borderRadius: 999, paddingVertical: 1.5, backgroundColor: '#16a34a' },
+  badgeText: { color: '#ffffff', fontWeight: '900', letterSpacing: 0.6 },
   gloss: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundImage: 'linear-gradient(150deg, rgba(255,255,255,0.7) 0%, rgba(255,255,255,0) 40%)' },
   glossDark: { backgroundImage: 'linear-gradient(150deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0) 40%)' },
   caption: {

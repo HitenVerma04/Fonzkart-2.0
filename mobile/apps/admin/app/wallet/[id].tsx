@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { WALLET_PAYOUT_LABELS, usePartnerWallet, walletApi, walletEntryLabel, walletError } from '@fonzkart/api';
+import { WALLET_PAYOUT_LABELS, usePartnerWallet, walletApi, walletEntryBy, walletEntryLabel, walletError } from '@fonzkart/api';
 import { displayPhone, formatInr } from '@fonzkart/core';
 import { Button, Card, EmptyState, ErrorState, InfoRow, Loading, Notice, TextField, font, formatDateTime, spacing, makeStyles, useColors } from '@fonzkart/ui';
 
@@ -82,7 +82,7 @@ export default function PartnerWalletAdmin() {
             <View key={e.id} style={styles.entry}>
               <View style={styles.flex}>
                 <Text style={styles.label}>{walletEntryLabel(e)}</Text>
-                <Text style={styles.muted}>{[formatDateTime(e.createdAt), e.note, e.createdBy].filter(Boolean).join(' · ')}</Text>
+                <Text style={styles.muted}>{[formatDateTime(e.createdAt), e.note, walletEntryBy(e)].filter(Boolean).join(' · ')}</Text>
                 {e.payout ? <Text style={styles.muted}>{WALLET_PAYOUT_LABELS[e.payout.status]} · {e.payout.destination}{e.payout.utr ? ` · UTR ${e.payout.utr}` : ''}</Text> : null}
               </View>
               <Text style={styles.label}>{shown > 0 ? '+' : shown < 0 ? '−' : ''}{formatInr(Math.abs(shown))}</Text>

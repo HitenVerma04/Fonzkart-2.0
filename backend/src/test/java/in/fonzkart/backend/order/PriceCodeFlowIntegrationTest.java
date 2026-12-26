@@ -209,6 +209,39 @@ class PriceCodeFlowIntegrationTest {
         assertThat(column(o.id(), "price")).isEqualTo(String.valueOf(o.quote()));
     }
 
+    /** The invoice names the device by it: no ordinary pickup with a missing or half-typed number. */
+    @Test
+    void aPickupNeedsTheWholeImeiOrASerialNumber() throws Exception {
+        Booked o = book();
+        Map<String, String> refused = Map.of(
+                "", "Enter the IMEI (dial *#06#) or the serial number. Can't read it? Use Pick anyway to ask the partner.",
+                "000001", "An IMEI has 15 digits; this has 6.");
+        for (Map.Entry<String, String> number : refused.entrySet()) {
+            Res r = call("POST", "/api/executive/orders/" + o.id() + "/verification", rider, Map.of("offeredPrice", o.quote(),
+                    "riderAnswers", Map.of("answers", Map.of(), "notes", "", "imei", number.getKey()),
+                    "verificationImages", List.of("/uploads/front.jpg", "/uploads/back.jpg")));
+            assertThat(r.status()).isEqualTo(400);
+            assertThat(r.body().get("error").asText()).isEqualTo(number.getValue());
+        }
+        assertThat(column(o.id(), "status")).isEqualTo("assigned");
+
+        // A phone that will not start: the partner decides.
+        Res asked = call("POST", "/api/executive/orders/" + o.id() + "/verification", rider, Map.of("offeredPrice", o.quote(),
+                "riderAnswers", Map.of("answers", Map.of(), "notes", "", "imei", ""),
+                "verificationImages", List.of("/uploads/front.jpg", "/uploads/back.jpg"),
+                "pickAnyway", Map.of("reason", "The phone does not start", "issues", List.of("IMEI 1: could not be read."))));
+        assertThat(asked.status()).isEqualTo(200);
+        assertThat(asked.body().get("status").asText()).isEqualTo("pending_verification");
+
+        // Devices without an IMEI: the serial number.
+        Booked laptop = book();
+        Res bySerial = call("POST", "/api/executive/orders/" + laptop.id() + "/verification", rider, Map.of("offeredPrice", laptop.quote(),
+                "riderAnswers", Map.of("answers", Map.of(), "notes", "", "imei", "", "serial", "C02XK1ABJGH5"),
+                "verificationImages", List.of("/uploads/front.jpg", "/uploads/back.jpg")));
+        assertThat(bySerial.status()).isEqualTo(200);
+        assertThat(column(laptop.id(), "status")).isEqualTo("picked_up");
+    }
+
     @Test
     void pickAnywayNeedsAReason() throws Exception {
         Booked o = book();

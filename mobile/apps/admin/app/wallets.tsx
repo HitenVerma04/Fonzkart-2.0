@@ -48,12 +48,13 @@ export default function Wallets() {
   if (overview.isError) return <ErrorState message={walletError(overview.error)} onRetry={() => overview.refetch()} />;
   const o = overview.data;
   const payouts = tab === 'paid' ? paid : open;
+  const instant = o.partners.filter(p => p.instantPay).length;
 
   const header = (
     <View style={styles.head}>
       <View style={styles.totals}>
         <Text style={styles.total}>{formatInr(o.totals.available)} available</Text>
-        <Text style={styles.muted}>{formatInr(o.totals.held)} held for pickups · {o.partners.filter(p => p.instantPay).length} partners on instant pay</Text>
+        <Text style={styles.muted}>{formatInr(o.totals.held)} held for pickups · {instant} partner{instant === 1 ? '' : 's'} on instant pay</Text>
         {!o.settings.topUpsOn ? <Text style={styles.warn}>Top-ups are off: RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET are not set on the server.</Text> : null}
         {!o.settings.instantPayouts ? <Text style={styles.warn}>RazorpayX is not set up: customer payouts wait here for a transfer by hand.</Text> : null}
         {o.settings.testMode ? <Text style={styles.warn}>Razorpay test mode: no real money moves.</Text> : null}

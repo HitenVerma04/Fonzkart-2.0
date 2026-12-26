@@ -270,6 +270,9 @@ public class OrderWorkflow {
             throw invalid("Invalid: Price");
         }
         PickAnyway pickAnyway = PickAnyway.of(pickAnywayInput);
+        if (pickAnyway == null) {
+            requireDeviceNumber(riderAnswers);
+        }
 
         ObjectNode answers = json.parseAnswers(order.getAnswers());
         answers.setAll(json.parseAnswers(updatedAnswers));
@@ -344,12 +347,28 @@ public class OrderWorkflow {
         List<String> approvers = new ArrayList<>(notify.caretakers(order.getPartnerId()));
         approvers.addAll(notify.adminIds());
         notify.notifyUsers(approvers, "Price approval needed",
-                "Order " + order.ref() + ": the executive offers ₹" + price + " instead of ₹" + order.getPrice()
+                "Order " + order.ref() + ": the executive offers " + rupees(price) + " instead of " + rupees(order.getPrice())
                         + ". Approve or reject it.", "order_price_review", order.getId());
         notify.notifyCustomer(order.getUserId(), "Revised price under review",
                 "After checking your " + order.getDevice() + ", the executive offered " + rupees(price) + " (quoted "
                         + rupees(order.getPrice()) + "). We will confirm it shortly.", order.getId());
         return result("status", OrderStatus.PRICE_REVIEW);
+    }
+
+    /**
+     * An ordinary pickup names the device it took: a whole IMEI (15 digits) or a serial number, which the invoice and
+     * any later question about the device rest on. When it cannot be read (a phone that will not start) the executive
+     * asks with pick anyway, and the partner decides.
+     */
+    private static void requireDeviceNumber(JsonNode riderAnswers) {
+        String imei = JsText.trim(riderAnswers == null ? "" : riderAnswers.path("imei").asText(""));
+        String serial = JsText.trim(riderAnswers == null ? "" : riderAnswers.path("serial").asText(""));
+        if (imei.isEmpty() && serial.isEmpty()) {
+            throw invalid("Enter the IMEI (dial *#06#) or the serial number. Can't read it? Use Pick anyway to ask the partner.");
+        }
+        if (!imei.isEmpty() && !imei.matches("[0-9]{15}")) {
+            throw invalid("An IMEI has 15 digits; this has " + imei.replaceAll("[^0-9]", "").length() + ".");
+        }
     }
 
     /**
@@ -501,10 +520,10 @@ public class OrderWorkflow {
                 });
             });
             notify.notifyRider(order.getRiderId(), pickAnyway ? "Pickup approved" : "Price approved", needsCode
-                    ? "Order " + order.ref() + ": ₹" + price + " approved. The customer got the price and a code by email: enter the code to complete the pickup."
+                    ? "Order " + order.ref() + ": " + rupees(price) + " approved. The customer got the price and a code by email: enter the code to complete the pickup."
                     : pickAnyway
-                    ? "Order " + order.ref() + ": picking up anyway at ₹" + price + " is approved. Confirm the pickup."
-                    : "Order " + order.ref() + ": ₹" + price + " approved. Pay the customer and confirm the pickup.",
+                    ? "Order " + order.ref() + ": picking up anyway at " + rupees(price) + " is approved. Confirm the pickup."
+                    : "Order " + order.ref() + ": " + rupees(price) + " approved. Pay the customer and confirm the pickup.",
                     "order_assigned", order.getId());
             if (needsCode) {
                 notifyCustomerOfCode(order, price, quotedPrice);

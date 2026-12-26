@@ -9,8 +9,8 @@ import { Calendar, MapPin, Smartphone, User, CheckCircle2, Eye, X, Download, Pho
 import OrderDetails from '@/components/OrderDetails';
 import { useRouter } from 'next/navigation';
 import {
-    ORDER_STATUS, TONE_BADGE, isAssignable, parseAnswers, payoutOf, displayPhone, telHref, pendingPaymentConfirmOf, pendingPriceConfirmOf, priceReviewOf,
-    quotedPriceOf, statusLabel, statusTone,
+    ORDER_STATUS, TONE_BADGE, isAssignable, parseAnswers, payoutOf, payoutReferenceHelp, displayPhone, telHref, pendingPaymentConfirmOf, pendingPriceConfirmOf, priceReviewOf,
+    quotedPriceOf, rupees, statusLabel, statusTone,
 } from '@/lib/order-status';
 
 import OrderStepper from '@/components/orders/OrderStepper';
@@ -178,9 +178,9 @@ export default function OrderManager({
 
     const handleMarkPaid = async (order: Order) => {
         const payout = payoutOf(order);
+        const help = payoutReferenceHelp(payout.method);
         const reference = window.prompt(
-            `Record that the customer was paid ₹${payout.amount.toLocaleString()} by ${payout.methodLabel}.\n` +
-            'Reference (transaction or gift-card order ID — NOT the gift card code). Leave empty for cash:', '');
+            `Record that the customer was paid ${rupees(payout.amount)} by ${payout.methodLabel}.\n${help.label}: ${help.message}`, '');
         if (reference === null) return;
         try {
             await orderAction(order.id, { action: 'mark_payout_paid', reference });

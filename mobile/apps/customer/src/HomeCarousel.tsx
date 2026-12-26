@@ -174,7 +174,7 @@ function Slide({ banner, width, onPress }: { banner: Banner; width: number; onPr
 
 const useStyles = makeStyles(colors => ({
   box: { gap: 10 },
-  slide: { borderRadius: radii.lg, overflow: 'hidden', backgroundColor: colors.navy, justifyContent: 'flex-end' },
+  slide: { borderRadius: radii.lg, overflow: 'hidden', backgroundColor: '#111827', justifyContent: 'flex-end' }, // dark in both modes, under white text
   fade: { backgroundImage: 'linear-gradient(180deg, rgba(0,0,0,0) 35%, rgba(0,0,0,0.7) 100%)' },
   text: { padding: 14, gap: 2 },
   title: { ...type.heading, fontWeight: '800', color: '#ffffff' },

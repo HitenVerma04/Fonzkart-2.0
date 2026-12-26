@@ -1,13 +1,13 @@
 // One order for staff (Partner app, Admin app): the website's order details and actions of the admin Orders page,
 // offered only when the signed-in role may use them (the server checks again). Everything a partner, RM, zonal head
 // or admin changes here shows on the website, in the executive's app and on the customer's tracker.
-import { useState, type ReactElement } from 'react';
+import { useEffect, useState, type ReactElement } from 'react';
 import { Alert, Image, Linking, Platform, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { staffOrdersApi, useStaffOrders, type OrderAction } from '@fonzkart/api';
 import {
   ORDER_STATUS, displayPhone, failureReasonOf, orderRef, formatInr, imageUrl, isAssignable, isCompleted, isFailed, normalizeStatus,
-  parseAnswers, payoutOf, pendingPaymentConfirmOf, pendingPriceConfirmOf, priceReviewOf, telHref, trackerSteps,
+  parseAnswers, payoutOf, payoutReferenceHelp, pendingPaymentConfirmOf, pendingPriceConfirmOf, priceReviewOf, telHref, trackerSteps,
 } from '@fonzkart/core';
 import { Button, Card, EmptyState, ErrorState, Icon3D, InfoRow, ListPicker, Loading, Notice, StatusBadge, TextPrompt, Tracker, font, formatDateTime, spacing, stageIcon, makeStyles, useColors } from '@fonzkart/ui';
 
@@ -23,6 +23,13 @@ export function StaffOrderDetail({ orderId, onDeleted }: { orderId: string; onDe
   const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
   const [invoice, setInvoice] = useState<'partner' | 'customer' | null>(null);
 
+  // "Executive assigned" has done its job after a few seconds: the order moves on while this page stays open.
+  useEffect(() => {
+    if (message?.tone !== 'success') return;
+    const timer = setTimeout(() => setMessage(null), 6000);
+    return () => clearTimeout(timer);
+  }, [message]);
+
   if (page.isPending) return <Loading />;
   if (page.isError) return <ErrorState onRetry={() => page.refetch()} />;
   const o = page.data.orders.find(x => x.id === orderId);
@@ -34,6 +41,7 @@ export function StaffOrderDetail({ orderId, onDeleted }: { orderId: string; onDe
   const priceConfirm = status === ORDER_STATUS.ASSIGNED ? pendingPriceConfirmOf(o) : null;
   const paymentConfirm = status === ORDER_STATUS.ASSIGNED && !priceConfirm ? pendingPaymentConfirmOf(o) : null;
   const payout = payoutOf(o);
+  const payHelp = payoutReferenceHelp(payout.method);
   const answers = parseAnswers(o.answers);
   const riderAnswers = parseAnswers(o.riderAnswers);
   const executive = riders.find(r => r.id === o.riderId);
@@ -221,8 +229,8 @@ export function StaffOrderDetail({ orderId, onDeleted }: { orderId: string; onDe
         onSubmit={reason => { setPrompt(null); void act(review?.pickAnyway ? 'Pickup not approved.' : 'Revised price rejected.', { action: 'reject_verification', reason }); }} />
       <TextPrompt visible={prompt === 'fail'} title="Mark as failed" label="Reason" confirmLabel="Mark failed" required onClose={() => setPrompt(null)}
         onSubmit={reason => { setPrompt(null); void act('Marked as failed.', { action: 'fail_order', reason }); }} />
-      <TextPrompt visible={prompt === 'paid'} title="Customer paid" message="Transaction or gift-card order ID (never the gift card code)."
-        label="Reference" confirmLabel="Mark paid" onClose={() => setPrompt(null)}
+      <TextPrompt visible={prompt === 'paid'} title="Customer paid" message={payHelp.message}
+        label={payHelp.label} required={payHelp.required} confirmLabel="Mark paid" onClose={() => setPrompt(null)}
         onSubmit={reference => { setPrompt(null); void act('Payment recorded.', { action: 'mark_payout_paid', reference }); }} />
     </ScrollView>
   );

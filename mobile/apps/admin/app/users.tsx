@@ -128,7 +128,9 @@ const useStyles = makeStyles(colors => ({
   name: { fontSize: font.body, fontWeight: '700', color: colors.text },
   muted: { fontSize: font.small, color: colors.muted },
   undoBar: {
-    flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.navy, borderRadius: radius.md,
+    flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderRadius: radius.md,
+    // dark in both modes, under white text (colors.navy is nearly white in dark mode)
+    backgroundColor: '#111827', borderWidth: 1, borderColor: colors.border,
     paddingHorizontal: spacing.md, paddingVertical: spacing.sm + 2,
   },
   undoText: { flex: 1, fontSize: font.small, color: colors.white },

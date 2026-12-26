@@ -9,7 +9,7 @@ import { font, radius, spacing } from './theme';
  * nobody is told off for a number they are still typing. A field that was wrong and is now right turns green.
  * A password (`secureTextEntry`) gets a Show / Hide button, so people can check what they typed.
  */
-export function TextField({ label, prefix, hint, error, showError, onBlur, ...input }: TextInputProps & {
+export function TextField({ label, prefix, hint, error, showError, onBlur, onChangeText, ...input }: TextInputProps & {
   label: string;
   prefix?: string;
   hint?: string;
@@ -22,6 +22,17 @@ export function TextField({ label, prefix, hint, error, showError, onBlur, ...in
   const styles = useStyles();
   const [left, setLeft] = useState(false);
   const [wasWrong, setWasWrong] = useState(false);
+  // A form that empties its boxes after it was sent starts afresh: no "Enter your name" next to "Sent". A box emptied by
+  // hand keeps its message (`typed` is then empty too).
+  const [typed, setTyped] = useState(input.value);
+  const [last, setLast] = useState(input.value);
+  if (last !== input.value) {
+    setLast(input.value);
+    if (!input.value && typed) {
+      setLeft(false);
+      setWasWrong(false);
+    }
+  }
   const visibleError = error && (left || showError) ? error : null;
   if (visibleError && !wasWrong) setWasWrong(true);
   const fixed = wasWrong && !error && !!input.value;
@@ -39,6 +50,7 @@ export function TextField({ label, prefix, hint, error, showError, onBlur, ...in
           aria-invalid={!!visibleError}
           {...(secret ? { autoCapitalize: 'none' as const, autoCorrect: false, spellCheck: false } : null)}
           {...input}
+          onChangeText={text => { setTyped(text); onChangeText?.(text); }}
           secureTextEntry={secret && !shown}
           onBlur={e => {
             setLeft(true);

@@ -62,7 +62,7 @@ export {
   normalizeStatus,
   parseAnswers,
   payoutMethodLabel,
-  payoutOf,
+  payoutOf, payoutReferenceHelp,
   priceReviewOf,
   pendingPriceConfirmOf,
   type PriceConfirm,

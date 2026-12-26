@@ -2522,7 +2522,7 @@
        "userId": "<user:p1@example.test>",
        "role": null,
        "title": "Price approval needed",
-       "message": "Order #NRWMMDL1: the executive offers ₹999 instead of ₹6820. Approve or reject it.",
+       "message": "Order #NRWMMDL1: the executive offers ₹999 instead of ₹6,820. Approve or reject it.",
        "type": "order_price_review",
        "orderId": "<order:#3>",
        "riderId": null,
@@ -2532,7 +2532,7 @@
        "userId": "<user:p1@example.test>",
        "role": null,
        "title": "Price approval needed",
-       "message": "Order #NRWMMTN1: the executive offers ₹1234 instead of ₹25460. Approve or reject it.",
+       "message": "Order #NRWMMTN1: the executive offers ₹1,234 instead of ₹25,460. Approve or reject it.",
        "type": "order_price_review",
        "orderId": "<order:#1>",
        "riderId": null,
@@ -2602,7 +2602,7 @@
        "userId": "<user:rm@example.test>",
        "role": null,
        "title": "Price approval needed",
-       "message": "Order #NRWMMDL1: the executive offers ₹999 instead of ₹6820. Approve or reject it.",
+       "message": "Order #NRWMMDL1: the executive offers ₹999 instead of ₹6,820. Approve or reject it.",
        "type": "order_price_review",
        "orderId": "<order:#3>",
        "riderId": null,
@@ -2612,7 +2612,7 @@
        "userId": "<user:rm@example.test>",
        "role": null,
        "title": "Price approval needed",
-       "message": "Order #NRWMMTN1: the executive offers ₹1234 instead of ₹25460. Approve or reject it.",
+       "message": "Order #NRWMMTN1: the executive offers ₹1,234 instead of ₹25,460. Approve or reject it.",
        "type": "order_price_review",
        "orderId": "<order:#1>",
        "riderId": null,
@@ -2662,7 +2662,7 @@
        "userId": "<user:admin@fonzkart.in>",
        "role": null,
        "title": "Price approval needed",
-       "message": "Order #NRWMMDL1: the executive offers ₹999 instead of ₹6820. Approve or reject it.",
+       "message": "Order #NRWMMDL1: the executive offers ₹999 instead of ₹6,820. Approve or reject it.",
        "type": "order_price_review",
        "orderId": "<order:#3>",
        "riderId": null,
@@ -2672,7 +2672,7 @@
        "userId": "<user:admin@fonzkart.in>",
        "role": null,
        "title": "Price approval needed",
-       "message": "Order #NRWMMTN1: the executive offers ₹1234 instead of ₹25460. Approve or reject it.",
+       "message": "Order #NRWMMTN1: the executive offers ₹1,234 instead of ₹25,460. Approve or reject it.",
        "type": "order_price_review",
        "orderId": "<order:#1>",
        "riderId": null,
@@ -2752,7 +2752,7 @@
        "userId": "<user:ops@example.test>",
        "role": null,
        "title": "Price approval needed",
-       "message": "Order #NRWMMDL1: the executive offers ₹999 instead of ₹6820. Approve or reject it.",
+       "message": "Order #NRWMMDL1: the executive offers ₹999 instead of ₹6,820. Approve or reject it.",
        "type": "order_price_review",
        "orderId": "<order:#3>",
        "riderId": null,
@@ -2762,7 +2762,7 @@
        "userId": "<user:ops@example.test>",
        "role": null,
        "title": "Price approval needed",
-       "message": "Order #NRWMMTN1: the executive offers ₹1234 instead of ₹25460. Approve or reject it.",
+       "message": "Order #NRWMMTN1: the executive offers ₹1,234 instead of ₹25,460. Approve or reject it.",
        "type": "order_price_review",
        "orderId": "<order:#1>",
        "riderId": null,
@@ -2810,7 +2810,7 @@
        "userId": "<user:p1@example.test>",
        "role": null,
        "title": "Price approval needed",
-       "message": "Order #NRWMMDL1: the executive offers ₹999 instead of ₹6820. Approve or reject it.",
+       "message": "Order #NRWMMDL1: the executive offers ₹999 instead of ₹6,820. Approve or reject it.",
        "type": "order_price_review",
        "orderId": "<order:#3>",
        "riderId": null,
@@ -2820,7 +2820,7 @@
        "userId": "<user:p1@example.test>",
        "role": null,
        "title": "Price approval needed",
-       "message": "Order #NRWMMTN1: the executive offers ₹1234 instead of ₹25460. Approve or reject it.",
+       "message": "Order #NRWMMTN1: the executive offers ₹1,234 instead of ₹25,460. Approve or reject it.",
        "type": "order_price_review",
        "orderId": "<order:#1>",
        "riderId": null,
@@ -2949,11 +2949,12 @@
        "hubReceivedBy": "Ops Admin"
       },
       "riderAnswers": {
-       "notes": "Scratches on the back",
        "answers": {
         "physical_condition": "average",
         "imei": "356789012345678"
-       }
+       },
+       "imei": "356789012345678",
+       "notes": "Scratches on the back"
       },
       "verificationImages": [
        "/uploads/front.jpg",
@@ -3449,11 +3450,12 @@
        "hubReceivedBy": "Ops Admin"
       },
       "riderAnswers": {
-       "notes": "Scratches on the back",
        "answers": {
         "physical_condition": "average",
         "imei": "356789012345678"
-       }
+       },
+       "imei": "356789012345678",
+       "notes": "Scratches on the back"
       },
       "verificationImages": [
        "/uploads/front.jpg",
@@ -3669,11 +3671,12 @@
         "hubReceivedBy": "Ops Admin"
        },
        "riderAnswers": {
-        "notes": "Scratches on the back",
         "answers": {
          "physical_condition": "average",
          "imei": "356789012345678"
-        }
+        },
+        "imei": "356789012345678",
+        "notes": "Scratches on the back"
        },
        "verificationImages": [
         "/uploads/front.jpg",
@@ -4178,11 +4181,12 @@
         "hubReceivedBy": "Ops Admin"
        },
        "riderAnswers": {
-        "notes": "Scratches on the back",
         "answers": {
          "physical_condition": "average",
          "imei": "356789012345678"
-        }
+        },
+        "imei": "356789012345678",
+        "notes": "Scratches on the back"
        },
        "verificationImages": [
         "/uploads/front.jpg",
@@ -4371,11 +4375,12 @@
      "hubReceivedBy": "Ops Admin"
     },
     "riderAnswers": {
-     "notes": "Scratches on the back",
      "answers": {
       "physical_condition": "average",
       "imei": "356789012345678"
-     }
+     },
+     "imei": "356789012345678",
+     "notes": "Scratches on the back"
     },
     "verificationImages": [
      "/uploads/front.jpg",
@@ -4836,7 +4841,7 @@
     "role": null,
     "riderId": null,
     "title": "Price approval needed",
-    "message": "Order #NRWMMDL1: the executive offers ₹999 instead of ₹6820. Approve or reject it.",
+    "message": "Order #NRWMMDL1: the executive offers ₹999 instead of ₹6,820. Approve or reject it.",
     "type": "order_price_review",
     "orderId": "<order:#3>",
     "isRead": false
@@ -4846,7 +4851,7 @@
     "role": null,
     "riderId": null,
     "title": "Price approval needed",
-    "message": "Order #NRWMMDL1: the executive offers ₹999 instead of ₹6820. Approve or reject it.",
+    "message": "Order #NRWMMDL1: the executive offers ₹999 instead of ₹6,820. Approve or reject it.",
     "type": "order_price_review",
     "orderId": "<order:#3>",
     "isRead": false
@@ -4856,7 +4861,7 @@
     "role": null,
     "riderId": null,
     "title": "Price approval needed",
-    "message": "Order #NRWMMDL1: the executive offers ₹999 instead of ₹6820. Approve or reject it.",
+    "message": "Order #NRWMMDL1: the executive offers ₹999 instead of ₹6,820. Approve or reject it.",
     "type": "order_price_review",
     "orderId": "<order:#3>",
     "isRead": true
@@ -4866,7 +4871,7 @@
     "role": null,
     "riderId": null,
     "title": "Price approval needed",
-    "message": "Order #NRWMMDL1: the executive offers ₹999 instead of ₹6820. Approve or reject it.",
+    "message": "Order #NRWMMDL1: the executive offers ₹999 instead of ₹6,820. Approve or reject it.",
     "type": "order_price_review",
     "orderId": "<order:#3>",
     "isRead": false
@@ -4876,7 +4881,7 @@
     "role": null,
     "riderId": null,
     "title": "Price approval needed",
-    "message": "Order #NRWMMDL1: the executive offers ₹999 instead of ₹6820. Approve or reject it.",
+    "message": "Order #NRWMMDL1: the executive offers ₹999 instead of ₹6,820. Approve or reject it.",
     "type": "order_price_review",
     "orderId": "<order:#3>",
     "isRead": false
@@ -4886,7 +4891,7 @@
     "role": null,
     "riderId": null,
     "title": "Price approval needed",
-    "message": "Order #NRWMMTN1: the executive offers ₹1234 instead of ₹25460. Approve or reject it.",
+    "message": "Order #NRWMMTN1: the executive offers ₹1,234 instead of ₹25,460. Approve or reject it.",
     "type": "order_price_review",
     "orderId": "<order:#1>",
     "isRead": false
@@ -4896,7 +4901,7 @@
     "role": null,
     "riderId": null,
     "title": "Price approval needed",
-    "message": "Order #NRWMMTN1: the executive offers ₹1234 instead of ₹25460. Approve or reject it.",
+    "message": "Order #NRWMMTN1: the executive offers ₹1,234 instead of ₹25,460. Approve or reject it.",
     "type": "order_price_review",
     "orderId": "<order:#1>",
     "isRead": false
@@ -4906,7 +4911,7 @@
     "role": null,
     "riderId": null,
     "title": "Price approval needed",
-    "message": "Order #NRWMMTN1: the executive offers ₹1234 instead of ₹25460. Approve or reject it.",
+    "message": "Order #NRWMMTN1: the executive offers ₹1,234 instead of ₹25,460. Approve or reject it.",
     "type": "order_price_review",
     "orderId": "<order:#1>",
     "isRead": true
@@ -4916,7 +4921,7 @@
     "role": null,
     "riderId": null,
     "title": "Price approval needed",
-    "message": "Order #NRWMMTN1: the executive offers ₹1234 instead of ₹25460. Approve or reject it.",
+    "message": "Order #NRWMMTN1: the executive offers ₹1,234 instead of ₹25,460. Approve or reject it.",
     "type": "order_price_review",
     "orderId": "<order:#1>",
     "isRead": false
@@ -4926,7 +4931,7 @@
     "role": null,
     "riderId": null,
     "title": "Price approval needed",
-    "message": "Order #NRWMMTN1: the executive offers ₹1234 instead of ₹25460. Approve or reject it.",
+    "message": "Order #NRWMMTN1: the executive offers ₹1,234 instead of ₹25,460. Approve or reject it.",
     "type": "order_price_review",
     "orderId": "<order:#1>",
     "isRead": false
@@ -4936,7 +4941,7 @@
     "role": null,
     "riderId": "<rider:+917000000001>",
     "title": "Price approved",
-    "message": "Order #NRWMMTN1: ₹1500 approved. The customer got the price and a code by email: enter the code to complete the pickup.",
+    "message": "Order #NRWMMTN1: ₹1,500 approved. The customer got the price and a code by email: enter the code to complete the pickup.",
     "type": "order_assigned",
     "orderId": "<order:#1>",
     "isRead": false

@@ -44,7 +44,7 @@ export function ImeiScanner({ visible, onScanned, onClose }: {
 }
 
 const useStyles = makeStyles(colors => ({
-  screen: { flex: 1, backgroundColor: colors.navy },
+  screen: { flex: 1, backgroundColor: '#111827' }, // dark in both modes, under white text
   camera: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.lg, padding: spacing.xl },
   footer: { padding: spacing.lg, gap: spacing.md, backgroundColor: colors.surface },

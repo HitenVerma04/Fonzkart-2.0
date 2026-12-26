@@ -123,7 +123,7 @@ public class WalletOrderHooks {
             return;
         }
         ledger.setHold(order.getPartnerId(), order.getId(), price * 100L,
-                "Held for order " + order.ref() + " (price changed to ₹" + price + ")", by);
+                "Held for order " + order.ref() + " (price changed to " + WalletLedger.rupees(price * 100L) + ")", by);
     }
 
     /**

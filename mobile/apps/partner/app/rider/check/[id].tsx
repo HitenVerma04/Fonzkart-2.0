@@ -6,8 +6,10 @@
 // A price the executive typed: the partner's or Fonzkart's approval first, then the customer's code.
 // A full IMEI is checked against the order's phone (ImeiResult): another model gives a warning with its name.
 // The IMEI for anything with cellular (every phone, a tablet or watch with a SIM); the serial number otherwise.
-// Pick anyway: when something does not match (another phone's IMEI, an IMEI or serial number that will not pass) or
-// is wrong in another way, the executive can still ask to take the device; it waits for the partner's approval.
+// The IMEI or serial number must be whole before a pickup is confirmed (the server checks it too).
+// Pick anyway: when something does not match (another phone's IMEI, an IMEI or serial number that will not pass), the
+// number can't be read (a phone that won't start) or something else is wrong, the executive can still ask to take the
+// device; it waits for the partner's approval.
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -55,6 +57,7 @@ export default function DeviceCheck() {
   /** What the IMEI checks found wrong, per field (null: nothing). */
   const [imeiIssues, setImeiIssues] = useState<{ imei: string | null; imei2: string | null }>({ imei: null, imei2: null });
   const [asking, setAsking] = useState(false);
+  const [declining, setDeclining] = useState(false);
 
   const steps = useMemo(
     () => (questionnaire.data && device && category ? stepsForDevice(questionnaire.data, category, device.model) : []),
@@ -111,7 +114,7 @@ export default function DeviceCheck() {
     }
   };
 
-  const submit = async (declined: boolean, pickAnyway?: { reason: string; issues: string[] }) => {
+  const submit = async (declined: boolean, pickAnyway?: { reason: string; issues: string[] }, whyDeclined?: string) => {
     setBusy(true);
     setError('');
     try {
@@ -120,7 +123,7 @@ export default function DeviceCheck() {
         offeredPrice: offered ?? o.price,
         verificationImages: photos,
         riderAnswers: {
-          notes, imei, imei2, ...(serial ? { serial } : {}), ...(cycles ? { batteryCycles: Number(cycles) } : {}),
+          notes: whyDeclined ? whyDeclined + (notes.trim() ? ` (${notes.trim()})` : '') : notes, imei, imei2, ...(serial ? { serial } : {}), ...(cycles ? { batteryCycles: Number(cycles) } : {}),
           verifiedAt: new Date().toISOString(), answers: current,
         },
         ...(pickAnyway ? { pickAnyway } : {}),
@@ -158,6 +161,15 @@ export default function DeviceCheck() {
   const issues = bySerial
     ? (serialIssue ? [`Serial number: ${serialIssue}`] : [])
     : [imeiIssues.imei, imeiIssues.imei2].filter((i): i is string => !!i);
+  // The number that is still missing or only part-typed: what the executive reads, and what the partner is told when the
+  // executive asks to pick up anyway.
+  const missing = (label: string, value: string, digits: string) => ({ ask: value ? `${label}: ${digits}` : digits,
+    tell: value ? `${label}: only ${value.length} of 15 digits entered.` : `${label}: could not be read.` });
+  const gap = bySerial
+    ? (serial ? null : missing('Serial number', '', serialProblem(serial)!))
+    : imei.length < 15 ? missing('IMEI 1', imei, imeiProblem(imei)!)
+    : imei2 && imei2.length < 15 ? missing('IMEI 2', imei2, imeiProblem(imei2)!) : null;
+  const askIssues = gap ? [...issues, gap.tell] : issues;
   const ready = !uploading && photos.length >= MIN_PHOTOS && !healthOpen && typeof offered === 'number' && !Number.isNaN(offered);
   // The cycle count read off the laptop picks the "Battery Charge Cycles" answer, so the price follows it.
   const onCycles = (text: string) => {
@@ -251,30 +263,45 @@ export default function DeviceCheck() {
       {issues.length ? (
         <Notice tone="error" text={`Something doesn't match: ${issues.join(' ')} Don't take the device yet. Check it again, or pick it up anyway once your partner approves.`} />
       ) : null}
+      {gap && !issues.length ? (
+        <Notice text={`${gap.ask} The pickup can't be confirmed without it. Can't read it? Ask your partner with "Pick anyway".`} />
+      ) : null}
       {error ? <Notice tone="error" text={error} /> : null}
       {issues.length ? (
         <Button title="Pick anyway: ask your partner" loading={busy} disabled={!ready} onPress={() => setAsking(true)} />
       ) : (
         <Button title={kind === 'quote' ? 'Confirm pickup' : kind === 'system' ? `Send ${formatInr(offered!)} to the customer` : 'Send revised price for approval'}
           loading={busy}
-          disabled={!ready}
+          disabled={!ready || !!gap}
           onPress={() => void submit(false)} />
       )}
       {!issues.length ? (
         <Button title="Something else wrong? Pick anyway: ask your partner" variant="link" disabled={busy || !ready} onPress={() => setAsking(true)} />
       ) : null}
-      <Button title="Customer declined / device not accepted" variant="link" disabled={busy} onPress={() => void submit(true)} />
+      <Button title="Customer declined / device not accepted" variant="link" disabled={busy} onPress={() => setDeclining(true)} />
+
+      <TextPrompt
+        visible={declining}
+        title="End this pickup?"
+        message="The order is cancelled, and the customer and your partner see why."
+        label="Reason"
+        placeholder="e.g. The customer changed their mind"
+        confirmLabel="End pickup"
+        required
+        onClose={() => setDeclining(false)}
+        onSubmit={reason => { setDeclining(false); void submit(true, undefined, reason); }}
+      />
 
       <TextPrompt
         visible={asking}
         title="Pick up anyway?"
-        message={`Your partner sees ${issues.length ? 'what doesn\'t match, ' : ''}your photos and your reason, and approves or rejects it. Don't take the device until it is approved.${typeof offered === 'number' && offered !== o.price ? ` The price asked: ${formatInr(offered)} (quoted ${formatInr(o.price)}).` : ''}`}
+        message={`Your partner sees ${askIssues.length ? 'what doesn\'t match, ' : ''}your photos and your reason, and approves or rejects it. Don't take the device until it is approved.${typeof offered === 'number' && offered !== o.price ? ` The price asked: ${formatInr(offered)} (quoted ${formatInr(o.price)}).` : ''}`}
         label="Why pick it up anyway?"
         placeholder={issues.length ? 'e.g. The customer replaced the phone\'s board; bill matches' : 'e.g. Box missing, customer still wants to sell'}
         confirmLabel="Ask my partner"
         required
         onClose={() => setAsking(false)}
-        onSubmit={reason => { setAsking(false); void submit(false, { reason, issues }); }}
+        onSubmit={reason => { setAsking(false); void submit(false, { reason, issues: askIssues }); }}
       />
 
       <ImeiScanner

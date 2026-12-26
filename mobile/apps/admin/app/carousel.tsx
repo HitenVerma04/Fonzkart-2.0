@@ -197,7 +197,7 @@ const useStyles = makeStyles(colors => ({
   name: { fontSize: font.body, fontWeight: '700', color: colors.text },
   muted: { fontSize: font.small, color: colors.muted },
   actions: { flexDirection: 'row', flexWrap: 'wrap' },
-  preview: { width: '100%', aspectRatio: 2, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.navy, justifyContent: 'flex-end' },
+  preview: { width: '100%', aspectRatio: 2, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: '#111827', justifyContent: 'flex-end' }, // dark in both modes, under white text
   previewShade: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(0, 0, 0, 0.25)' },
   previewText: { padding: spacing.md, gap: 2 },
   previewTitle: { fontSize: font.heading, fontWeight: '800', color: colors.white },

@@ -114,6 +114,17 @@ export const PAYOUT_METHOD_LABELS: Record<string, string> = {
 export const payoutMethodLabel = (method: string | null | undefined) =>
     PAYOUT_METHOD_LABELS[method || ''] || (method ? method.replace(/_/g, ' ') : 'Cash');
 
+/** "Mark paid" for this payment method: what to enter, and whether it may be left out (only orders paid in person). */
+export function payoutReferenceHelp(method: string | null | undefined): { label: string; message: string; required: boolean } {
+    if (method === 'amazon_voucher' || method === 'flipkart_voucher') {
+        return { label: 'Gift card order ID', message: 'The order ID of the gift card you sent, never the gift card code.', required: true };
+    }
+    if (!method || method === 'cash') {
+        return { label: 'Reference (optional)', message: 'This order was paid in person. Add a note if you need one.', required: false };
+    }
+    return { label: 'Transaction ID (UTR)', message: 'The transaction ID your bank or UPI app shows for this transfer.', required: true };
+}
+
 export type PayoutInfo = {
     paid: boolean;
     method: string;

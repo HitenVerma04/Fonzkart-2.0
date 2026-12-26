@@ -396,7 +396,7 @@ public class StaffOrderService {
                 + "<div style=\"background-color: #f0fdf4; padding: 15px; border-radius: 8px; margin: 20px 0; border: 1px solid #10b981;\">"
                 + "<p style=\"margin: 5px 0;\"><b>Executive Name:</b> " + HtmlUtils.htmlEscape(String.valueOf(rider.getName())) + "</p>"
                 + "<p style=\"margin: 5px 0;\"><b>Executive Contact:</b> " + HtmlUtils.htmlEscape(String.valueOf(rider.getPhone())) + "</p>"
-                + "<p style=\"margin: 5px 0;\"><b>Estimated Offer:</b> ₹" + price + "</p></div>"
+                + "<p style=\"margin: 5px 0;\"><b>Estimated Offer:</b> " + OrderWorkflow.rupees(price) + "</p></div>"
                 + "<p>They will contact you shortly to coordinate the pickup time at your provided address.</p>"
                 + "<p style=\"color: #888; font-size: 12px; margin-top: 20px;\">Fonzkart Logistics Tracking</p></div>";
     }

@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Icon3D } from './Icon3D';
 import type { InboxItem } from './Inbox';
 import { makeStyles } from './ThemeContext';
 import { font, radius, spacing } from './theme';
@@ -66,7 +67,7 @@ export function InAppNotifier({ items, onOpen }: { items: InboxItem[] | undefine
             hide();
             onOpen(item);
           }}>
-          <View style={styles.dot}><Text style={styles.bell}>🔔</Text></View>
+          <Icon3D name="bell" size={48} style={styles.bell} />
           <View style={styles.text}>
             <Text style={styles.title} numberOfLines={1}>{item.title}</Text>
             <Text style={styles.message} numberOfLines={2}>{item.message}</Text>
@@ -90,8 +91,7 @@ const useStyles = makeStyles(colors => ({
     boxShadow: '0px 10px 28px rgba(6, 38, 21, 0.22)', elevation: 12,
   },
   body: { flex: 1, flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },
-  dot: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.greenSoft, alignItems: 'center', justifyContent: 'center' },
-  bell: { fontSize: 18 },
+  bell: { marginLeft: -6, marginVertical: -4 },
   text: { flex: 1, gap: 2 },
   title: { fontSize: font.body, fontWeight: '800', color: colors.text },
   message: { fontSize: font.small, color: colors.textSoft },

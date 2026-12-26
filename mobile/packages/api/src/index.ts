@@ -192,7 +192,7 @@ export {
   useWalletPayouts,
   useWalletsOverview,
   walletApi,
-  walletEntryLabel,
+  walletEntryBy, walletEntryLabel,
   walletError,
   walletKeys,
   type Wallet,

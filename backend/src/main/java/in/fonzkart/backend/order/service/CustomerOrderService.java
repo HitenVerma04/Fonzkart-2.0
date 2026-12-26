@@ -644,10 +644,10 @@ public class CustomerOrderService {
     private static String orderConfirmedHtml(String name, String device, String variant, int price) {
         return "<div style=\"font-family: sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #10b981; border-radius: 10px;\">"
                 + "<h2 style=\"color: #10b981;\">Order Confirmed!</h2>"
-                + "<p>Dear " + escape(name) + ", your request to sell your <b>" + escape(device) + " (" + escape(variant)
-                + ")</b> has been successfully recorded.</p>"
+                + "<p>Dear " + escape(name) + ", your request to sell your <b>" + escape(device)
+                + (JsText.truthy(variant) ? " (" + escape(variant) + ")" : "") + "</b> has been successfully recorded.</p>"
                 + "<div style=\"background-color: #f4f4f4; padding: 15px; border-radius: 8px; margin: 20px 0;\">"
-                + "<p><b>Estimated Value:</b> ₹" + price + "</p><p><b>Status:</b> Pending Pickup</p></div>"
+                + "<p><b>Estimated Value:</b> " + OrderWorkflow.rupees(price) + "</p><p><b>Status:</b> Pending Pickup</p></div>"
                 + "<p>Our team will review your order and allocate a dedicated executive to your address for pickup shortly.</p>"
                 + "<p style=\"color: #888; font-size: 12px; margin-top: 20px;\">Fonzkart Logistics</p></div>";
     }
@@ -659,7 +659,7 @@ public class CustomerOrderService {
                 + "</b> has been placed and requires your attention.</p>"
                 + "<div style=\"background-color: #f0fdf4; padding: 20px; border-radius: 12px; margin: 20px 0; border: 1px solid #d1fae5;\">"
                 + "<p style=\"margin: 5px 0;\"><b>Device:</b> " + escape(order.getDevice()) + "</p>"
-                + "<p style=\"margin: 5px 0;\"><b>Estimated Offer:</b> ₹" + order.getPrice() + "</p>"
+                + "<p style=\"margin: 5px 0;\"><b>Estimated Offer:</b> " + OrderWorkflow.rupees(order.getPrice()) + "</p>"
                 + "<p style=\"margin: 5px 0;\"><b>Pincode:</b> "
                 + (JsText.truthy(order.getPincode()) ? escape(order.getPincode()) : "Not provided") + "</p>"
                 + "<p style=\"margin: 5px 0;\"><b>Customer:</b> " + escape(customerName) + "</p></div>"

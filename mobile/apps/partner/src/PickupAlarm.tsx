@@ -9,6 +9,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Notifications from 'expo-notifications';
 import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
 import { staffKeys, staffOrdersApi } from '@fonzkart/api';
+import { Icon3D } from '@fonzkart/ui';
 import { usePartnerSession } from './session';
 import { useAlertSound } from './alertSound';
 
@@ -124,7 +125,7 @@ export function PickupAlarm() {
               opacity: pulse.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 0.7, 0] }),
               transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1.7] }) }],
             }]} />
-            <View style={styles.bell}><Text style={styles.bellIcon}>🔔</Text></View>
+            <Icon3D name="bell" size={150} />
           </View>
           <Text style={styles.kicker}>{current.title}</Text>
           <Text style={styles.body}>{current.body}</Text>
@@ -152,8 +153,6 @@ const styles = StyleSheet.create({
   middle: { alignItems: 'center', gap: 12 },
   bellWrap: { width: 160, height: 160, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
   ring: { position: 'absolute', width: 160, height: 160, borderRadius: 80, borderWidth: 4, borderColor: '#4ade80' },
-  bell: { width: 112, height: 112, borderRadius: 56, backgroundColor: '#16a34a', alignItems: 'center', justifyContent: 'center' },
-  bellIcon: { fontSize: 52 },
   kicker: { color: '#86efac', fontSize: 14, fontWeight: '800', letterSpacing: 2, textTransform: 'uppercase', textAlign: 'center' },
   body: { color: '#ffffff', fontSize: 22, fontWeight: '700', lineHeight: 30, textAlign: 'center' },
   more: { color: '#bbf7d0', fontSize: 14, textAlign: 'center' },

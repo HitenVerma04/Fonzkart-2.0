@@ -199,7 +199,7 @@ export function Segmented<T extends string>({ options, value, onChange }: {
   onChange: (id: T) => void;
 }) {
   const colors = useColors();
-  const d = useDesign();
+  const dark = useDesign().scheme === 'dark';
   const styles = useStyles();
   const [width, setWidth] = useState(0);
   const slot = width / options.length;
@@ -212,14 +212,14 @@ export function Segmented<T extends string>({ options, value, onChange }: {
 
   return (
     <View style={styles.track} onLayout={e => setWidth(e.nativeEvent.layout.width - 4)} accessibilityRole="radiogroup">
-      {slot ? <Animated.View style={[styles.thumb, { width: slot }, thumb]} /> : null}
+      {slot ? <Animated.View style={[styles.thumb, dark && styles.thumbDark, { width: slot }, thumb]} /> : null}
       {options.map(o => {
         const on = o.id === value;
         return (
           <Tap key={o.id} onPress={() => onChange(o.id)} scaleTo={0.95} accessibilityRole="radio" accessibilityState={{ checked: on }}
             accessibilityLabel={o.label} style={styles.segment}>
             {o.icon ? <Icon name={o.icon} color={on ? colors.green : colors.muted} size={16} filled={on} /> : null}
-            <Text style={[styles.segmentText, on && { color: colors.navy }]}>{o.label}</Text>
+            <Text style={[styles.segmentText, dark && { color: colors.muted }, on && { color: colors.navy }]}>{o.label}</Text>
           </Tap>
         );
       })}
@@ -259,6 +259,8 @@ const useStyles = makeStyles(colors => ({
   // the iOS segmented control: gray track, white thumb with a soft shadow
   track: { flexDirection: 'row', backgroundColor: 'rgba(118,118,128,0.12)', borderRadius: 9, padding: 2 },
   thumb: { position: 'absolute', top: 2, bottom: 2, left: 2, borderRadius: 7, backgroundColor: colors.surface, borderWidth: 0.5, borderColor: 'rgba(0,0,0,0.04)', boxShadow: '0px 3px 8px rgba(0,0,0,0.12), 0px 3px 1px rgba(0,0,0,0.04)' },
+  // on a dark track the surface colour would look pressed in, not chosen: the green of the bottom bar's tab instead
+  thumbDark: { backgroundColor: 'rgba(34,197,94,0.2)', borderWidth: 1, borderColor: 'rgba(74,222,128,0.4)', boxShadow: 'none' },
   segment: { flex: 1, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', minHeight: 34 },
   segmentText: { fontSize: 13, lineHeight: 18, fontWeight: '600', letterSpacing: -0.1, color: colors.text },
 }));
