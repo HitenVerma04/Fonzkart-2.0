@@ -1,0 +1,11 @@
+{
+  "enabled": true,
+  "items": [
+    { "id": "rf-iphone-13", "name": "Apple iPhone 13", "brand": "Apple", "storage": "128 GB", "grade": "superb", "warrantyMonths": 6, "imageUrl": null, "mrp": 49900, "price": 32999, "stock": 4, "isActive": true, "displayOrder": 1 },
+    { "id": "rf-galaxy-s21", "name": "Samsung Galaxy S21", "brand": "Samsung", "storage": "8 GB / 128 GB", "grade": "good", "warrantyMonths": 6, "imageUrl": null, "mrp": 30000, "price": 18499, "stock": 2, "isActive": true, "displayOrder": 2 },
+    { "id": "rf-oneplus-11", "name": "OnePlus 11", "brand": "OnePlus", "storage": "8 GB / 128 GB", "grade": "fair", "warrantyMonths": 3, "imageUrl": null, "mrp": 21000, "price": 21000, "stock": 9, "isActive": true, "displayOrder": 3 },
+    { "id": "rf-hidden", "name": "Hidden Phone", "brand": "Apple", "storage": "64 GB", "grade": "fair", "warrantyMonths": 3, "imageUrl": null, "mrp": 9000, "price": 8000, "stock": 5, "isActive": false, "displayOrder": 4 },
+    { "id": "rf-sold-out", "name": "Sold Out Phone", "brand": "Samsung", "storage": "64 GB", "grade": "good", "warrantyMonths": 3, "imageUrl": null, "mrp": 9000, "price": 8000, "stock": 0, "isActive": true, "displayOrder": 5 }
+  ],
+  "refusedPincode": "999999"
+}

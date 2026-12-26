@@ -28,4 +28,6 @@ you make in the app are lost on the next start. Code changes need a restart (the
 | Field executive (Kumar) | fe@example.test | My Pickups: verification, price revision, "I have paid the customer" |
 | Customer | cust@example.test | My Orders: the tracker on every demo order |
 
-The Spring Boot backend is not started: the website does not call it yet (see `backend/README.md`).
+The Spring Boot backend starts too when it has been built (`cd backend && mvn -o package -DskipTests`), on
+http://localhost:8080 with the same database, sign-ins and mail catcher. The website then does everything through it, as
+the apps do (all `USE_API_*` switches on); `WEBSITE_ONLY=1 bash scripts/local/start.sh` keeps the website on its own code.

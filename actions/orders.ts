@@ -33,12 +33,18 @@ export async function placeOrder(
 ) {
     if (usesApi('ORDERS')) {
         // The backend prices the order itself (the price argument is not trusted) and notifies staff and the customer.
-        await backendRequest('POST', '/api/orders', { body: { device, variant, address, pincode, location, answers } });
-        return { success: true };
+        // Errors come back as values: a thrown message is hidden from the browser in production, and the customer
+        // needs the reason (a slot no longer open, an unserved pincode) to fix the booking instead of losing it.
+        const res = await backendRequest<{ error?: string }>('POST', '/api/orders',
+            { body: { device, variant, address, pincode, location, answers }, keepErrors: true });
+        if (res.status < 400) return { success: true as const };
+        if (res.status === 401) return { success: false as const, signedOut: true, error: 'Please sign in again to confirm your pickup.' };
+        const reason = res.status < 500 && res.data && typeof res.data.error === 'string' ? res.data.error : null;
+        return { success: false as const, error: reason ?? 'We could not book this pickup just now. Please try again.' };
     }
     const session = await getSession();
     if (!session || !session.user) {
-        throw new Error('Unauthorized');
+        return { success: false as const, signedOut: true, error: 'Please sign in again to confirm your pickup.' };
     }
 
     const order = {

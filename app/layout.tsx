@@ -13,9 +13,17 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  // Absolute URLs for canonical links and Open Graph images (lib/seo/site.ts: fonzkart.in unless NEXT_PUBLIC_SITE_URL).
+  metadataBase: new URL(SITE_URL),
   title: "Fonzkart - Sell Your Used Smartphone",
-  description: "Get the best price for your used smartphone instantly.",
+  description: "Sell your used phone online: instant quote, free doorstep pickup, and paid by UPI or bank transfer once it is checked.",
+  applicationName: "Fonzkart",
+  openGraph: { siteName: "Fonzkart", locale: "en_IN", type: "website" },
 };
+
+import { JsonLd } from "@/components/seo/JsonLd";
+import { organizationJsonLd, websiteJsonLd } from "@/lib/seo/jsonld";
+import { SITE_URL } from "@/lib/seo/site";
 
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -34,8 +42,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en-IN" suppressHydrationWarning>
       <head>
+        {/* Who runs the site, for search engines (schema.org Organization + WebSite). */}
+        <JsonLd data={[organizationJsonLd(), websiteJsonLd()]} />
         {/* Before the first paint: the last festive theme, and whether the launch animation has played in this tab. */}
         <script
           dangerouslySetInnerHTML={{

@@ -101,7 +101,7 @@ function Checkout({ device, signedIn, defaultName, onClose }: { device: Refurbis
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={`Buy ${device.name}`}>
+        <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={`Buy ${device.name}`}>
             <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl border bg-background p-6 sm:rounded-3xl">
                 <div className="mb-4 flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3">

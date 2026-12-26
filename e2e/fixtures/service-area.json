@@ -1,0 +1,6 @@
+{
+  "comment": "Pincodes the mock backend says are served (GET /api/cities/pincode-availability). Anything else is unserved.",
+  "servedPincodes": ["560001", "560032", "560034", "560076"],
+  "unservedExample": "600001",
+  "availabilityErrorPincode": "560099"
+}

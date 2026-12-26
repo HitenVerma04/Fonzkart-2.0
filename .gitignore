@@ -72,3 +72,12 @@ scripts/local/.local-secret
 /.claude/
 /backend/target/
 *.mutbak
+
+# Playwright output (e2e/README.md)
+/e2e/.results/
+/e2e/.report/
+/test-results/
+/playwright-report/
+
+# The 3D pictures' test renders (scripts/scene3d/README.md)
+/scripts/scene3d/out/

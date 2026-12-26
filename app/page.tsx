@@ -7,6 +7,9 @@ import { topPhones } from '@/lib/top-phones';
 export const dynamic = 'force-dynamic';
 export const revalidate = 0; // Disable caching to ensure fresh data since it's now dynamic
 
+// The title and description are the layout's; one canonical address for the home page.
+export const metadata = { alternates: { canonical: '/' } };
+
 
 export default async function Home() {
     try {

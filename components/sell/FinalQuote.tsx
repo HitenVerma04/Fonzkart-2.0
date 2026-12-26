@@ -85,6 +85,7 @@ export default function FinalQuote({ basePrice, answers, deviceInfo, isRepair, u
     const [authEmail, setAuthEmail] = useState('');
     const [authPassword, setAuthPassword] = useState('');
     const [authError, setAuthError] = useState('');
+    const [orderError, setOrderError] = useState('');
     const [isAuthLoading, setIsAuthLoading] = useState(false);
 
     const router = useRouter();
@@ -269,11 +270,21 @@ export default function FinalQuote({ basePrice, answers, deviceInfo, isRepair, u
                 bankAccountName: paymentMethod === 'bank_transfer' ? bankAccountName : undefined
             };
 
-            await placeOrder(deviceInfo.name, deviceInfo.variant, finalPrice, address, pincode, location, finalAnswers);
-            router.push('/orders');
+            const result = await placeOrder(deviceInfo.name, deviceInfo.variant, finalPrice, address, pincode, location, finalAnswers);
+            if (result.success) {
+                router.push('/orders');
+                return;
+            }
+            // Keep the booking on screen: say why it was refused, or ask to sign in again (the details stay filled in).
+            setOrderError(result.error ?? 'We could not book this pickup just now. Please try again.');
+            if ('signedOut' in result && result.signedOut) {
+                setCurrentUser(null);
+                setAuthMode('login');
+                setShowAuthModal(true);
+            }
         } catch (error) {
             console.error('Order placement failed:', error);
-            router.push('/login');
+            setOrderError('We could not reach Fonzkart. Check your internet connection and try again.');
         } finally {
             setIsSubmitting(false);
         }
@@ -497,7 +508,7 @@ export default function FinalQuote({ basePrice, answers, deviceInfo, isRepair, u
                 className="max-w-xl mx-auto py-8 space-y-6"
             >
                 <div className="flex items-center gap-4 mb-4">
-                    <button 
+                    <button aria-label="Back"
                         onClick={() => {
                             if (isRepair || category === 'unbreakable-screenguard') {
                                 if (onRecalculate) onRecalculate();
@@ -723,7 +734,7 @@ export default function FinalQuote({ basePrice, answers, deviceInfo, isRepair, u
                 className="max-w-xl mx-auto py-8 space-y-6"
             >
                 <div className="flex items-center gap-4 mb-4">
-                    <button onClick={() => setBookingStep('address')} className="p-2 hover:bg-slate-100 rounded-full">
+                    <button aria-label="Back" onClick={() => setBookingStep('address')} className="p-2 hover:bg-slate-100 rounded-full">
                         <ArrowLeft className="w-6 h-6" />
                     </button>
                     <h2 className="text-2xl font-bold">{isRepair ? 'Schedule Visit' : 'Schedule Pickup'}</h2>
@@ -861,7 +872,7 @@ export default function FinalQuote({ basePrice, answers, deviceInfo, isRepair, u
             className="max-w-xl mx-auto py-8 space-y-6"
         >
             <div className="flex items-center gap-4 mb-4">
-                <button onClick={() => setBookingStep('schedule')} className="p-2 hover:bg-slate-100 rounded-full dark:hover:bg-slate-800 transition-colors">
+                <button aria-label="Back" onClick={() => setBookingStep('schedule')} className="p-2 hover:bg-slate-100 rounded-full dark:hover:bg-slate-800 transition-colors">
                     <ArrowLeft className="w-6 h-6" />
                 </button>
                 <h2 className="text-2xl font-bold">Choose How You Get Paid</h2>
@@ -1012,8 +1023,13 @@ export default function FinalQuote({ basePrice, answers, deviceInfo, isRepair, u
                 </button>
             </div>
 
+            {orderError && (
+                <div role="alert" className="mt-8 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+                    {orderError}
+                </div>
+            )}
             <button
-                onClick={() => { if (payChecks.ok()) void handleConfirmOrder(); }}
+                onClick={() => { if (payChecks.ok()) { setOrderError(''); void handleConfirmOrder(); } }}
                 disabled={isSubmitting}
                 className="w-full h-14 text-lg font-bold text-white bg-green-600 rounded-xl shadow-lg hover:bg-green-700 hover:scale-[1.01] transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed mt-8 shadow-green-600/10 hover:shadow-green-600/20"
             >

@@ -1,0 +1,24 @@
+{
+  "brands": [
+    { "id": "apple", "name": "Apple", "logo": "", "categories": ["smartphone", "tablet", "watch"], "priority": 1 },
+    { "id": "samsung", "name": "Samsung", "logo": "", "categories": ["smartphone", "tablet", "watch"], "priority": 2 },
+    { "id": "oneplus", "name": "OnePlus", "logo": "", "categories": ["smartphone"], "priority": 3 }
+  ],
+  "models": [
+    { "id": "iphone-13", "brandId": "apple", "name": "iPhone 13", "img": "/models/apple/Apple_iPhone_13.png", "category": "smartphone", "priority": 1 },
+    { "id": "iphone-13-pro", "brandId": "apple", "name": "iPhone 13 Pro", "img": "/models/apple/Apple_iPhone_13_Pro.png", "category": "smartphone", "priority": 2 },
+    { "id": "galaxy-s21", "brandId": "samsung", "name": "Galaxy S21", "img": "", "category": "smartphone", "priority": 1 },
+    { "id": "galaxy-z-flip-8", "brandId": "samsung", "name": "Galaxy Z Flip 8", "img": "", "category": "smartphone", "priority": 2 },
+    { "id": "oneplus-11", "brandId": "oneplus", "name": "OnePlus 11", "img": "", "category": "smartphone", "priority": 1 }
+  ],
+  "variants": [
+    { "id": "iphone-13-128", "modelId": "iphone-13", "name": "4 GB / 128 GB", "basePrice": 30000 },
+    { "id": "iphone-13-256", "modelId": "iphone-13", "name": "4 GB / 256 GB", "basePrice": 34000 },
+    { "id": "iphone-13-pro-128", "modelId": "iphone-13-pro", "name": "6 GB / 128 GB", "basePrice": 38000 },
+    { "id": "galaxy-s21-128", "modelId": "galaxy-s21", "name": "8 GB / 128 GB", "basePrice": 18000 },
+    { "id": "galaxy-s21-256", "modelId": "galaxy-s21", "name": "8 GB / 256 GB", "basePrice": 20000 },
+    { "id": "galaxy-z-flip-8-256", "modelId": "galaxy-z-flip-8", "name": "12 GB / 256 GB", "basePrice": 52000 },
+    { "id": "oneplus-11-128", "modelId": "oneplus-11", "name": "8 GB / 128 GB", "basePrice": 22000 },
+    { "id": "oneplus-11-256", "modelId": "oneplus-11", "name": "16 GB / 256 GB", "basePrice": 26000 }
+  ]
+}

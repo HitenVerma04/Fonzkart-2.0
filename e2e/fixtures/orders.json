@@ -1,0 +1,93 @@
+{
+  "comment": "Sell orders as GET /api/orders returns them. Each scenario is merged over `base` (its `answers` merged over base.answers). Tests load one with setOrders() (e2e/support/mock.ts).",
+  "base": {
+    "id": "e2e-order-1",
+    "orderNumber": 1001,
+    "userId": "set-by-test",
+    "device": "Apple iPhone 13 (128 GB)",
+    "price": 24500,
+    "date": "2026-12-18T06:30:00.000Z",
+    "status": "Pending Pickup",
+    "address": "12, 4th Cross, Koramangala 5th Block, Bengaluru",
+    "pincode": "560034",
+    "location": null,
+    "partnerId": null,
+    "riderId": null,
+    "executive": null,
+    "answers": {
+      "physical_condition": "good",
+      "body_condition": "flawless",
+      "functional_issues": [],
+      "purchase_location": "india",
+      "accessories": ["charger", "box"],
+      "warranty": "no",
+      "deviceCategory": "smartphone",
+      "phone": "9876543210",
+      "scheduledDate": "2026-12-20T06:30:00.000Z",
+      "scheduledSlot": "10:00 AM - 02:00 PM",
+      "isExpress": false,
+      "paymentMethod": "upi",
+      "upiId": "e2e.customer@okaxis"
+    }
+  },
+  "scenarios": {
+    "placed": {},
+    "assigned": {
+      "status": "assigned",
+      "partnerId": "partner-1",
+      "riderId": "rider-1",
+      "executive": { "name": "Ravi Kumar", "phone": "+919000000001" }
+    },
+    "payout-due": {
+      "status": "picked_up",
+      "partnerId": "partner-1",
+      "riderId": "rider-1",
+      "executive": { "name": "Ravi Kumar", "phone": "+919000000001" },
+      "answers": { "payout": { "via": "wallet", "status": "due", "amount": 24500, "destination": "e2e.customer@okaxis", "failureReason": null } }
+    },
+    "payout-sending": {
+      "status": "picked_up",
+      "partnerId": "partner-1",
+      "riderId": "rider-1",
+      "executive": { "name": "Ravi Kumar", "phone": "+919000000001" },
+      "answers": { "payout": { "via": "wallet", "status": "sending", "amount": 24500, "destination": "e2e.customer@okaxis", "failureReason": null } }
+    },
+    "payout-paid": {
+      "status": "picked_up",
+      "partnerId": "partner-1",
+      "riderId": "rider-1",
+      "executive": { "name": "Ravi Kumar", "phone": "+919000000001" },
+      "answers": { "payout": { "via": "wallet", "status": "paid", "method": "upi", "amount": 24500, "destination": "e2e.customer@okaxis", "reference": "UTR123456789", "paidAt": "2026-12-20T09:15:00.000Z", "paidBy": "wallet" } }
+    },
+    "payout-failed": {
+      "status": "picked_up",
+      "partnerId": "partner-1",
+      "riderId": "rider-1",
+      "executive": { "name": "Ravi Kumar", "phone": "+919000000001" },
+      "answers": { "payout": { "via": "wallet", "status": "failed", "amount": 24500, "destination": "e2e.customer@okaxis", "failureReason": "Beneficiary bank is offline (RazorpayX: BENEFICIARY_BANK_DOWN)" } }
+    },
+    "completed-paid": {
+      "status": "completed",
+      "partnerId": "partner-1",
+      "riderId": "rider-1",
+      "executive": { "name": "Ravi Kumar", "phone": "+919000000001" },
+      "answers": { "hubStatus": "handed_over", "payout": { "via": "wallet", "status": "paid", "method": "upi", "amount": 24500, "paidAt": "2026-12-20T09:15:00.000Z" } }
+    },
+    "order-failed": {
+      "status": "failed",
+      "partnerId": "partner-1",
+      "answers": { "failLog": [{ "at": "2026-12-20T08:00:00.000Z", "by": "rider-1", "reason": "Customer not reachable at the address" }] }
+    },
+    "price-review": {
+      "status": "pending_verification",
+      "partnerId": "partner-1",
+      "riderId": "rider-1",
+      "offeredPrice": 21000,
+      "executive": { "name": "Ravi Kumar", "phone": "+919000000001" },
+      "answers": { "priceReview": { "quotedPrice": 24500, "requestedPrice": 21000, "decision": "pending", "requestedAt": "2026-12-20T07:00:00.000Z" } }
+    },
+    "express": {
+      "answers": { "isExpress": true, "scheduledSlot": "" }
+    }
+  }
+}
