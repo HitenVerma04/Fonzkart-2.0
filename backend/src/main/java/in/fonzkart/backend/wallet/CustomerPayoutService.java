@@ -12,10 +12,12 @@ import in.fonzkart.backend.shared.time.JsDates;
 import in.fonzkart.backend.shared.web.ActionException;
 import in.fonzkart.backend.user.entity.User;
 import in.fonzkart.backend.user.repository.UserRepository;
+import in.fonzkart.backend.wallet.PayoutTransitions.Reference;
 import in.fonzkart.backend.wallet.RazorpayClient.RazorpayException;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -39,6 +41,17 @@ import org.springframework.transaction.support.TransactionTemplate;
  * A failed payout keeps the wallet debit: the partner bought the device and Fonzkart still owes the customer, so an
  * admin retries it or transfers by hand. The order's {@code answers.payout} follows the payout (status paid once the
  * money arrived, with the UTR as reference), so every order screen shows it without knowing about wallets.
+ * <p>
+ * Never paying twice:
+ * <ul>
+ *   <li>Every attempt has one idempotency key (X-Payout-Idempotency = payout id + attempt) and one reference_id, so a
+ *       call repeated after a timeout returns the payout RazorpayX already made.</li>
+ *   <li>A call whose outcome is unknown (timeout, 5xx) is not failed: it is looked up by reference_id and only then
+ *       sent again, with exponential backoff; after {@link #MAX_SEND_TRIES} it stops and asks an admin
+ *       ({@code reviewReason}) instead of guessing.</li>
+ *   <li>RazorpayX statuses (create answer, fetch, webhooks in any order) are applied under a row lock and only along
+ *       {@link PayoutTransitions}; events of an earlier attempt, or with another amount or currency, change nothing.</li>
+ * </ul>
  */
 @Service
 public class CustomerPayoutService {
@@ -52,6 +65,15 @@ public class CustomerPayoutService {
     /** Shown as "paid by" on orders the wallet paid through RazorpayX. */
     public static final String PAID_BY_WALLET = "Fonzkart (partner wallet)";
 
+    /** Create calls with an unknown outcome before an admin is asked to check. */
+    public static final int MAX_SEND_TRIES = 8;
+    static final Duration SEND_BACKOFF = Duration.ofMinutes(2);
+    static final Duration SEND_BACKOFF_CAP = Duration.ofHours(2);
+    /** How long one send holds its claim on a payout (no second send of the same payout meanwhile). */
+    static final Duration CLAIM = Duration.ofMinutes(2);
+    /** A payout RazorpayX keeps queued or pending this long is shown to an admin (often a low RazorpayX balance). */
+    static final Duration STUCK_AFTER = Duration.ofHours(24);
+
     private static final Logger LOG = LoggerFactory.getLogger(CustomerPayoutService.class);
     private static final JsonNodeFactory F = JsonNodeFactory.instance;
 
@@ -59,7 +81,8 @@ public class CustomerPayoutService {
                          String destination, String mode, String status, int attempts, String razorpayPayoutId,
                          String utr, String failureReason, String paidBy, LocalDateTime createdAt,
                          LocalDateTime updatedAt, LocalDateTime paidAt, Integer orderNumber, String device,
-                         String orderRef) {
+                         String orderRef, String razorpayStatus, int sendTries, LocalDateTime nextTryAt,
+                         LocalDateTime lastCheckedAt, String reviewReason) {
     }
 
     /** Where the money goes, read from the order (what the customer gave at booking). */
@@ -93,10 +116,11 @@ public class CustomerPayoutService {
     private final UserRepository users;
     private final OrderJson json;
     private final OrderNotifications notify;
+    private final AfterCommit afterCommit;
 
     public CustomerPayoutService(JdbcTemplate jdbc, TransactionTemplate tx, RazorpayClient razorpay,
                                  WalletProperties props, CustomerOrderRepository orders, UserRepository users,
-                                 OrderJson json, OrderNotifications notify) {
+                                 OrderJson json, OrderNotifications notify, AfterCommit afterCommit) {
         this.jdbc = jdbc;
         this.tx = tx;
         this.razorpay = razorpay;
@@ -105,6 +129,7 @@ public class CustomerPayoutService {
         this.users = users;
         this.json = json;
         this.notify = notify;
+        this.afterCommit = afterCommit;
     }
 
     // ------------------------------------------------------------------------------------------------ reading
@@ -131,6 +156,12 @@ public class CustomerPayoutService {
         }
         args.add(limit);
         return jdbc.query(select() + " WHERE " + where + " ORDER BY p.\"createdAt\" DESC LIMIT ?", this::payout, args.toArray());
+    }
+
+    /** Payouts an admin has to check before anything else is sent (reviewReason set), newest first. */
+    public List<Payout> needingReview(int limit) {
+        return jdbc.query(select() + " WHERE p.\"reviewReason\" IS NOT NULL ORDER BY p.\"updatedAt\" DESC LIMIT ?",
+                this::payout, limit);
     }
 
     public static Destination destinationOf(ObjectNode answers) {
@@ -203,16 +234,36 @@ public class CustomerPayoutService {
     }
 
     /**
-     * Sends a payout through RazorpayX (only in status sending). The idempotency key is the payout and its attempt, so
-     * sending again after a timeout returns the payout RazorpayX already made instead of paying twice.
+     * Sends a payout through RazorpayX (only in status sending, never while an admin has to check it). One send per
+     * payout at a time (a short claim), and never before its backoff has passed. When an earlier call of this attempt
+     * had no answer, RazorpayX is asked first whether it made the payout; only when it did not is the same request
+     * sent again, with the same idempotency key.
      */
     public void send(String payoutId) {
         Payout p = byId(payoutId).orElse(null);
-        if (p == null || !MODE_RAZORPAYX.equals(p.mode()) || !SENDING.equals(p.status())) {
+        if (p == null || !MODE_RAZORPAYX.equals(p.mode()) || !SENDING.equals(p.status()) || p.reviewReason() != null) {
             return;
         }
         if (!props.razorpayXOn()) {
             fail(p, "RazorpayX is not set up; transfer by hand", false);
+            return;
+        }
+        if (!claim(p.id())) {
+            return; // another send of this payout is running, or its backoff has not passed yet
+        }
+        p = byId(payoutId).orElseThrow();
+        if (!SENDING.equals(p.status()) || p.reviewReason() != null) {
+            return;
+        }
+        if (p.razorpayPayoutId() != null) {
+            // Already made: only ask how it is going.
+            try {
+                applyRazorpayPayout(razorpay.fetchPayout(p.razorpayPayoutId()));
+                markChecked(p.id());
+            } catch (RazorpayException e) {
+                LOG.warn("[wallet] could not fetch payout {}: {}", p.id(), e.getMessage());
+                markChecked(p.id());
+            }
             return;
         }
         CustomerOrder order = orders.findById(p.orderId()).orElse(null);
@@ -226,65 +277,135 @@ public class CustomerPayoutService {
             fail(p, "The order has no complete UPI ID or bank details", false);
             return;
         }
+        String reference = PayoutTransitions.reference(p.id(), p.attempts());
+        if (p.sendTries() > 0) {
+            // An earlier call of this attempt had no answer: RazorpayX may have made the payout.
+            try {
+                Optional<JsonNode> made = findAttempt(p);
+                if (made.isPresent()) {
+                    applyRazorpayPayout(made.get());
+                    return;
+                }
+            } catch (RazorpayException e) {
+                unknownOutcome(p, "could not look the payout up: " + e.getMessage());
+                return;
+            }
+        }
         try {
-            JsonNode res = razorpay.createPayout(payoutBody(p, order, answers, d), p.id() + "-" + p.attempts());
+            JsonNode res = razorpay.createPayout(payoutBody(p, order, answers, d),
+                    PayoutTransitions.idempotencyKey(p.id(), p.attempts()));
             applyRazorpayPayout(res);
         } catch (RazorpayException e) {
-            if (e.refused()) {
+            if (e.refused() && p.sendTries() == 0) {
                 fail(p, "RazorpayX refused the payout: " + e.getMessage(), false);
+            } else if (e.refused()) {
+                // A refusal after an unanswered call is not proof that nothing was paid.
+                needsReview(p, "RazorpayX refused a resend (" + e.getMessage() + ") after an earlier call got no answer. "
+                        + "Check the RazorpayX dashboard for reference " + reference + " before sending again.");
             } else {
-                // Unknown outcome: stay "sending"; WalletJobs sends again with the same idempotency key.
-                LOG.warn("[wallet] payout {} not confirmed yet: {}", p.id(), e.getMessage());
-                jdbc.update("UPDATE \"CustomerPayout\" SET \"failureReason\" = ?, \"updatedAt\" = ? WHERE id = ? AND status = ?",
-                        "Waiting for RazorpayX: " + e.getMessage(), Timestamp.valueOf(JsDates.nowUtc()), p.id(), SENDING);
+                unknownOutcome(p, e.getMessage());
             }
         } catch (RuntimeException e) {
+            // Razorpay may have accepted it before this went wrong: treated like a call without an answer.
             LOG.error("[wallet] payout {} could not be sent", p.id(), e);
+            unknownOutcome(p, "an error on our side");
         }
     }
 
     /**
-     * A RazorpayX payout entity (create response, fetch, or a payout.* webhook): processed → paid; failed, reversed,
-     * rejected, cancelled → failed; anything else keeps it sending. Paid stays paid, except a reversal.
+     * A RazorpayX payout entity (create answer, fetch, or a payout.* webhook), applied under a lock on the payout:
+     * processed → paid; failed, reversed, rejected, cancelled → failed; anything else keeps it sending. Ignored: events
+     * of another attempt, moves {@link PayoutTransitions} does not allow (an earlier state after a later one), and
+     * payouts that are not ours. Another amount or currency is never applied: an admin is asked to check it.
+     *
+     * @return false when the payout is not one of ours
      */
-    public void applyRazorpayPayout(JsonNode entity) {
+    public boolean applyRazorpayPayout(JsonNode entity) {
         if (entity == null || !entity.isObject()) {
-            return;
+            return false;
         }
+        return Boolean.TRUE.equals(tx.execute(s -> applyLocked(entity)));
+    }
+
+    private boolean applyLocked(JsonNode entity) {
         String razorpayId = text(entity.get("id"));
-        String reference = text(entity.get("reference_id"));
-        Optional<Payout> found = notBlank(reference) ? byId(reference) : Optional.empty();
-        if (found.isEmpty() && notBlank(razorpayId)) {
-            found = one("p.\"razorpayPayoutId\" = ?", razorpayId);
+        Reference ref = PayoutTransitions.parseReference(text(entity.get("reference_id")));
+        Payout p = ref == null ? null : lock("id = ?", ref.payoutId());
+        if (p == null && ref != null && ref.attempt() > 0) {
+            p = lock("id = ?", text(entity.get("reference_id"))); // a payout id that happens to end in -<digits>
+            ref = p == null ? ref : new Reference(p.id(), 0);
         }
-        if (found.isEmpty()) {
-            return; // not one of ours
+        if (p == null && notBlank(razorpayId)) {
+            p = lock("\"razorpayPayoutId\" = ?", razorpayId);
+            ref = null;
         }
-        Payout p = found.get();
+        if (p == null) {
+            LOG.info("[wallet] RazorpayX payout {} is not one of ours", razorpayId);
+            return false;
+        }
         String status = text(entity.get("status"));
-        if (notBlank(razorpayId) && !razorpayId.equals(p.razorpayPayoutId())) {
-            jdbc.update("UPDATE \"CustomerPayout\" SET \"razorpayPayoutId\" = ?, \"updatedAt\" = ? WHERE id = ?",
-                    razorpayId, Timestamp.valueOf(JsDates.nowUtc()), p.id());
+        int attempt = attemptOf(entity, ref, p, razorpayId);
+        if (attempt != p.attempts()) {
+            LOG.warn("[wallet] payout {}: {} of attempt {} ignored (current attempt {})", p.id(), status, attempt, p.attempts());
+            if ("processed".equals(status)) {
+                alertAdmins(p, "RazorpayX reports an earlier attempt (" + razorpayId + ") as processed. Check the "
+                        + "RazorpayX dashboard: the customer may have been paid twice.");
+            }
+            return true;
         }
+        if (notBlank(razorpayId) && p.razorpayPayoutId() != null && !razorpayId.equals(p.razorpayPayoutId())) {
+            needsReview(p, "RazorpayX has two payouts for one attempt (" + p.razorpayPayoutId() + " and " + razorpayId
+                    + "). Check the RazorpayX dashboard.");
+            return true;
+        }
+        Long amount = entity.path("amount").isNumber() ? entity.path("amount").asLong() : null;
+        String currency = text(entity.get("currency"));
+        if ((amount != null && amount != p.amountPaise()) || (currency != null && !"INR".equalsIgnoreCase(currency))) {
+            rememberRazorpayId(p, razorpayId);
+            needsReview(p, "RazorpayX reports " + (amount == null ? "?" : WalletLedger.rupees(amount))
+                    + (currency == null ? "" : " " + currency) + " for this payout (" + status + "), but "
+                    + WalletLedger.rupees(p.amountPaise()) + " is owed. Check the RazorpayX dashboard.");
+            return true;
+        }
+        if (!PayoutTransitions.allowed(p.razorpayStatus(), status)) {
+            rememberRazorpayId(p, razorpayId);
+            LOG.info("[wallet] payout {}: {} after {} ignored", p.id(), status, p.razorpayStatus());
+            if ("processed".equals(p.razorpayStatus()) && PayoutTransitions.isFinal(status) && !"reversed".equals(status)) {
+                alertAdmins(p, "RazorpayX reported this payout " + status + " after it was processed. Check the RazorpayX dashboard.");
+            }
+            return true;
+        }
+        Timestamp now = Timestamp.valueOf(JsDates.nowUtc());
+        jdbc.update("UPDATE \"CustomerPayout\" SET \"razorpayPayoutId\" = COALESCE(\"razorpayPayoutId\", ?), "
+                + "\"razorpayStatus\" = ?, \"lastCheckedAt\" = ?, \"updatedAt\" = ? WHERE id = ?", razorpayId, status, now, now, p.id());
         if ("processed".equals(status)) {
             if (SENDING.equals(p.status()) || FAILED.equals(p.status())) {
                 finishPaid(p.id(), text(entity.get("utr")), PAID_BY_WALLET);
             }
-        } else if (List.of("failed", "reversed", "rejected", "cancelled").contains(status)) {
+        } else if (PayoutTransitions.isFinal(status)) {
             boolean reversal = "reversed".equals(status);
-            if (SENDING.equals(p.status()) || (reversal && PAID.equals(p.status()))) {
+            if (SENDING.equals(p.status()) || (reversal && PAID.equals(p.status()) && PAID_BY_WALLET.equals(p.paidBy()))) {
                 String why = text(entity.path("status_details").get("description"));
                 if (!notBlank(why)) {
                     why = text(entity.get("failure_reason"));
                 }
                 fail(p, "RazorpayX payout " + status + (notBlank(why) ? ": " + why : ""), true);
             }
+        } else if (p.sendTries() > 0 || p.failureReason() != null || p.reviewReason() != null) {
+            // RazorpayX has it and it is moving: the "waiting" note, the unanswered calls and a check asked for
+            // because of them no longer matter (a wrong amount never gets here).
+            jdbc.update("UPDATE \"CustomerPayout\" SET \"sendTries\" = 0, \"failureReason\" = NULL, \"reviewReason\" = NULL "
+                    + "WHERE id = ? AND status = ?", p.id(), SENDING);
         }
+        return true;
     }
 
     // ------------------------------------------------------------------------------------------------ admin
 
-    /** An admin transferred the money by hand (status due or failed) and gives the UTR. */
+    /**
+     * An admin transferred the money by hand (status due or failed, or sending while it waits for an admin's check)
+     * and gives the UTR.
+     */
     public Payout markPaidManually(String payoutId, String utr, String paidBy) {
         Payout p = byId(payoutId).orElseThrow(() -> new ActionException(HttpStatus.NOT_FOUND, "Payout not found"));
         String reference = utr == null ? "" : utr.trim();
@@ -297,7 +418,7 @@ public class CustomerPayoutService {
         if (PAID.equals(p.status())) {
             throw new ActionException(HttpStatus.BAD_REQUEST, "Invalid: Payout already recorded");
         }
-        if (SENDING.equals(p.status())) {
+        if (SENDING.equals(p.status()) && p.reviewReason() == null) {
             throw new ActionException(HttpStatus.BAD_REQUEST,
                     "Invalid: RazorpayX is still sending this payout; wait for it to finish or fail");
         }
@@ -305,18 +426,39 @@ public class CustomerPayoutService {
         return byId(payoutId).orElseThrow();
     }
 
-    /** Sends a failed payout through RazorpayX again (a new attempt, so a new idempotency key). */
+    /**
+     * Sends a payout through RazorpayX again: a new attempt, so a new idempotency key. A failed or due payout goes at
+     * once. One waiting for an admin's check is first looked up at RazorpayX: when the attempt exists there it is
+     * followed instead (nothing new is sent); only when RazorpayX has none is a new attempt made.
+     */
     public Payout retry(String payoutId) {
         Payout p = byId(payoutId).orElseThrow(() -> new ActionException(HttpStatus.NOT_FOUND, "Payout not found"));
         if (!props.razorpayXOn()) {
             throw new ActionException(HttpStatus.BAD_REQUEST, "Invalid: RazorpayX is not set up; transfer by hand and enter the UTR");
         }
-        if (!FAILED.equals(p.status()) && !DUE.equals(p.status())) {
+        if (SENDING.equals(p.status()) && p.reviewReason() != null) {
+            Optional<JsonNode> made;
+            try {
+                made = MODE_RAZORPAYX.equals(p.mode()) ? findAttempt(p) : Optional.empty();
+            } catch (RazorpayException e) {
+                throw new ActionException(HttpStatus.BAD_GATEWAY, "Could not check this payout with RazorpayX. Try again in a minute.");
+            }
+            if (made.isPresent()) {
+                applyRazorpayPayout(made.get());
+                Payout now = byId(payoutId).orElseThrow();
+                if (!FAILED.equals(now.status()) || now.reviewReason() != null) {
+                    return now; // RazorpayX has it: followed, nothing new sent
+                }
+                p = now;
+            }
+        } else if (!FAILED.equals(p.status()) && !DUE.equals(p.status())) {
             throw new ActionException(HttpStatus.BAD_REQUEST, "Invalid: Only a failed or due payout can be sent again");
         }
         int updated = jdbc.update("UPDATE \"CustomerPayout\" SET status = ?, mode = ?, attempts = attempts + 1, "
-                        + "\"razorpayPayoutId\" = NULL, \"failureReason\" = NULL, \"updatedAt\" = ? WHERE id = ? AND status = ?",
-                SENDING, MODE_RAZORPAYX, Timestamp.valueOf(JsDates.nowUtc()), p.id(), p.status());
+                        + "\"razorpayPayoutId\" = NULL, \"razorpayStatus\" = NULL, \"sendTries\" = 0, \"nextTryAt\" = NULL, "
+                        + "\"reviewReason\" = NULL, \"failureReason\" = NULL, \"updatedAt\" = ? "
+                        + "WHERE id = ? AND status = ? AND attempts = ?",
+                SENDING, MODE_RAZORPAYX, Timestamp.valueOf(JsDates.nowUtc()), p.id(), p.status(), p.attempts());
         if (updated == 1) {
             writeOrderPayout(p.orderId(), byId(p.id()).orElseThrow());
             send(p.id());
@@ -324,79 +466,200 @@ public class CustomerPayoutService {
         return byId(payoutId).orElseThrow();
     }
 
-    /** WalletJobs: payouts still sending — send again (same key) or ask RazorpayX how they went. */
-    public void recheckSending(int olderThanMinutes) {
-        LocalDateTime before = JsDates.nowUtc().minusMinutes(olderThanMinutes);
-        List<Payout> stuck = jdbc.query(select() + " WHERE p.status = ? AND p.mode = ? AND p.\"updatedAt\" < ?",
-                this::payout, SENDING, MODE_RAZORPAYX, Timestamp.valueOf(before));
-        for (Payout p : stuck) {
+    /**
+     * WalletJobs' reconciliation. Payouts still sending: never made (or made without an answer) are sent again once
+     * their backoff has passed; made ones RazorpayX has not reported on for {@code olderThan} are fetched and
+     * applied; ones RazorpayX keeps queued for a day go to an admin.
+     *
+     * @return how many payouts were followed up
+     */
+    public int reconcile(Duration olderThan) {
+        LocalDateTime now = JsDates.nowUtc();
+        Timestamp quiet = Timestamp.valueOf(now.minus(olderThan));
+        List<Payout> open = jdbc.query(select() + " WHERE p.status = ? AND p.mode = ? AND p.\"reviewReason\" IS NULL "
+                        + "AND (p.\"nextTryAt\" IS NULL OR p.\"nextTryAt\" <= ?) AND p.\"updatedAt\" < ? "
+                        + "AND (p.\"razorpayPayoutId\" IS NULL OR p.\"lastCheckedAt\" IS NULL OR p.\"lastCheckedAt\" < ?) "
+                        + "ORDER BY p.\"updatedAt\" LIMIT 200",
+                this::payout, SENDING, MODE_RAZORPAYX, Timestamp.valueOf(now), Timestamp.valueOf(now.minusMinutes(1)),
+                quiet);
+        int followed = 0;
+        for (Payout p : open) {
             try {
-                if (p.razorpayPayoutId() == null) {
-                    send(p.id());
+                if (p.razorpayPayoutId() != null && p.createdAt() != null && p.createdAt().isBefore(now.minus(STUCK_AFTER))
+                        && ("queued".equals(p.razorpayStatus()) || "pending".equals(p.razorpayStatus()))) {
+                    needsReview(p, "RazorpayX has kept this payout " + p.razorpayStatus() + " for more than a day "
+                            + "(often a low RazorpayX balance). Check the RazorpayX dashboard.");
                 } else {
-                    applyRazorpayPayout(razorpay.fetchPayout(p.razorpayPayoutId()));
-                    jdbc.update("UPDATE \"CustomerPayout\" SET \"updatedAt\" = ? WHERE id = ? AND status = ?",
-                            Timestamp.valueOf(JsDates.nowUtc()), p.id(), SENDING);
+                    send(p.id());
                 }
+                followed++;
             } catch (RuntimeException e) {
-                LOG.warn("[wallet] recheck of payout {} failed: {}", p.id(), e.getMessage());
+                LOG.warn("[wallet] follow-up of payout {} failed: {}", p.id(), e.getMessage());
             }
         }
+        return followed;
     }
 
     // ------------------------------------------------------------------------------------------------ helpers
 
+    /** Takes the payout for one send (true), unless another send holds it or its backoff has not passed. */
+    private boolean claim(String payoutId) {
+        LocalDateTime now = JsDates.nowUtc();
+        return jdbc.update("UPDATE \"CustomerPayout\" SET \"nextTryAt\" = ? WHERE id = ? AND status = ? "
+                        + "AND \"reviewReason\" IS NULL AND (\"nextTryAt\" IS NULL OR \"nextTryAt\" <= ?)",
+                Timestamp.valueOf(now.plus(CLAIM)), payoutId, SENDING, Timestamp.valueOf(now)) == 1;
+    }
+
+    private void markChecked(String payoutId) {
+        jdbc.update("UPDATE \"CustomerPayout\" SET \"lastCheckedAt\" = ? WHERE id = ?",
+                Timestamp.valueOf(JsDates.nowUtc()), payoutId);
+    }
+
+    /** A call without an answer: try again after the backoff, or after the last try ask an admin. */
+    private void unknownOutcome(Payout p, String why) {
+        int tries = p.sendTries() + 1;
+        LOG.warn("[wallet] payout {} not confirmed yet (try {} of {}): {}", p.id(), tries, MAX_SEND_TRIES, why);
+        if (tries >= MAX_SEND_TRIES) {
+            jdbc.update("UPDATE \"CustomerPayout\" SET \"sendTries\" = ?, \"nextTryAt\" = NULL, \"updatedAt\" = ? "
+                    + "WHERE id = ? AND status = ?", tries, Timestamp.valueOf(JsDates.nowUtc()), p.id(), SENDING);
+            needsReview(p, "RazorpayX did not confirm this payout after " + tries + " tries (" + why + "). Check the "
+                    + "RazorpayX dashboard for reference " + PayoutTransitions.reference(p.id(), p.attempts())
+                    + ", then retry or mark it paid.");
+            return;
+        }
+        LocalDateTime now = JsDates.nowUtc();
+        jdbc.update("UPDATE \"CustomerPayout\" SET \"sendTries\" = ?, \"nextTryAt\" = ?, \"failureReason\" = ?, "
+                        + "\"updatedAt\" = ? WHERE id = ? AND status = ?", tries,
+                Timestamp.valueOf(now.plus(PayoutTransitions.backoff(tries, SEND_BACKOFF, SEND_BACKOFF_CAP))),
+                cut("Waiting for RazorpayX: " + why), Timestamp.valueOf(now), p.id(), SENDING);
+    }
+
+    /** Stops every automatic step on this payout until an admin has checked it; the admins are told once. */
+    private void needsReview(Payout p, String reason) {
+        String why = cut(reason);
+        boolean changed = Boolean.TRUE.equals(tx.execute(s -> jdbc.update("UPDATE \"CustomerPayout\" SET \"reviewReason\" = ?, "
+                        + "\"failureReason\" = ?, \"nextTryAt\" = NULL, \"updatedAt\" = ? WHERE id = ? AND \"reviewReason\" IS NULL",
+                why, why, Timestamp.valueOf(JsDates.nowUtc()), p.id()) == 1));
+        if (changed) {
+            LOG.warn("[wallet] payout {} needs an admin's check: {}", p.id(), why);
+            alertAdmins(p, why);
+        }
+    }
+
+    private void alertAdmins(Payout p, String message) {
+        afterCommit.run(() -> {
+            CustomerOrder order = orders.findById(p.orderId()).orElse(null);
+            notify.notifyUsers(notify.adminIds(), "Customer payout needs a check",
+                    "Order " + number(order) + ", " + WalletLedger.rupees(p.amountPaise()) + " to " + p.destination()
+                            + ": " + message, "wallet_payout", p.orderId());
+        });
+    }
+
+    private void rememberRazorpayId(Payout p, String razorpayId) {
+        if (notBlank(razorpayId) && p.razorpayPayoutId() == null) {
+            jdbc.update("UPDATE \"CustomerPayout\" SET \"razorpayPayoutId\" = ? WHERE id = ? AND \"razorpayPayoutId\" IS NULL",
+                    razorpayId, p.id());
+        }
+    }
+
+    /** The payout RazorpayX made for the current attempt, if any (looked up by reference_id). */
+    private Optional<JsonNode> findAttempt(Payout p) {
+        String reference = PayoutTransitions.reference(p.id(), p.attempts());
+        JsonNode best = null;
+        for (JsonNode item : razorpay.findPayouts(reference)) {
+            if (!reference.equals(text(item.get("reference_id")))) {
+                continue;
+            }
+            if (attemptOf(item, PayoutTransitions.parseReference(reference), p, text(item.get("id"))) != p.attempts()) {
+                continue;
+            }
+            if (best == null || PayoutTransitions.isFinal(text(best.get("status")))) {
+                best = item;
+            }
+        }
+        return Optional.ofNullable(best);
+    }
+
+    /**
+     * The attempt an entity belongs to: notes.payoutAttempt when there (sent since 2026-12), else the reference_id's
+     * suffix. A bare reference with no note is attempt 0. Found only by RazorpayX id: the current attempt when it is
+     * the id we know, otherwise -1 (another one).
+     */
+    private static int attemptOf(JsonNode entity, Reference ref, Payout p, String razorpayId) {
+        JsonNode note = entity.path("notes").get("payoutAttempt");
+        if (note != null && (note.isNumber() || (note.isTextual() && note.asText().matches("\\d{1,4}")))) {
+            return note.asInt();
+        }
+        if (ref != null && ref.payoutId().equals(p.id())) {
+            return ref.attempt();
+        }
+        return razorpayId != null && razorpayId.equals(p.razorpayPayoutId()) ? p.attempts() : -1;
+    }
+
+    /** The payout locked for this transaction, or null. */
+    private Payout lock(String where, Object arg) {
+        List<String> ids = jdbc.queryForList("SELECT id FROM \"CustomerPayout\" WHERE " + where + " FOR UPDATE",
+                String.class, arg);
+        return ids.isEmpty() ? null : byId(ids.get(0)).orElse(null);
+    }
+
     private void finishPaid(String payoutId, String utr, String paidBy) {
-        Payout paid = tx.execute(s -> {
+        tx.executeWithoutResult(s -> {
             LocalDateTime now = JsDates.nowUtc();
             int updated = jdbc.update("UPDATE \"CustomerPayout\" SET status = ?, utr = ?, \"paidBy\" = ?, \"paidAt\" = ?, "
-                            + "\"failureReason\" = NULL, \"updatedAt\" = ? WHERE id = ? AND status <> ?",
+                            + "\"failureReason\" = NULL, \"reviewReason\" = NULL, \"sendTries\" = 0, \"nextTryAt\" = NULL, "
+                            + "\"updatedAt\" = ? WHERE id = ? AND status <> ?",
                     PAID, utr, paidBy, Timestamp.valueOf(now), Timestamp.valueOf(now), payoutId, PAID);
             if (updated == 0) {
-                return null;
+                return;
             }
-            Payout p = byId(payoutId).orElseThrow();
-            writeOrderPayout(p.orderId(), p);
-            return p;
-        });
-        if (paid != null) {
-            notify.notifyCustomer(paid.customerId(), "Payment sent",
+            Payout paid = byId(payoutId).orElseThrow();
+            writeOrderPayout(paid.orderId(), paid);
+            afterCommit.run(() -> notify.notifyCustomer(paid.customerId(), "Payment sent",
                     WalletLedger.rupees(paid.amountPaise()) + " was sent to " + paid.destination()
-                            + (notBlank(paid.utr()) ? " (UTR " + paid.utr() + ")" : "") + ".", paid.orderId());
-        }
+                            + (notBlank(paid.utr()) ? " (UTR " + paid.utr() + ")" : "") + ".", paid.orderId()));
+        });
     }
 
     private void fail(Payout p, String reason, boolean tellPeople) {
-        boolean changed = Boolean.TRUE.equals(tx.execute(s -> {
-            int updated = jdbc.update("UPDATE \"CustomerPayout\" SET status = ?, \"failureReason\" = ?, \"updatedAt\" = ? "
-                    + "WHERE id = ? AND status = ?", FAILED, reason, Timestamp.valueOf(JsDates.nowUtc()), p.id(), p.status());
-            if (updated == 1) {
-                writeOrderPayout(p.orderId(), byId(p.id()).orElseThrow());
+        String why = cut(reason);
+        tx.executeWithoutResult(s -> {
+            int updated = jdbc.update("UPDATE \"CustomerPayout\" SET status = ?, \"failureReason\" = ?, \"reviewReason\" = NULL, "
+                            + "\"nextTryAt\" = NULL, \"updatedAt\" = ? WHERE id = ? AND status = ?",
+                    FAILED, why, Timestamp.valueOf(JsDates.nowUtc()), p.id(), p.status());
+            if (updated != 1) {
+                return;
             }
-            return updated == 1;
-        }));
-        if (changed) {
-            CustomerOrder order = orders.findById(p.orderId()).orElse(null);
-            List<String> people = new ArrayList<>(notify.adminIds());
-            if (tellPeople) {
-                people.addAll(notify.caretakers(p.partnerId()));
-            }
-            notify.notifyUsers(people, "Customer payout failed",
-                    "Order " + number(order) + ": " + WalletLedger.rupees(p.amountPaise()) + " to " + p.destination()
-                            + " did not go through (" + reason + "). Retry it or transfer by hand in Wallets → Payouts.",
-                    "wallet_payout", p.orderId());
-        }
+            writeOrderPayout(p.orderId(), byId(p.id()).orElseThrow());
+            afterCommit.run(() -> {
+                CustomerOrder order = orders.findById(p.orderId()).orElse(null);
+                List<String> people = new ArrayList<>(notify.adminIds());
+                if (tellPeople) {
+                    people.addAll(notify.caretakers(p.partnerId()));
+                }
+                notify.notifyUsers(people, "Customer payout failed",
+                        "Order " + number(order) + ": " + WalletLedger.rupees(p.amountPaise()) + " to " + p.destination()
+                                + " did not go through (" + why + "). Retry it or transfer by hand in Wallets → Payouts.",
+                        "wallet_payout", p.orderId());
+            });
+        });
     }
 
-    /** answers.payout = the payout's state (only the answers column and updatedAt are written). */
+    /**
+     * answers.payout = the payout's state (only the answers column and updatedAt are written). The order row is locked
+     * first, so two payout changes at the same moment cannot overwrite each other's answers.
+     */
     private void writeOrderPayout(String orderId, Payout p) {
-        tx.executeWithoutResult(s -> orders.findById(orderId).ifPresent(order -> {
-            ObjectNode answers = json.parseAnswers(order.getAnswers());
-            answers.set("payout", answersNode(p));
-            order.setAnswers(json.stringify(answers));
-            order.touch(JsDates.nowUtc());
-            orders.saveAndFlush(order);
-        }));
+        tx.executeWithoutResult(s -> {
+            jdbc.queryForList("SELECT id FROM \"Order\" WHERE id = ? FOR UPDATE", String.class, orderId);
+            orders.findById(orderId).ifPresent(order -> {
+                ObjectNode answers = json.parseAnswers(order.getAnswers());
+                answers.set("payout", answersNode(p));
+                order.setAnswers(json.stringify(answers));
+                order.touch(JsDates.nowUtc());
+                orders.saveAndFlush(order);
+            });
+        });
     }
 
     private ObjectNode payoutBody(Payout p, CustomerOrder order, ObjectNode answers, Destination d) {
@@ -410,11 +673,12 @@ public class CustomerPayoutService {
         body.put("mode", "upi".equals(d.method()) ? "UPI" : "IMPS");
         body.put("purpose", "payout");
         body.put("queue_if_low_balance", true);
-        body.put("reference_id", p.id());
+        body.put("reference_id", PayoutTransitions.reference(p.id(), p.attempts()));
         body.put("narration", "Fonzkart device sale"); // on the customer's statement: no order ID
         ObjectNode notes = body.putObject("notes");
         notes.put("orderId", order.getId());
         notes.put("partnerId", p.partnerId());
+        notes.put("payoutAttempt", String.valueOf(p.attempts()));
         ObjectNode fund = body.putObject("fund_account");
         if ("upi".equals(d.method())) {
             fund.put("account_type", "vpa");
@@ -473,11 +737,17 @@ public class CustomerPayoutService {
                 rs.getString("razorpayPayoutId"), rs.getString("utr"), rs.getString("failureReason"),
                 rs.getString("paidBy"), WalletLedger.time(rs, "createdAt"), WalletLedger.time(rs, "updatedAt"),
                 WalletLedger.time(rs, "paidAt"), orderNumber, rs.getString("device"),
-                orderNumber == null ? null : OrderRefs.display(rs.getString("orderAnswers"), orderNumber));
+                orderNumber == null ? null : OrderRefs.display(rs.getString("orderAnswers"), orderNumber),
+                rs.getString("razorpayStatus"), rs.getInt("sendTries"), WalletLedger.time(rs, "nextTryAt"),
+                WalletLedger.time(rs, "lastCheckedAt"), rs.getString("reviewReason"));
     }
 
     private static String number(CustomerOrder order) {
         return order == null ? "#?" : order.ref();
+    }
+
+    private static String cut(String s) {
+        return s == null ? null : s.length() > 500 ? s.substring(0, 500) : s;
     }
 
     static String text(JsonNode v) {

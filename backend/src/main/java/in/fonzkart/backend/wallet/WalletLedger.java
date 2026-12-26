@@ -228,6 +228,56 @@ public class WalletLedger {
         }));
     }
 
+    /**
+     * A top-up payment refunded through Razorpay: takes the refunded money back from the wallet (an ADJUSTMENT by
+     * "razorpay"), once per {@code key}. Never more than the payment added less what earlier refunds already took
+     * ({@code refundPrefix} groups the refunds of one payment). It may take the available balance below zero: the
+     * money already left Fonzkart, and a wallet below zero holds nothing new until it is topped up.
+     *
+     * @return the paise taken (0 when already applied or nothing is left to take)
+     */
+    public long takeRefund(String partnerId, long amountPaise, String key, String refundPrefix, long creditedPaise,
+                           String topUpId, String note) {
+        if (amountPaise <= 0) {
+            return 0;
+        }
+        Long taken = tx.execute(s -> {
+            lock(partnerId);
+            if (Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS (SELECT 1 FROM \"WalletEntry\" WHERE \"idempotencyKey\" = ?)",
+                    Boolean.class, key))) {
+                return 0L;
+            }
+            Long before = jdbc.queryForObject("SELECT COALESCE(-SUM(\"availablePaise\"), 0) FROM \"WalletEntry\" "
+                    + "WHERE \"idempotencyKey\" LIKE ?", Long.class, refundPrefix.replace("%", "\\%").replace("_", "\\_") + "%");
+            long left = creditedPaise - (before == null ? 0 : before);
+            long take = Math.min(amountPaise, Math.max(0, left));
+            if (take == 0) {
+                return 0L;
+            }
+            return insert(partnerId, ADJUSTMENT, -take, 0, null, topUpId, null, key, note, "razorpay") ? take : 0L;
+        });
+        return taken == null ? 0 : taken;
+    }
+
+    /** A refund that failed after it was taken: the money goes back to the wallet, once per {@code key}. */
+    public boolean returnRefund(String partnerId, long amountPaise, String key, String topUpId, String note) {
+        if (amountPaise <= 0) {
+            return false;
+        }
+        return Boolean.TRUE.equals(tx.execute(s -> {
+            lock(partnerId);
+            return insert(partnerId, ADJUSTMENT, amountPaise, 0, null, topUpId, null, key, note, "razorpay");
+        }));
+    }
+
+    /** The entry with this idempotency key, if there is one. */
+    public java.util.Optional<Entry> byKey(String key) {
+        List<Entry> found = jdbc.query("SELECT e.*, o.\"orderNumber\" AS \"orderNumber\", o.device AS device, "
+                + "o.answers AS \"orderAnswers\" FROM \"WalletEntry\" e LEFT JOIN \"Order\" o ON o.id = e.\"orderId\" "
+                + "WHERE e.\"idempotencyKey\" = ?", this::entry, key);
+        return found.isEmpty() ? java.util.Optional.empty() : java.util.Optional.of(found.get(0));
+    }
+
     /** A correction by an admin: adds (positive) or takes (negative) available money, with a reason. */
     public void adjust(String partnerId, long deltaPaise, String note, String by) {
         if (deltaPaise == 0) {

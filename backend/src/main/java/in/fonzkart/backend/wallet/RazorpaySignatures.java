@@ -5,6 +5,7 @@ import java.security.InvalidKeyException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.Locale;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
@@ -44,9 +45,13 @@ public final class RazorpaySignatures {
         return same(hmacSha256Hex(webhookSecret, rawBody), signature.trim());
     }
 
+    /**
+     * Constant time (MessageDigest.isEqual does not stop at the first different byte). Lower case with Locale.ROOT, so
+     * the server's language can never change what matches.
+     */
     private static boolean same(String expected, String given) {
         return MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8),
-                given.toLowerCase().getBytes(StandardCharsets.UTF_8));
+                given.toLowerCase(Locale.ROOT).getBytes(StandardCharsets.UTF_8));
     }
 
     private static boolean empty(String s) {

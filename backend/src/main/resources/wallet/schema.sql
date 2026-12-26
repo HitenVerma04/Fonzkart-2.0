@@ -92,3 +92,31 @@ CREATE TABLE IF NOT EXISTS "RazorpayEvent" (
     "receivedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT "RazorpayEvent_pkey" PRIMARY KEY ("eventId")
 );
+
+-- Retry queue for webhook deliveries (added 2026-12). A delivery whose handling fails is kept here and answered 200,
+-- so Razorpay does not disable the webhook; WalletJobs applies it again with exponential backoff. status:
+--   done       applied (payload is cleared)
+--   retry      waiting for its next attempt (nextAttemptAt)
+--   dead       gave up after the last attempt; an admin retries or dismisses it (Wallets → Webhook events)
+--   dismissed  an admin decided it needs nothing
+-- Rows from before this change have no status and count as done.
+ALTER TABLE "RazorpayEvent" ADD COLUMN IF NOT EXISTS "status" TEXT NOT NULL DEFAULT 'done';
+ALTER TABLE "RazorpayEvent" ADD COLUMN IF NOT EXISTS "attempts" INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE "RazorpayEvent" ADD COLUMN IF NOT EXISTS "nextAttemptAt" TIMESTAMP(3);
+ALTER TABLE "RazorpayEvent" ADD COLUMN IF NOT EXISTS "lastError" TEXT;
+ALTER TABLE "RazorpayEvent" ADD COLUMN IF NOT EXISTS "payload" TEXT;
+ALTER TABLE "RazorpayEvent" ADD COLUMN IF NOT EXISTS "updatedAt" TIMESTAMP(3);
+CREATE INDEX IF NOT EXISTS "RazorpayEvent_status_nextAttemptAt_idx" ON "RazorpayEvent"("status", "nextAttemptAt");
+
+-- Customer payout follow-up (added 2026-12):
+--   razorpayStatus  the last RazorpayX status applied for the current attempt (only moves forward, see PayoutTransitions)
+--   sendTries       create calls of the current attempt whose outcome was unknown (timeout, 5xx)
+--   nextTryAt       when the next create call or status check may run (backoff, and a short claim against doubles)
+--   lastCheckedAt   when RazorpayX was last asked about this payout
+--   reviewReason    set when the outcome is unknown or does not match (amount, currency): an admin checks the
+--                   RazorpayX dashboard before anything else is sent
+ALTER TABLE "CustomerPayout" ADD COLUMN IF NOT EXISTS "razorpayStatus" TEXT;
+ALTER TABLE "CustomerPayout" ADD COLUMN IF NOT EXISTS "sendTries" INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE "CustomerPayout" ADD COLUMN IF NOT EXISTS "nextTryAt" TIMESTAMP(3);
+ALTER TABLE "CustomerPayout" ADD COLUMN IF NOT EXISTS "lastCheckedAt" TIMESTAMP(3);
+ALTER TABLE "CustomerPayout" ADD COLUMN IF NOT EXISTS "reviewReason" TEXT;

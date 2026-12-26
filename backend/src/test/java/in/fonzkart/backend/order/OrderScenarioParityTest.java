@@ -78,7 +78,9 @@ class OrderScenarioParityTest {
     // run does not go through, as it calls placeOrder directly. Routing is the same here: the seed's partners have not
     // chosen categories, so they take every category.
     private static final Set<String> DROP = Set.of("createdAt", "updatedAt", "passwordHash", "resetToken",
-            "resetTokenExpiry", "password", "deviceCategory");
+            "resetTokenExpiry", "password", "deviceCategory",
+            // when the admin hold of a new order ends (the website had no hold)
+            "partnersAtMs");
     private static final Set<String> KNOWN_THROWN = Set.of("Unauthorized", "Forbidden: Admin access required",
             "Forbidden: Outside your orders", "Forbidden: Outside your partners and executives",
             "Invalid: Not possible in the order's current status", "Order not found", "Forbidden: Not your order",
@@ -97,6 +99,10 @@ class OrderScenarioParityTest {
     private JdbcTemplate jdbc;
     @Autowired
     private RecordingMailTransport mail;
+    @Autowired
+    private in.fonzkart.backend.order.service.CustomerOrderService orderService;
+    @Autowired
+    private in.fonzkart.backend.order.repository.CustomerOrderRepository orderRows;
 
     private final ObjectMapper mapper = new ObjectMapper();
     private final HttpClient http = HttpClient.newHttpClient();
@@ -116,6 +122,9 @@ class OrderScenarioParityTest {
             JsonNode input = resolve(step.get("input"));
 
             JsonNode outcome = canon(normalize(invoke(actor, action, input)));
+            // The website routed a new order to its partner at once; the backend keeps it with the admins for
+            // PARTNER_HOLD_MINUTES first. End that hold straight away, as the release job would after five minutes.
+            orderRows.findHeldForAdmins().forEach(orderService::releaseToPartners);
             if (action.equals("getNotifications") && outcome.path("returned").path("notifications").isArray()) {
                 ((ObjectNode) outcome.get("returned")).set("notifications",
                         sortNotifications(outcome.get("returned").get("notifications")));
@@ -136,7 +145,7 @@ class OrderScenarioParityTest {
         JsonNode snapshot = canon(normalize(snapshot()));
         ((ObjectNode) snapshot).set("notifications", sortNotifications(snapshot.get("notifications")));
         assertThat(snapshot.get("orders")).isEqualTo(expected.get("snapshot").get("orders"));
-        assertThat(snapshot.get("notifications")).isEqualTo(expected.get("snapshot").get("notifications"));
+        assertThat(snapshot.get("notifications")).isEqualTo(sortNotifications(expected.get("snapshot").get("notifications")));
     }
 
     // ------------------------------------------------------------------------------------------- HTTP

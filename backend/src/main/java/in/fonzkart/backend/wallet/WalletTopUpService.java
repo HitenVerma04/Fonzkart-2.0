@@ -55,9 +55,11 @@ public class WalletTopUpService {
     private final WalletProperties props;
     private final UserRepository users;
     private final OrderNotifications notify;
+    private final AfterCommit afterCommit;
 
     public WalletTopUpService(JdbcTemplate jdbc, TransactionTemplate tx, WalletLedger ledger, RazorpayClient razorpay,
-                              WalletProperties props, UserRepository users, OrderNotifications notify) {
+                              WalletProperties props, UserRepository users, OrderNotifications notify,
+                              AfterCommit afterCommit) {
         this.jdbc = jdbc;
         this.tx = tx;
         this.ledger = ledger;
@@ -65,6 +67,7 @@ public class WalletTopUpService {
         this.props = props;
         this.users = users;
         this.notify = notify;
+        this.afterCommit = afterCommit;
     }
 
     // ------------------------------------------------------------------------------------------------ reading
@@ -165,8 +168,9 @@ public class WalletTopUpService {
                     payment = razorpay.capturePayment(paymentId, payment.path("amount").asLong());
                 }
                 if ("captured".equals(CustomerPayoutService.text(payment.get("status")))) {
-                    applyCaptured(razorpayOrderId, paymentId, payment.path("amount").asLong(),
-                            CustomerPayoutService.text(payment.get("method")));
+                    capture(razorpayOrderId, paymentId, payment.path("amount").asLong(),
+                            CustomerPayoutService.text(payment.get("currency")),
+                            CustomerPayoutService.text(payment.get("method")), null);
                 }
             } catch (RazorpayException e) {
                 LOG.warn("[wallet] could not confirm payment {} of top-up {}: {}", paymentId, t.id(), e.getMessage());
@@ -180,23 +184,66 @@ public class WalletTopUpService {
         return m;
     }
 
+    /** What a captured payment did to its top-up. */
+    public enum Capture {
+        /** Credited now. */
+        CREDITED,
+        /** Already credited (a second delivery, or verify and the webhook both). */
+        ALREADY,
+        /** Paid in another currency: not credited, the admins are asked to check. */
+        CURRENCY_MISMATCH,
+        /** No top-up has this Razorpay order. */
+        NOT_FOUND
+    }
+
     /**
      * A captured payment for one of our top-ups (verify or webhook): credits the wallet once per payment and marks
      * the top-up paid. Returns false when the order is not a top-up or the payment was already credited.
      */
     public boolean applyCaptured(String razorpayOrderId, String paymentId, long amountPaise, String method) {
+        return capture(razorpayOrderId, paymentId, amountPaise, null, method, null) == Capture.CREDITED;
+    }
+
+    /**
+     * The same with the payment's currency and a hint of the top-up (the order's receipt or notes.topUpId), used when
+     * no top-up has this Razorpay order yet. The amount credited is what Razorpay captured (less the fee): money that
+     * arrived is never ignored, but another amount than the top-up's is reported to the admins. Another currency is
+     * never credited.
+     */
+    public Capture capture(String razorpayOrderId, String paymentId, long amountPaise, String currency, String method,
+                           String topUpHint) {
         if (razorpayOrderId == null || paymentId == null || amountPaise <= 0) {
-            return false;
+            return Capture.NOT_FOUND;
         }
-        TopUp credited = tx.execute(s -> {
+        return tx.execute(s -> {
             List<TopUp> locked = jdbc.query("SELECT * FROM \"WalletTopUp\" WHERE \"razorpayOrderId\" = ? FOR UPDATE",
                     this::topUp, razorpayOrderId);
+            if (locked.isEmpty() && topUpHint != null) {
+                locked = jdbc.query("SELECT * FROM \"WalletTopUp\" WHERE id = ? FOR UPDATE", this::topUp, topUpHint);
+                if (!locked.isEmpty() && locked.get(0).razorpayOrderId() != null) {
+                    LOG.warn("[wallet] payment {} names top-up {}, which belongs to another Razorpay order", paymentId, topUpHint);
+                    return Capture.NOT_FOUND;
+                }
+                if (!locked.isEmpty()) {
+                    // The order was made but its answer never reached us (a timeout): the payment tells us its id.
+                    jdbc.update("UPDATE \"WalletTopUp\" SET \"razorpayOrderId\" = ? WHERE id = ? AND \"razorpayOrderId\" IS NULL",
+                            razorpayOrderId, topUpHint);
+                }
+            }
             if (locked.isEmpty()) {
-                return null;
+                return Capture.NOT_FOUND;
             }
             TopUp t = locked.get(0);
-            if (amountPaise != t.amountPaise() + t.feePaise()) {
-                LOG.warn("[wallet] top-up {}: paid {} paise, expected {}", t.id(), amountPaise, t.amountPaise() + t.feePaise());
+            if (currency != null && !"INR".equalsIgnoreCase(currency)) {
+                String why = "Paid in " + currency + ", not INR: not added. Check the payment in Razorpay.";
+                jdbc.update("UPDATE \"WalletTopUp\" SET \"failureReason\" = ?, \"updatedAt\" = ? WHERE id = ?", why,
+                        Timestamp.valueOf(JsDates.nowUtc()), t.id());
+                alertAdmins("Top-up " + t.id() + " (payment " + paymentId + "): " + why);
+                return Capture.CURRENCY_MISMATCH;
+            }
+            long expected = t.amountPaise() + t.feePaise();
+            if (amountPaise != expected) {
+                LOG.warn("[wallet] top-up {}: paid {} paise, expected {}", t.id(), amountPaise, expected);
             }
             long creditPaise = Math.max(0, amountPaise - t.feePaise());
             boolean added = creditPaise > 0 && ledger.credit(t.partnerId(), creditPaise, WalletLedger.topUpKey(paymentId), t.id(),
@@ -205,14 +252,77 @@ public class WalletTopUpService {
             jdbc.update("UPDATE \"WalletTopUp\" SET status = ?, \"razorpayPaymentId\" = COALESCE(\"razorpayPaymentId\", ?), "
                             + "method = COALESCE(method, ?), \"paidAt\" = COALESCE(\"paidAt\", ?), \"failureReason\" = NULL, "
                             + "\"updatedAt\" = ? WHERE id = ?", PAID, paymentId, method, now, now, t.id());
-            return added ? new TopUp(t.id(), t.partnerId(), creditPaise, t.feePaise(), PAID, razorpayOrderId, paymentId,
-                    method, null, t.createdAt(), null) : null;
+            if (!added) {
+                return Capture.ALREADY;
+            }
+            if (amountPaise != expected) {
+                alertAdmins("Top-up " + t.id() + ": Razorpay captured " + WalletLedger.rupees(amountPaise) + " but "
+                        + WalletLedger.rupees(expected) + " was asked for; " + WalletLedger.rupees(creditPaise) + " was added.");
+            }
+            afterCommit.run(() -> notify.notifyUsers(List.of(t.partnerId()), "Money added to your wallet",
+                    WalletLedger.rupees(creditPaise) + " was added to your Fonzkart wallet.", "wallet_topup", null));
+            return Capture.CREDITED;
         });
-        if (credited != null) {
-            notify.notifyUsers(List.of(credited.partnerId()), "Money added to your wallet",
-                    WalletLedger.rupees(credited.amountPaise()) + " was added to your Fonzkart wallet.", "wallet_topup", null);
+    }
+
+    /**
+     * refund.created, refund.processed or payment.refunded for a top-up payment: the refunded money leaves the wallet,
+     * once per refund and never more than the payment added. A refund that comes before its payment was credited is
+     * kept for later ({@link RazorpayWebhookService.RetryLater}); one for a payment that is not a top-up is ignored.
+     */
+    public void applyRefund(JsonNode refund, JsonNode payment) {
+        String refundId = CustomerPayoutService.text(refund.get("id"));
+        String paymentId = CustomerPayoutService.text(refund.get("payment_id"));
+        if (paymentId == null) {
+            paymentId = CustomerPayoutService.text(payment.get("id"));
         }
-        return credited != null;
+        long amount = refund.path("amount").asLong();
+        if (refundId == null || paymentId == null || amount <= 0) {
+            return;
+        }
+        Optional<WalletLedger.Entry> credit = ledger.byKey(WalletLedger.topUpKey(paymentId));
+        if (credit.isEmpty()) {
+            String orderId = CustomerPayoutService.text(payment.get("order_id"));
+            if (orderId != null && byRazorpayOrder(orderId).isPresent()) {
+                throw new RazorpayWebhookService.RetryLater("Refund " + refundId + " came before its top-up payment was added");
+            }
+            LOG.info("[wallet] refund {} of payment {} is not for a top-up", refundId, paymentId);
+            return;
+        }
+        WalletLedger.Entry e = credit.get();
+        long taken = ledger.takeRefund(e.partnerId(), amount, refundKey(paymentId, refundId), "refund:" + paymentId + ":",
+                e.availablePaise(), e.topUpId(), "Top-up refunded through Razorpay");
+        if (taken > 0) {
+            String partnerId = e.partnerId();
+            afterCommit.run(() -> {
+                notify.notifyUsers(List.of(partnerId), "Top-up refunded",
+                        WalletLedger.rupees(taken) + " of a top-up was refunded to you, so it was taken out of your Fonzkart wallet.",
+                        "wallet_topup", null);
+                notify.notifyUsers(notify.adminIds(), "Top-up refunded",
+                        WalletLedger.rupees(taken) + " refunded through Razorpay was taken out of a partner wallet.",
+                        "wallet_topup", null);
+            });
+        }
+    }
+
+    /** refund.failed: the money a refund took goes back to the wallet (once). */
+    public void applyRefundFailed(JsonNode refund) {
+        String refundId = CustomerPayoutService.text(refund.get("id"));
+        String paymentId = CustomerPayoutService.text(refund.get("payment_id"));
+        if (refundId == null || paymentId == null) {
+            return;
+        }
+        String key = refundKey(paymentId, refundId);
+        ledger.byKey(key).ifPresent(taken -> ledger.returnRefund(taken.partnerId(), -taken.availablePaise(), key + ":back",
+                taken.topUpId(), "Refund failed: the money is back in the wallet"));
+    }
+
+    static String refundKey(String paymentId, String refundId) {
+        return "refund:" + paymentId + ":" + refundId;
+    }
+
+    private void alertAdmins(String message) {
+        afterCommit.run(() -> notify.notifyUsers(notify.adminIds(), "Top-up needs a check", message, "wallet_topup", null));
     }
 
     /** payment.failed: the top-up shows as failed (a later successful try on the same order still credits it). */

@@ -57,11 +57,12 @@ public class WalletService {
     private final OrderPeopleRepository people;
     private final CustomerOrderRepository orders;
     private final OrderJson json;
+    private final RazorpayWebhookService webhooks;
 
     public WalletService(StaffAccess staffAccess, WalletLedger ledger, WalletAccounts accounts, WalletTopUpService topUps,
                          CustomerPayoutService payouts, WalletOrderHooks hooks, WalletProperties props,
                          UserRepository users, OrderPeopleRepository people, CustomerOrderRepository orders,
-                         OrderJson json) {
+                         OrderJson json, RazorpayWebhookService webhooks) {
         this.staffAccess = staffAccess;
         this.ledger = ledger;
         this.accounts = accounts;
@@ -73,6 +74,7 @@ public class WalletService {
         this.people = people;
         this.orders = orders;
         this.json = json;
+        this.webhooks = webhooks;
     }
 
     // ------------------------------------------------------------------------------------------------ partner
@@ -126,6 +128,9 @@ public class WalletService {
         out.put("totals", Map.of("available", rupees(available), "held", rupees(held)));
         // Payouts an admin has to finish (sending ones finish by themselves).
         out.put("openPayouts", payouts.list(null, List.of(CustomerPayoutService.DUE, CustomerPayoutService.FAILED), 500).size());
+        // Payouts stopped until an admin checks them at RazorpayX, and Razorpay events that could not be applied.
+        out.put("payoutsToCheck", payouts.needingReview(500).size());
+        out.put("deadWebhookEvents", webhooks.count(RazorpayWebhookService.DEAD));
         out.put("settings", settings());
         return out;
     }
@@ -169,7 +174,7 @@ public class WalletService {
         staffAccess.requireRole(session, StaffAccess.ADMINS);
         List<String> statuses = "paid".equals(status) ? List.of(CustomerPayoutService.PAID)
                 : "all".equals(status) ? List.of() : OPEN_PAYOUTS;
-        List<Payout> list = payouts.list(null, statuses, 200);
+        List<Payout> list = "review".equals(status) ? payouts.needingReview(200) : payouts.list(null, statuses, 200);
         Map<String, User> partners = byId(list.stream().map(Payout::partnerId).toList());
         Map<String, User> customers = byId(list.stream().map(Payout::customerId).filter(x -> x != null).toList());
         Map<String, CustomerOrder> orderById = orders.findAllById(list.stream().map(Payout::orderId).distinct().toList())
@@ -207,6 +212,38 @@ public class WalletService {
     public Map<String, Object> payoutRetry(Optional<SessionPayload> session, String id) {
         staffAccess.requireRole(session, StaffAccess.ADMINS);
         return Map.of("success", true, "payout", payoutView(payouts.retry(id)));
+    }
+
+    /** GET /api/staff/wallets/webhook-events?status=open|dead|retry: Razorpay events in the retry queue (no bodies). */
+    public List<Map<String, Object>> webhookEvents(Optional<SessionPayload> session, String status) {
+        staffAccess.requireRole(session, StaffAccess.ADMINS);
+        List<String> statuses = RazorpayWebhookService.DEAD.equals(status) || RazorpayWebhookService.RETRY.equals(status)
+                ? List.of(status) : List.of();
+        return webhooks.queued(statuses, 200).stream().map(e -> {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("eventId", e.eventId());
+            m.put("event", e.event());
+            m.put("status", e.status());
+            m.put("attempts", e.attempts());
+            m.put("lastError", e.lastError());
+            m.put("receivedAt", time(e.receivedAt()));
+            m.put("nextAttemptAt", time(e.nextAttemptAt()));
+            m.put("updatedAt", time(e.updatedAt()));
+            return m;
+        }).toList();
+    }
+
+    /** POST /api/staff/wallets/webhook-events/{eventId}/retry: apply it again now. */
+    public Map<String, Object> webhookEventRetry(Optional<SessionPayload> session, String eventId) {
+        staffAccess.requireRole(session, StaffAccess.ADMINS);
+        return Map.of("success", true, "applied", webhooks.retryNow(eventId));
+    }
+
+    /** POST /api/staff/wallets/webhook-events/{eventId}/dismiss: needs nothing more. */
+    public Map<String, Object> webhookEventDismiss(Optional<SessionPayload> session, String eventId) {
+        staffAccess.requireRole(session, StaffAccess.ADMINS);
+        webhooks.dismiss(eventId);
+        return Map.of("success", true);
     }
 
     // ------------------------------------------------------------------------------------------------ upkeep
@@ -326,6 +363,10 @@ public class WalletService {
         m.put("attempts", p.attempts());
         m.put("utr", p.utr());
         m.put("failureReason", p.failureReason());
+        // Set when RazorpayX's answer is unknown or does not match: nothing more is sent until an admin checks it.
+        m.put("needsReview", p.reviewReason() != null);
+        m.put("reviewReason", p.reviewReason());
+        m.put("razorpayStatus", p.razorpayStatus());
         m.put("paidBy", p.paidBy());
         m.put("createdAt", time(p.createdAt()));
         m.put("paidAt", time(p.paidAt()));

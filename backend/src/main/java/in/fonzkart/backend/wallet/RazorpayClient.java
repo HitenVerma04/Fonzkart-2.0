@@ -5,12 +5,15 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Base64;
+import java.util.List;
 import java.util.Map;
 import org.springframework.stereotype.Component;
 
@@ -88,7 +91,23 @@ public class RazorpayClient {
 
     /** GET /v1/payouts/{id} */
     public JsonNode fetchPayout(String payoutId) {
-        return call("GET", "/v1/payouts/" + payoutId, null, true, null);
+        return call("GET", "/v1/payouts/" + encode(payoutId), null, true, null);
+    }
+
+    /**
+     * GET /v1/payouts?account_number=…&reference_id=…: the payouts RazorpayX has for one of our references (an empty
+     * list when there are none). Asked before a payout whose earlier call had an unknown outcome is sent again.
+     */
+    public List<JsonNode> findPayouts(String referenceId) {
+        JsonNode res = call("GET", "/v1/payouts?account_number=" + encode(props.payoutAccount()) + "&reference_id="
+                + encode(referenceId) + "&count=100", null, true, null);
+        List<JsonNode> out = new ArrayList<>();
+        res.path("items").forEach(out::add);
+        return out;
+    }
+
+    private static String encode(String s) {
+        return URLEncoder.encode(s == null ? "" : s, StandardCharsets.UTF_8);
     }
 
     private JsonNode call(String method, String path, JsonNode body, boolean payouts, String idempotencyKey) {

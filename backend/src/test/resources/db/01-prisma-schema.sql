@@ -235,6 +235,7 @@ CREATE TABLE "PushToken" (
     "app" TEXT NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
+    "sound" TEXT,
 
     CONSTRAINT "PushToken_pkey" PRIMARY KEY ("token")
 );
@@ -685,6 +686,20 @@ CREATE TABLE IF NOT EXISTS "RazorpayEvent" (
     "receivedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT "RazorpayEvent_pkey" PRIMARY KEY ("eventId")
 );
+
+-- Webhook retry queue and payout follow-up (backend wallet/schema.sql, 2026-12)
+ALTER TABLE "RazorpayEvent" ADD COLUMN IF NOT EXISTS "status" TEXT NOT NULL DEFAULT 'done';
+ALTER TABLE "RazorpayEvent" ADD COLUMN IF NOT EXISTS "attempts" INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE "RazorpayEvent" ADD COLUMN IF NOT EXISTS "nextAttemptAt" TIMESTAMP(3);
+ALTER TABLE "RazorpayEvent" ADD COLUMN IF NOT EXISTS "lastError" TEXT;
+ALTER TABLE "RazorpayEvent" ADD COLUMN IF NOT EXISTS "payload" TEXT;
+ALTER TABLE "RazorpayEvent" ADD COLUMN IF NOT EXISTS "updatedAt" TIMESTAMP(3);
+CREATE INDEX IF NOT EXISTS "RazorpayEvent_status_nextAttemptAt_idx" ON "RazorpayEvent"("status", "nextAttemptAt");
+ALTER TABLE "CustomerPayout" ADD COLUMN IF NOT EXISTS "razorpayStatus" TEXT;
+ALTER TABLE "CustomerPayout" ADD COLUMN IF NOT EXISTS "sendTries" INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE "CustomerPayout" ADD COLUMN IF NOT EXISTS "nextTryAt" TIMESTAMP(3);
+ALTER TABLE "CustomerPayout" ADD COLUMN IF NOT EXISTS "lastCheckedAt" TIMESTAMP(3);
+ALTER TABLE "CustomerPayout" ADD COLUMN IF NOT EXISTS "reviewReason" TEXT;
 
 -- Pickup invoices (backend invoice/schema.sql; prisma/migrations/20261207000000_pickup_invoices)
 

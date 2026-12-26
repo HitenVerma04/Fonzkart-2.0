@@ -26,9 +26,12 @@ import org.springframework.web.bind.annotation.RestController;
  *                            GET  /api/staff/wallets/{partnerId}    one wallet
  *                            POST /api/staff/wallets/{partnerId}/instant-pay {on}
  *                            POST /api/staff/wallets/{partnerId}/adjust {amount, note}
- *                            GET  /api/staff/wallets/payouts?status=open|paid|all
+ *                            GET  /api/staff/wallets/payouts?status=open|paid|all|review
  *                            POST /api/staff/wallets/payouts/{id}/paid {reference}
  *                            POST /api/staff/wallets/payouts/{id}/retry
+ *                            GET  /api/staff/wallets/webhook-events?status=open|retry|dead
+ *                            POST /api/staff/wallets/webhook-events/{eventId}/retry
+ *                            POST /api/staff/wallets/webhook-events/{eventId}/dismiss
  * </pre>
  */
 @RestController
@@ -107,6 +110,22 @@ public class WalletController {
     @PostMapping("/api/staff/wallets/payouts/{id}/retry")
     public Map<String, Object> payoutRetry(HttpServletRequest request, @PathVariable String id) {
         return wallets.payoutRetry(sessions.getSession(request), id);
+    }
+
+    @GetMapping("/api/staff/wallets/webhook-events")
+    public List<Map<String, Object>> webhookEvents(HttpServletRequest request,
+                                                   @RequestParam(defaultValue = "open") String status) {
+        return wallets.webhookEvents(sessions.getSession(request), status);
+    }
+
+    @PostMapping("/api/staff/wallets/webhook-events/{eventId}/retry")
+    public Map<String, Object> webhookEventRetry(HttpServletRequest request, @PathVariable String eventId) {
+        return wallets.webhookEventRetry(sessions.getSession(request), eventId);
+    }
+
+    @PostMapping("/api/staff/wallets/webhook-events/{eventId}/dismiss")
+    public Map<String, Object> webhookEventDismiss(HttpServletRequest request, @PathVariable String eventId) {
+        return wallets.webhookEventDismiss(sessions.getSession(request), eventId);
     }
 
     @GetMapping("/api/staff/wallets/{partnerId}")
