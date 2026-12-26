@@ -103,7 +103,7 @@ class AuthScenarioParityTest {
             }
             i++;
         }
-        assertThat(i).isEqualTo(expected.get("steps").size()).isEqualTo(84);
+        assertThat(i).isEqualTo(expected.get("steps").size()).isEqualTo(90);
         assertThat(mismatches).as("steps differing from the website implementation").isEmpty();
 
         // Final database state

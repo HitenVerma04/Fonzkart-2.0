@@ -167,8 +167,10 @@ class CarouselIntegrationTest {
     }
 
     private String superAdmin() throws Exception {
-        HttpResponse<String> r = post("/api/auth/signup", null,
+        post("/api/auth/signup", null,
                 Map.of("name", "Root", "email", "admin@fonzkart.in", "phone", "9000000000", "password", "pw"));
+        String code = jdbc.queryForObject("SELECT \"resetToken\" FROM \"User\" WHERE email = 'admin@fonzkart.in'", String.class);
+        HttpResponse<String> r = post("/api/auth/verify-email", null, Map.of("email", "admin@fonzkart.in", "otp", code));
         return cookie(r.headers().firstValue("Set-Cookie").orElseThrow());
     }
 

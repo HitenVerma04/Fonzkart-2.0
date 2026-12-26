@@ -24,6 +24,12 @@ export const ADMIN_EMAILS = [
     ...SUPER_ADMIN_EMAILS
 ];
 
+/**
+ * Someone with a built-in super admin address is a super admin on every sign-in, so no account with such an address may
+ * exist before a code sent to it has been typed back: only the normal sign-up does that (the backend does the same).
+ */
+export const SUPER_ADMIN_NEEDS_CODE = 'This email address needs the full sign-up, with the code we send to it.';
+
 export function isSuperAdmin(user?: SessionUser | null) {
     if (!user || !user.email) return false;
     if (user.email.toLowerCase() === 'mobilesouls.in@gmail.com') return false;

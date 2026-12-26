@@ -8,6 +8,7 @@ import in.fonzkart.backend.auth.config.AuthProperties;
 import in.fonzkart.backend.auth.password.PasswordHasher;
 import in.fonzkart.backend.auth.rules.OneTimePasswords;
 import in.fonzkart.backend.auth.rules.Roles;
+import in.fonzkart.backend.auth.rules.AccessRules;
 import in.fonzkart.backend.auth.rules.StaffAccess;
 import in.fonzkart.backend.auth.rules.StaffAccess.Staff;
 import in.fonzkart.backend.auth.session.SessionPayload;
@@ -493,6 +494,9 @@ public class PartnerApplicationService {
         }
         if (!EMAIL.matcher(f.email()).matches()) {
             return "Enter a valid email address.";
+        }
+        if (access.isReservedEmail(f.email())) {
+            return AccessRules.SUPER_ADMIN_EMAIL_RESERVED;
         }
         if (!f.phone().matches("\\+91[6-9][0-9]{9}")) {
             return "Enter a 10-digit Indian mobile number.";

@@ -92,7 +92,7 @@ public class PartnerAdminService {
                                              String phone, String password, String cityId, String managerId,
                                              String relationshipManagerId, List<String> cityIds) {
         Viewer viewer = viewer(session);
-        Optional<String> problem = NewAccounts.problem(users, name, email, phone, password);
+        Optional<String> problem = NewAccounts.problem(users, access, name, email, phone, password);
         if (problem.isPresent()) {
             return Map.of("created", false, "error", problem.get());
         }

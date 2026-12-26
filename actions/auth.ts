@@ -56,10 +56,9 @@ export async function signup(prevState: { error?: string } | null, formData: For
         return { error: 'Phone number already registered' };
     }
 
-    const isSuperAdminEmail = SUPER_ADMIN_EMAILS.includes(email.toLowerCase());
-
+    // A built-in super admin address too: verifyEmailSignup gives the role once the code proves the address is theirs.
     try {
-        const role = isSuperAdminEmail ? 'SUPER_ADMIN' : 'UNVERIFIED';
+        const role = 'UNVERIFIED';
         if (claim.reuseId) id = await takeOverUnconfirmed(claim, { name, email, phone, passwordHash, role });
         else await db.addUser({ id, email, phone, passwordHash, name, role });
     } catch (error: any) {
@@ -67,11 +66,6 @@ export async function signup(prevState: { error?: string } | null, formData: For
             return { error: 'Phone number or email already registered' };
         }
         return { error: 'An error occurred during registration' };
-    }
-
-    if (isSuperAdminEmail) {
-        await login({ id, email, name, role: 'SUPER_ADMIN' });
-        redirect('/admin');
     }
 
     const otp = Math.floor(100000 + Math.random() * 900000).toString();

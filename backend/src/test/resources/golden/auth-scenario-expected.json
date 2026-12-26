@@ -358,9 +358,55 @@
    }
   },
   {
+   "step": "trudy:quickRegister",
+   "outcome": {
+    "returned": {
+     "error": "This email address needs the full sign-up, with the code we send to it."
+    }
+   },
+   "cookieUser": null
+  },
+  {
+   "step": "trudy:signup",
+   "outcome": {
+    "redirect": "/verify-email?email=admin%40fonzkart.in"
+   },
+   "cookieUser": null
+  },
+  {
+   "step": "trudy:quickLogin",
+   "outcome": {
+    "returned": {
+     "error": "This email address needs the full sign-up, with the code we send to it."
+    }
+   },
+   "cookieUser": null
+  },
+  {
+   "step": "trudy:signin",
+   "outcome": {
+    "redirect": "/verify-email?email=admin%40fonzkart.in"
+   },
+   "cookieUser": null
+  },
+  {
+   "step": "trudy:session",
+   "outcome": {
+    "returned": null
+   },
+   "cookieUser": null
+  },
+  {
    "step": "admin:signup",
    "outcome": {
-    "redirect": "/admin"
+    "redirect": "/verify-email?email=admin%40fonzkart.in"
+   },
+   "cookieUser": null
+  },
+  {
+   "step": "admin:verifyEmail",
+   "outcome": {
+    "redirect": "/"
    },
    "cookieUser": {
     "id": "<id:admin@fonzkart.in>",
@@ -1091,6 +1137,10 @@
   }
  ],
  "mails": [
+  "admin@fonzkart.in|Verify your Fonzkart Account",
+  "admin@fonzkart.in|Verify your Fonzkart Account",
+  "admin@fonzkart.in|Verify your Fonzkart Account",
+  "admin@fonzkart.in|Welcome to Fonzkart! 🚀",
   "alice@example.test|Verify your Fonzkart Account",
   "alice@example.test|Verify your Fonzkart Account",
   "alice@example.test|Verify your Fonzkart Account",

@@ -3,6 +3,7 @@
 
 import { db } from '@/lib/store';
 import { login } from '@/lib/session';
+import { SUPER_ADMIN_EMAILS, SUPER_ADMIN_NEEDS_CODE } from '@/lib/auth-utils';
 import bcrypt from 'bcryptjs';
 import { backendAction, usesApi } from '@/lib/backend';
 import * as attempts from '@/lib/attempt-limits';
@@ -21,6 +22,7 @@ export async function quickRegister(formData: FormData) {
     if (!email || !password || !name) {
         return { error: 'Please fill name, email and password' };
     }
+    if (SUPER_ADMIN_EMAILS.includes(email.toLowerCase())) return { error: SUPER_ADMIN_NEEDS_CODE }; // no code is sent here
 
     // A sign-up never confirmed with its email code holding this email or phone is taken over (lib/signup-claim.ts).
     const claim = await claimForSignup(email, phone || null);
@@ -80,6 +82,7 @@ export async function quickLogin(formData: FormData) {
         return { error: 'Invalid email or password' };
     }
     attempts.reset('SIGNIN', account);
+    if (user.role === 'UNVERIFIED' && SUPER_ADMIN_EMAILS.includes(user.email.toLowerCase())) return { error: SUPER_ADMIN_NEEDS_CODE };
 
     await login({ id: user.id, email: user.email, name: user.name, role: user.role });
 

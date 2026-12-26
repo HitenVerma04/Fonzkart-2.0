@@ -67,14 +67,22 @@ class StaffAdminIntegrationTest {
 
     @Test
     void loginAndLogoutCookiesMatchNextJs() throws Exception {
-        HttpResponse<String> login = post("/api/auth/signup", null,
-                Map.of("name", "Root", "email", "admin@fonzkart.in", "phone", "9000000000", "password", "pw"));
-        assertThat(json(login).get("redirectTo").asText()).isEqualTo("/admin");
+        HttpResponse<String> login = signUpSuperAdmin();
+        assertThat(json(login).get("redirectTo").asText()).isEqualTo("/");
         String setCookie = login.headers().firstValue("Set-Cookie").orElseThrow();
         assertThat(setCookie).startsWith("session=").contains("Path=/", "Max-Age=604800", "HttpOnly", "SameSite=Lax");
 
         HttpResponse<String> logout = post("/api/auth/logout", cookie(setCookie), Map.of());
         assertThat(logout.headers().firstValue("Set-Cookie").orElseThrow()).startsWith("session=;").contains("Max-Age=0");
+    }
+
+    @Test
+    void staffCannotCreateAnAccountWithABuiltInSuperAdminAddress() throws Exception {
+        String admin = superAdmin();
+        JsonNode created = json(post("/api/staff/partners", admin, partner("Admin@Fonzkart.com", "", "none")));
+        assertThat(created.get("created").asBoolean()).isFalse();
+        assertThat(created.get("error").asText()).contains("belongs to a Fonzkart admin");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM \"User\" WHERE lower(email) = 'admin@fonzkart.com'", Integer.class)).isZero();
     }
 
     @Test
@@ -381,9 +389,16 @@ class StaffAdminIntegrationTest {
     }
 
     private String superAdmin() throws Exception {
-        HttpResponse<String> r = post("/api/auth/signup", null,
+        return cookie(signUpSuperAdmin().headers().firstValue("Set-Cookie").orElseThrow());
+    }
+
+    /** A built-in super admin address signs up like anyone else and is one once its emailed code is typed back. */
+    private HttpResponse<String> signUpSuperAdmin() throws Exception {
+        HttpResponse<String> signup = post("/api/auth/signup", null,
                 Map.of("name", "Root", "email", "admin@fonzkart.in", "phone", "9000000000", "password", "pw"));
-        return cookie(r.headers().firstValue("Set-Cookie").orElseThrow());
+        assertThat(signup.headers().firstValue("Set-Cookie")).isEmpty();
+        String code = jdbc.queryForObject("SELECT \"resetToken\" FROM \"User\" WHERE email = 'admin@fonzkart.in'", String.class);
+        return post("/api/auth/verify-email", null, Map.of("email", "admin@fonzkart.in", "otp", code));
     }
 
     private String quickRegister(String name, String email, String phone) throws Exception {

@@ -85,17 +85,13 @@ public class AuthService {
             return error("Phone number already registered");
         }
 
-        boolean isSuperAdminEmail = access.isSuperAdminEmail(email);
-        String role = isSuperAdminEmail ? Roles.SUPER_ADMIN : Roles.UNVERIFIED;
+        // A built-in super admin address too: verifyEmailSignup gives the role once the code proves the address is theirs.
+        // (The original signed it in as super admin at once, so anyone could become one with an address not used yet.)
         Optional<ActionResponse> createError = claim.reuse().isPresent()
-                ? takeOver(claim, name, email, phone, passwordHash, role)
-                : createUser(id, name, email, phone, passwordHash, role);
+                ? takeOver(claim, name, email, phone, passwordHash, Roles.UNVERIFIED)
+                : createUser(id, name, email, phone, passwordHash, Roles.UNVERIFIED);
         if (createError.isPresent()) {
             return createError.get();
-        }
-
-        if (isSuperAdminEmail) {
-            return ActionResponse.redirect("/admin", sessions.login(new SessionUser(id, email, name, Roles.SUPER_ADMIN)));
         }
 
         String otp = OneTimePasswords.generate();
@@ -176,6 +172,8 @@ public class AuthService {
         if (Roles.UNVERIFIED.equals(role)) {
             role = access.isSuperAdminEmail(email) ? Roles.SUPER_ADMIN : Roles.USER;
             requireUpdated(users.updateRoleByEmail(email, role, now));
+            // Whoever typed a password at a sign-up never confirmed was not proven to own the address: it stops working.
+            requireUpdated(users.updatePasswordByEmail(email, passwords.hash(UUID.randomUUID().toString()), now));
         }
         requireUpdated(users.clearResetTokenByEmail(email, now));
         limiter.reset(Kind.CODE, email);
@@ -328,6 +326,9 @@ public class AuthService {
         if (!truthy(email) || !truthy(password) || !truthy(name)) {
             return error("Please fill name, email and password");
         }
+        if (access.isSuperAdminEmail(email)) {
+            return error(AccessRules.SUPER_ADMIN_NEEDS_CODE); // no code is sent here
+        }
         SignupClaim claim = claimForSignup(email, phone);
         if (claim.emailTaken()) {
             return error("Email already registered. Please sign in instead.");
@@ -368,6 +369,9 @@ public class AuthService {
         }
         limiter.reset(Kind.SIGNIN, account);
         User user = found.get();
+        if (Roles.UNVERIFIED.equals(user.getRole()) && access.isSuperAdminEmail(user.getEmail())) {
+            return error(AccessRules.SUPER_ADMIN_NEEDS_CODE);
+        }
         ResponseCookie cookie = sessions.login(
                 new SessionUser(user.getId(), user.getEmail(), user.getName(), user.getRole()));
         return ActionResponse.returned(

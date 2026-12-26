@@ -58,7 +58,7 @@ public class ZonalHeadAdminService {
     public Map<String, Object> create(Optional<SessionPayload> session, String name, String email, String phone,
                                       String password) {
         access.requireRole(session, StaffAccess.ADMINS); // zonal heads are managed by administrators
-        Optional<String> problem = NewAccounts.problem(users, name, email, phone, password);
+        Optional<String> problem = NewAccounts.problem(users, access, name, email, phone, password);
         if (problem.isPresent()) {
             return Map.of("created", false, "error", problem.get());
         }

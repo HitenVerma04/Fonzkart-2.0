@@ -132,6 +132,11 @@ public class StaffAccess {
         return Optional.of(partners.stream().map(User::getId).toList());
     }
 
+    /** Whether staff may not create an account with this address (see {@link AccessRules#SUPER_ADMIN_EMAIL_RESERVED}). */
+    public boolean isReservedEmail(String email) {
+        return rules.isProtectedSuperAdmin(email);
+    }
+
     private String effectiveRole(User user) {
         return rules.isSuperAdminEmail(user.getEmail()) ? Roles.SUPER_ADMIN
                 : rules.isForcedUserEmail(user.getEmail()) ? Roles.USER

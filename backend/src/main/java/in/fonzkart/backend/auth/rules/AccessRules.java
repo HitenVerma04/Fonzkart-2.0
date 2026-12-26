@@ -20,6 +20,15 @@ import org.springframework.stereotype.Component;
 @Component
 public class AccessRules {
 
+    /**
+     * Someone with a built-in super admin address (fonzkart.auth.super-admin-emails) is a super admin on every sign-in, so
+     * no account with such an address may exist before a code sent to it has been typed back: only the normal sign-up
+     * does that. Every other way to make or enter an account answers with one of these.
+     */
+    public static final String SUPER_ADMIN_NEEDS_CODE =
+            "This email address needs the full sign-up, with the code we send to it.";
+    public static final String SUPER_ADMIN_EMAIL_RESERVED = "This email address belongs to a Fonzkart admin. Use another one.";
+
     private final AuthProperties properties;
 
     public AccessRules(AuthProperties properties) {

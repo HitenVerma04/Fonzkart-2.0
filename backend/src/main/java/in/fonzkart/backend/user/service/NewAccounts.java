@@ -2,6 +2,8 @@ package in.fonzkart.backend.user.service;
 
 import static in.fonzkart.backend.shared.text.JsText.truthy;
 
+import in.fonzkart.backend.auth.rules.AccessRules;
+import in.fonzkart.backend.auth.rules.StaffAccess;
 import in.fonzkart.backend.user.repository.UserRepository;
 import java.util.Optional;
 
@@ -20,12 +22,16 @@ final class NewAccounts {
     }
 
     /** Why the account cannot be created, or empty when it can. */
-    static Optional<String> problem(UserRepository users, String name, String email, String phone, String password) {
+    static Optional<String> problem(UserRepository users, StaffAccess access, String name, String email, String phone,
+                                    String password) {
         if (!truthy(name) || name.isBlank()) {
             return Optional.of("Enter a name.");
         }
         if (!truthy(email) || !email.trim().matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) {
             return Optional.of("Enter a valid email address.");
+        }
+        if (access.isReservedEmail(email)) {
+            return Optional.of(AccessRules.SUPER_ADMIN_EMAIL_RESERVED);
         }
         if (!truthy(password)) {
             return Optional.of("Enter a first password.");
