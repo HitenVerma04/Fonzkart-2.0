@@ -6,7 +6,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, Vie
 import { Redirect } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { pincodeRequestKeys, pincodeRequestsApi, pincodeRequestsError, staffKeys, useMyPincodeRequests, type MyPincodes, type PincodeRequestItem } from '@fonzkart/api';
-import { Button, Card, ErrorState, Loading, Notice, font, formatDateTime, radius, spacing, makeStyles, useColors } from '@fonzkart/ui';
+import { Button, Card, ErrorState, IconBanner, Loading, Notice, font, formatDateTime, radius, spacing, makeStyles, useColors } from '@fonzkart/ui';
 import { usePartnerSession } from '../../src/session';
 
 const STATUS: Record<PincodeRequestItem['status'], { label: string; tone: 'amber' | 'green' | 'red' | 'gray' }> = {
@@ -114,7 +114,8 @@ export default function ServiceAreas() {
       refreshControl={<RefreshControl refreshing={data.isRefetching} onRefresh={() => void data.refetch()} />}>
       {message ? <Notice tone={message.tone} text={message.text} /> : null}
 
-      <Card title={`You serve ${pincodes.length} pincode${pincodes.length === 1 ? '' : 's'}`}>
+      <IconBanner icon="pin" label="Service areas" title={`You serve ${pincodes.length} pincode${pincodes.length === 1 ? '' : 's'}`} note="New orders in these areas come to you" />
+      <Card title="Your pincodes">
         <Text style={styles.muted}>{cityNames ? `${myCities(data.data).length > 1 ? 'Cities' : 'City'}: ${cityNames}. ` : 'No city assigned yet. '}New orders in these pincodes come to you.</Text>
         {pincodes.length ? (
           <View style={styles.chips}>

@@ -8,7 +8,7 @@ import {
   GUARD_TYPES, discountPercent, shopAdminApi, shopKeys, useShopAdmin, type ScreenGuard, type ScreenGuardInput, type ShopSettings,
 } from '@fonzkart/api';
 import { formatInr, imageUrl } from '@fonzkart/core';
-import { Button, Card, EmptyState, ErrorState, Loading, Notice, Segmented, TextField, colors, font, radius, spacing } from '@fonzkart/ui';
+import { Button, Card, EmptyState, ErrorState, Loading, Notice, Segmented, TextField, font, radius, spacing, makeStyles, useColors } from '@fonzkart/ui';
 import { ImageField } from '../src/ImageField';
 
 const MAX_NAME = 80;
@@ -21,6 +21,8 @@ const priceFor = (mrp: number, percent: number) => Math.max(1, Math.floor((mrp *
 const QUICK_PERCENTS = [0, 10, 15, 20, 25, 30, 40, 50];
 
 export default function ScreenGuardStoreEditor() {
+  const colors = useColors();
+  const styles = useStyles();
   const client = useQueryClient();
   const shop = useShopAdmin();
   const [editing, setEditing] = useState<ScreenGuard | 'new' | null>(null);
@@ -251,7 +253,7 @@ export default function ScreenGuardStoreEditor() {
           ) : <Button title="Add guard" onPress={() => open('new')} />}
         </View>
       }
-      ListEmptyComponent={<EmptyState message="No guards yet. Customers see an empty store until you add one." />}
+      ListEmptyComponent={<EmptyState icon="shield" message="No guards yet. Customers see an empty store until you add one." />}
       renderItem={({ item }) => {
         const pct = discountPercent(item.mrp, item.price);
         return (
@@ -280,11 +282,12 @@ export default function ScreenGuardStoreEditor() {
 }
 
 function Thumb({ uri }: { uri: string | null }) {
+  const styles = useStyles();
   const url = imageUrl(uri);
   return url ? <Image source={{ uri: url }} style={styles.thumb} resizeMode="contain" /> : <View style={styles.thumb} />;
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   list: { padding: spacing.lg, gap: spacing.sm, maxWidth: 900, width: '100%', alignSelf: 'center', flexGrow: 1 },
   head: { gap: spacing.md, marginBottom: spacing.xs },
   row: { flexDirection: 'row', gap: spacing.md },
@@ -310,4 +313,4 @@ const styles = StyleSheet.create({
   quickChipOn: { backgroundColor: colors.green, borderColor: colors.green },
   quickText: { fontSize: font.small, fontWeight: '700', color: colors.text },
   quickTextOn: { color: colors.white },
-});
+}));

@@ -4,20 +4,20 @@
 //   Today     the greeting and what needs the partner now (orders without an executive, prices to approve)
 //   Orders    every other order by stage (on the way, at hub, unpaid, done, cancelled)
 //   Business  the wallet, executives, service areas, device categories, notifications and signing out
-// Behind it a still doodle background; nothing moves.
+// Behind it a still doodle background; the 3D icons move.
 import { type ReactElement, useEffect, useState } from 'react';
 import { BackHandler, Linking, Platform, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import { categoryNames, useMyCategories, useMyWallet, useStaffInbox, useStaffOrders } from '@fonzkart/api';
 import { config, formatInr, orderRef } from '@fonzkart/core';
-import { ErrorState, Loading, TAB_BAR_SPACE, TabBar, font, radius, spacing, makeStyles, useColors } from '@fonzkart/ui';
+import { ErrorState, Icon3D, IconCard, IconCardGrid, Loading, TAB_BAR_SPACE, TabBar, font, radius, spacing, makeStyles, useColors, type Icon3DName } from '@fonzkart/ui';
 import { dayOf, slotOf } from '../../src/orderInfo';
 import { QUEUE_LABELS as LABELS, queueOf, type Queue } from '../../src/queues';
 import { usePartnerSession } from '../../src/session';
 import { ALERT_SOUNDS, useAlertSound } from '../../src/alertSound';
 import { SoundPicker } from '../../src/ui/SoundPicker';
 import {
-  AccountSheet, EmptyList, FocusTiles, HomeHeader, JobCard, MenuCard, PAGE_MAX, PARTNER_LOOK, PageHeader, ScreenDoodles, SectionTitle,
+  AccountSheet, EmptyList, FocusTiles, HomeHeader, JobCard, PAGE_MAX, PARTNER_LOOK, PageHeader, ScreenDoodles, SectionTitle,
   StageBar, today,
 } from '../../src/ui/Home';
 import { Icon } from '../../src/ui/icons';
@@ -25,8 +25,8 @@ import { INK } from '../../src/launch/scene';
 
 /** What needs the partner now: the two big tiles. The rest of the queues share one row. */
 const FOCUS = [
-  { id: 'assign' as const, icon: 'team' as const, hint: 'Give them to an executive' },
-  { id: 'approve' as const, icon: 'tag' as const, hint: 'Prices and pickups to check' },
+  { id: 'assign' as const, icon: 'scooter' as const, hint: 'Give them to an executive' },
+  { id: 'approve' as const, icon: 'prices' as const, hint: 'Prices and pickups to check' },
 ];
 const STAGES: Queue[] = ['active', 'hub', 'unpaid', 'done', 'cancelled'];
 type Page = 'today' | 'orders' | 'business';
@@ -40,6 +40,10 @@ const EMPTY: Record<Queue, [string, string]> = {
   unpaid: ['Everyone is paid', 'Received devices whose customer is not marked paid show up here.'],
   done: ['No finished orders yet', 'Orders received at the hub and paid show up here.'],
   cancelled: ['Nothing cancelled', 'Orders that did not go ahead show up here.'],
+};
+
+const ART: Record<Queue, Icon3DName> = {
+  assign: 'scooter', approve: 'prices', active: 'scooter', hub: 'hub', unpaid: 'wallet', done: 'shield', cancelled: 'parcel',
 };
 
 export default function PartnerOrders() {
@@ -96,7 +100,7 @@ export default function PartnerOrders() {
       contentContainerStyle={styles.list}
       refreshControl={refresh}
       ListHeaderComponent={header}
-      ListEmptyComponent={<EmptyList title={EMPTY[queue][0]} message={EMPTY[queue][1]} />}
+      ListEmptyComponent={<EmptyList title={EMPTY[queue][0]} message={EMPTY[queue][1]} art={ART[queue]} />}
       renderItem={({ item }) => (
         <JobCard
           device={item.device}
@@ -121,7 +125,7 @@ export default function PartnerOrders() {
       <ScreenDoodles salt={pageId === 'today' ? 101 : pageId === 'orders' ? 103 : 107} />
       {pageId === 'today' ? orderList(
         <View style={styles.head}>
-          <HomeHeader look={PARTNER_LOOK} name={session.user.name} summary={summary} unread={unread}
+          <HomeHeader look={PARTNER_LOOK} name={session.user.name} summary={summary} art="shop" unread={unread}
             onInbox={openInbox} onAccount={() => setProfile(true)} />
           <SectionTitle title="Needs you" note={needYou ? `${needYou} waiting` : 'All clear'} />
           <FocusTiles<Queue> value={focus} onChange={setFocus}
@@ -130,7 +134,7 @@ export default function PartnerOrders() {
         </View>,
       ) : pageId === 'orders' ? orderList(
         <View style={styles.head}>
-          <PageHeader look={PARTNER_LOOK} title="Orders" unread={unread} onInbox={openInbox} onAccount={() => setProfile(true)}
+          <PageHeader look={PARTNER_LOOK} title="Orders" art={ART[stage]} unread={unread} onInbox={openInbox} onAccount={() => setProfile(true)}
             note={onTheWay === 0 ? 'Nothing on the way right now' : `${onTheWay} on the way, at the hub or waiting for payment`} />
           <StageBar<Queue> value={stage} onChange={setStage}
             items={STAGES.map(id => ({ id, label: STAGE_LABELS[id], count: counts[id] }))} />
@@ -139,14 +143,14 @@ export default function PartnerOrders() {
       ) : (
         <ScrollView contentContainerStyle={styles.list} refreshControl={refresh}>
           <View style={styles.head}>
-            <PageHeader look={PARTNER_LOOK} title="Business" unread={unread} onInbox={openInbox} onAccount={() => setProfile(true)}
+            <PageHeader look={PARTNER_LOOK} title="Business" art="control" unread={unread} onInbox={openInbox} onAccount={() => setProfile(true)}
               note="Your wallet, team, areas and categories" />
             {/* The wallet card stays out of the way when the server has no wallet yet (older backend). */}
             {wallet.data ? (
               <Pressable onPress={() => router.push('/partner/wallet')} accessibilityRole="button"
                 accessibilityLabel={`Wallet: ${formatInr(wallet.data.available)} available. Add money.`}
                 style={({ pressed }) => [styles.wallet, pressed && styles.walletPressed]}>
-                <View style={styles.walletIcon}><Icon name="wallet" size={24} /></View>
+                <Icon3D name="wallet" size={72} style={styles.walletIcon} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.walletLabel}>Wallet</Text>
                   <Text style={styles.walletAmount}>{formatInr(wallet.data.available)}</Text>
@@ -157,12 +161,13 @@ export default function PartnerOrders() {
                 <View style={styles.addMoney}><Text style={styles.addMoneyText}>Add money</Text></View>
               </Pressable>
             ) : null}
-            <MenuCard title="Your team and areas" rows={[
-              { icon: 'team', label: 'My executives', note: `${page.data.riders.length} in your team`, onPress: () => router.push('/partner/team') },
-              { icon: 'pin', label: 'Service areas', note: pincodes ? `${pincodes} pincode${pincodes === 1 ? '' : 's'}: ${page.data.pincodes.join(', ')}` : 'None yet', onPress: () => router.push('/partner/areas') },
-              // Device categories: hidden when the server has no categories yet (older backend).
-              ...(categories.data ? [{ icon: 'tag' as const, label: 'Device categories', note: categoriesNote, onPress: () => router.push('/partner/categories') }] : []),
-            ]} />
+            <SectionTitle title="Your team and areas" />
+            <IconCardGrid>
+              <IconCard icon="scooter" label="Team" title={`${page.data.riders.length} executive${page.data.riders.length === 1 ? '' : 's'}`} note="Add and manage your team" onPress={() => router.push('/partner/team')} />
+              <IconCard icon="pin" label="Service areas" title={pincodes ? `${pincodes} pincode${pincodes === 1 ? '' : 's'}` : 'None yet'} note={page.data.pincodes.join(', ') || 'Ask for the areas you can cover'} onPress={() => router.push('/partner/areas')} />
+              {/* Device categories: hidden when the server has no categories yet (older backend). */}
+              {categories.data ? <IconCard icon="phone" label="Devices" title={categories.data.chosen ? `${categories.data.categories.length} categor${categories.data.categories.length === 1 ? 'y' : 'ies'}` : 'Every category'} note={categoriesNote} onPress={() => router.push('/partner/categories')} /> : null}
+            </IconCardGrid>
           </View>
         </ScrollView>
       )}
@@ -196,10 +201,7 @@ const useStyles = makeStyles(colors => ({
     backgroundColor: colors.greenSoft, borderRadius: radius.lg + 2, borderWidth: 1, borderColor: colors.greenBorder,
   },
   walletPressed: { backgroundColor: colors.greenTint },
-  walletIcon: {
-    width: 46, height: 46, borderRadius: 14, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center',
-    borderWidth: 1, borderColor: colors.greenBorder,
-  },
+  walletIcon: { margin: -8 },
   walletLabel: { fontSize: font.tiny + 1, fontWeight: '800', color: colors.greenDark, letterSpacing: 0.4, textTransform: 'uppercase' },
   walletAmount: { fontSize: 22, fontWeight: '800', color: colors.navy },
   walletNote: { fontSize: font.small - 1, color: colors.textSoft },

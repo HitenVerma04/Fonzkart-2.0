@@ -10,12 +10,13 @@ import {
   type CategoryRequestForReview,
 } from '@fonzkart/api';
 import { displayPhone } from '@fonzkart/core';
-import { Button, EmptyState, ErrorState, Loading, Notice, Segmented, TextPrompt, colors, font, formatDateTime, radius, spacing } from '@fonzkart/ui';
+import { Button, EmptyState, ErrorState, Loading, Notice, Segmented, TextPrompt, font, formatDateTime, radius, spacing, makeStyles, useColors } from '@fonzkart/ui';
 
 type Tab = 'pending' | 'decided';
 const STATUS_LABEL: Record<string, string> = { APPROVED: 'Approved', REJECTED: 'Rejected', CANCELLED: 'Cancelled by partner', PENDING: 'Waiting' };
 
 export default function CategoryRequests() {
+  const styles = useStyles();
   const client = useQueryClient();
   const [tab, setTab] = useState<Tab>('pending');
   const pending = useCategoryRequests('pending');
@@ -78,7 +79,7 @@ export default function CategoryRequests() {
             {message ? <Notice tone={message.tone} text={message.text} /> : null}
           </View>
         }
-        ListEmptyComponent={<EmptyState message={tab === 'pending' ? 'No requests waiting. Partners ask for categories from the Partner app or the website.' : 'Nothing decided yet.'} />}
+        ListEmptyComponent={<EmptyState icon="phone" message={tab === 'pending' ? 'No requests waiting. Partners ask for categories from the Partner app or the website.' : 'Nothing decided yet.'} />}
         renderItem={({ item: r }) => {
           const off = leftOut[r.id] ?? [];
           const chosen = r.categories.filter(c => !off.includes(c));
@@ -153,7 +154,7 @@ export default function CategoryRequests() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   list: { padding: spacing.lg, gap: spacing.md, maxWidth: 900, width: '100%', alignSelf: 'center', flexGrow: 1 },
   head: { gap: spacing.md, marginBottom: spacing.xs },
   flex: { flex: 1 },
@@ -172,4 +173,4 @@ const styles = StyleSheet.create({
   ok: { color: colors.green },
   no: { color: colors.danger },
   codes: { fontSize: font.small, color: colors.text },
-});
+}));

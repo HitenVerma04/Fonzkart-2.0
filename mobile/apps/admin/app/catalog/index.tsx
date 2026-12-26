@@ -5,11 +5,12 @@ import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { catalogAdminApi, useBrands, type Brand } from '@fonzkart/api';
-import { Button, Card, EmptyState, ErrorState, Loading, Notice, RemoteImage, Segmented, TextField, colors, font, radius, spacing } from '@fonzkart/ui';
+import { Button, Card, EmptyState, ErrorState, Loading, Notice, RemoteImage, Segmented, TextField, font, radius, spacing, makeStyles, useColors } from '@fonzkart/ui';
 import { ImageField } from '../../src/ImageField';
 import { CATALOG_CATEGORIES } from '../../src/catalogCategories';
 
 export default function Catalog() {
+  const styles = useStyles();
   const router = useRouter();
   const client = useQueryClient();
   const [category, setCategory] = useState<string>('smartphone');
@@ -81,7 +82,7 @@ export default function Catalog() {
           {brands.isPending ? <Loading /> : brands.isError ? <ErrorState onRetry={() => brands.refetch()} /> : null}
         </View>
       }
-      ListEmptyComponent={brands.isPending ? undefined : <EmptyState message="No brands in this category yet." />}
+      ListEmptyComponent={brands.isPending ? undefined : <EmptyState icon="phone" message="No brands in this category yet." />}
       renderItem={({ item }) => (
         <View style={styles.brand}>
           <RemoteImage uri={item.logo} label={item.name} size={44} />
@@ -98,7 +99,7 @@ export default function Catalog() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   list: { padding: spacing.lg, gap: spacing.sm, maxWidth: 900, width: '100%', alignSelf: 'center', flexGrow: 1 },
   head: { gap: spacing.md, marginBottom: spacing.xs },
   row: { flexDirection: 'row', gap: spacing.md },
@@ -106,4 +107,4 @@ const styles = StyleSheet.create({
   brand: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.sm },
   name: { fontSize: font.body, fontWeight: '700', color: colors.text },
   muted: { fontSize: font.small, color: colors.muted },
-});
+}));

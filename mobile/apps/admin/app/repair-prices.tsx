@@ -6,7 +6,7 @@ import { FlatList, RefreshControl, StyleSheet, Switch, Text, View } from 'react-
 import { useQueryClient } from '@tanstack/react-query';
 import { REPAIR_ISSUES, repairAdminApi, repairKeys, useRepairAdmin, type RepairPrice, type RepairPriceInput } from '@fonzkart/api';
 import { formatInrRange } from '@fonzkart/core';
-import { Button, Card, EmptyState, ErrorState, Loading, Notice, Segmented, TextField, colors, font, radius, spacing } from '@fonzkart/ui';
+import { Button, Card, EmptyState, ErrorState, Loading, Notice, Segmented, TextField, font, radius, spacing, makeStyles, useColors } from '@fonzkart/ui';
 
 const EMPTY: RepairPriceInput = { brand: '', model: '', issue: 'screen', price: 0, priceMax: null, isActive: true };
 const SHOWN = 60;
@@ -14,6 +14,8 @@ const issueLabel = (id: string) => REPAIR_ISSUES.find(i => i.id === id)?.label ?
 const toRupees = (text: string) => Number(text.replace(/\D/g, '').slice(0, 6)) || 0;
 
 export default function RepairPriceEditor() {
+  const colors = useColors();
+  const styles = useStyles();
   const client = useQueryClient();
   const repair = useRepairAdmin();
   const [editing, setEditing] = useState<RepairPrice | 'new' | null>(null);
@@ -125,7 +127,7 @@ export default function RepairPriceEditor() {
             hint={matching.length > SHOWN ? `Showing ${SHOWN} of ${matching.length}. Search to narrow it down.` : `${matching.length} prices`} />
         </View>
       }
-      ListEmptyComponent={<EmptyState message="No prices here. Customers only see phones that have prices." />}
+      ListEmptyComponent={<EmptyState icon="gears" message="No prices here. Customers only see phones that have prices." />}
       renderItem={({ item }) => (
         <View style={[styles.item, !item.isActive && styles.hidden]}>
           <View style={styles.flex}>
@@ -143,7 +145,7 @@ export default function RepairPriceEditor() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   list: { padding: spacing.lg, gap: spacing.sm, maxWidth: 900, width: '100%', alignSelf: 'center', flexGrow: 1 },
   head: { gap: spacing.md, marginBottom: spacing.xs },
   flex: { flex: 1 },
@@ -156,4 +158,4 @@ const styles = StyleSheet.create({
   name: { fontSize: font.body, fontWeight: '700', color: colors.text },
   price: { fontSize: font.body, fontWeight: '800', color: colors.green },
   actions: { alignItems: 'flex-end', justifyContent: 'center' },
-});
+}));

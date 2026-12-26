@@ -4,10 +4,11 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { uploadImage } from '@fonzkart/api';
-import { Button, Notice, RemoteImage, TextField, colors, font, radius, spacing } from '@fonzkart/ui';
+import { Button, Notice, RemoteImage, TextField, font, radius, spacing, makeStyles, useColors } from '@fonzkart/ui';
 
 /** `hint`: the picture format this place needs, shown next to the upload button. */
 export function ImageField({ label, value, onChange, hint }: { label: string; value: string; onChange: (path: string) => void; hint?: string }) {
+  const styles = useStyles();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -51,11 +52,11 @@ export function ImageField({ label, value, onChange, hint }: { label: string; va
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   box: { gap: spacing.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   flex: { flex: 1 },
   hint: { borderRadius: radius.sm, borderWidth: 1, borderColor: colors.info.border, backgroundColor: colors.info.background, padding: spacing.sm, gap: 2 },
   hintTitle: { fontSize: font.small, fontWeight: '800', color: colors.info.text },
   hintText: { fontSize: font.small, color: colors.info.text, lineHeight: 18 },
-});
+}));

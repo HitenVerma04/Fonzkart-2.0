@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { FESTIVE_THEMES, festiveApi, festiveKeys, useFestiveTheme, type FestiveThemeId } from '@fonzkart/api';
-import { Button, Card, ErrorState, Loading, Notice, colors, font, spacing } from '@fonzkart/ui';
+import { Button, Card, ErrorState, Loading, Notice, font, spacing, makeStyles, useColors } from '@fonzkart/ui';
 
 const CHOICES: { id: FestiveThemeId; label: string; when: string; colors: readonly string[] }[] = [
   { id: 'none', label: 'Normal Fonzkart green', when: 'No festive theme', colors: ['#0f7a37', '#16a34a', '#bbf7d0'] },
@@ -13,6 +13,8 @@ const CHOICES: { id: FestiveThemeId; label: string; when: string; colors: readon
 ];
 
 export default function FestiveThemeEditor() {
+  const colors = useColors();
+  const styles = useStyles();
   const client = useQueryClient();
   const theme = useFestiveTheme();
   const [busy, setBusy] = useState<FestiveThemeId | null>(null);
@@ -73,7 +75,7 @@ export default function FestiveThemeEditor() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   list: { padding: spacing.lg, gap: spacing.md },
   flex: { flex: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
@@ -82,4 +84,4 @@ const styles = StyleSheet.create({
   label: { fontSize: font.body, fontWeight: '600', color: colors.navy },
   muted: { fontSize: font.small, color: colors.muted },
   live: { fontSize: font.body, fontWeight: '700', color: colors.green },
-});
+}));

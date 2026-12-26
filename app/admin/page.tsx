@@ -1,9 +1,11 @@
 import { db } from "@/lib/store";
-import { Layers, Smartphone, Tag, ShoppingCart, PlusCircle, Monitor, Headphones, Gamepad2, Tv, Camera } from "lucide-react";
+import { Smartphone, ShoppingCart, PlusCircle, Monitor, Headphones, Gamepad2, Tv, Camera } from "lucide-react";
 import Link from 'next/link';
 import { getSession } from "@/lib/session";
 import { redirect } from "next/navigation";
 import Sync2026Models from "@/components/admin/Sync2026Models";
+import { Piece3D } from "@/components/scene3d/Piece3D";
+import { Tilt } from "@/components/scene3d/Tilt";
 
 export const dynamic = 'force-dynamic';
 
@@ -35,35 +37,29 @@ export default async function AdminDashboard() {
             <h1 className="text-3xl font-bold">Dashboard</h1>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="p-6 bg-card dark:bg-white/[0.03] dark:backdrop-blur-xl border border-border dark:border-white/10 rounded-xl shadow-sm hover:shadow-lg dark:hover:shadow-[0_0_30px_rgba(19,226,91,0.15)] transition-all duration-300 flex items-center gap-4">
-                    <div className="p-4 bg-blue-100 text-blue-600 rounded-lg">
-                        <Smartphone className="w-8 h-8" />
-                    </div>
+                <Tilt className="px-6 py-3 bg-card dark:bg-white/[0.03] dark:backdrop-blur-xl border border-border dark:border-white/10 rounded-xl shadow-sm hover:shadow-lg dark:hover:shadow-[0_0_30px_rgba(19,226,91,0.15)] transition-all duration-300 flex items-center justify-between gap-2">
                     <div>
                         <p className="text-sm text-muted-foreground font-medium">Total Brands</p>
-                        <h3 className="text-3xl font-bold">{brands.length}</h3>
+                        <h3 className="text-4xl font-black tracking-tight">{brands.length}</h3>
                     </div>
-                </div>
+                    <Piece3D name="shop" eager className="h-28 w-28 shrink-0" />
+                </Tilt>
 
-                <div className="p-6 bg-card dark:bg-white/[0.03] dark:backdrop-blur-xl border border-border dark:border-white/10 rounded-xl shadow-sm hover:shadow-lg dark:hover:shadow-[0_0_30px_rgba(19,226,91,0.15)] transition-all duration-300 flex items-center gap-4">
-                    <div className="p-4 bg-green-100 text-green-600 rounded-lg">
-                        <Layers className="w-8 h-8" />
-                    </div>
+                <Tilt className="px-6 py-3 bg-card dark:bg-white/[0.03] dark:backdrop-blur-xl border border-border dark:border-white/10 rounded-xl shadow-sm hover:shadow-lg dark:hover:shadow-[0_0_30px_rgba(19,226,91,0.15)] transition-all duration-300 flex items-center justify-between gap-2">
                     <div>
                         <p className="text-sm text-muted-foreground font-medium">Total Models</p>
-                        <h3 className="text-3xl font-bold">{models.length}</h3>
+                        <h3 className="text-4xl font-black tracking-tight">{models.length}</h3>
                     </div>
-                </div>
+                    <Piece3D name="phone" eager className="h-28 w-28 shrink-0" />
+                </Tilt>
 
-                <div className="p-6 bg-card dark:bg-white/[0.03] dark:backdrop-blur-xl border border-border dark:border-white/10 rounded-xl shadow-sm hover:shadow-lg dark:hover:shadow-[0_0_30px_rgba(19,226,91,0.15)] transition-all duration-300 flex items-center gap-4">
-                    <div className="p-4 bg-purple-100 text-purple-600 rounded-lg">
-                        <Tag className="w-8 h-8" />
-                    </div>
+                <Tilt className="px-6 py-3 bg-card dark:bg-white/[0.03] dark:backdrop-blur-xl border border-border dark:border-white/10 rounded-xl shadow-sm hover:shadow-lg dark:hover:shadow-[0_0_30px_rgba(19,226,91,0.15)] transition-all duration-300 flex items-center justify-between gap-2">
                     <div>
                         <p className="text-sm text-muted-foreground font-medium">Price Variants</p>
-                        <h3 className="text-3xl font-bold">{variants.length}</h3>
+                        <h3 className="text-4xl font-black tracking-tight">{variants.length}</h3>
                     </div>
-                </div>
+                    <Piece3D name="prices" eager className="h-28 w-28 shrink-0" />
+                </Tilt>
             </div>
 
             <Sync2026Models />

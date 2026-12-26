@@ -10,7 +10,7 @@ import {
   ORDER_STATUS, displayPhone, failureReasonOf, formatInr, imageUrl, normalizeStatus, orderRef, pendingPaymentConfirmOf,
   pendingPriceConfirmOf, priceReviewOf, telHref,
 } from '@fonzkart/core';
-import { Button, Card, ErrorState, InfoRow, Loading, Notice, StatusBadge, TextField, TextPrompt, font, spacing, makeStyles, useColors } from '@fonzkart/ui';
+import { Button, Card, ErrorState, Icon3D, InfoRow, Loading, Notice, StatusBadge, TextField, TextPrompt, font, spacing, stageIcon, makeStyles, useColors } from '@fonzkart/ui';
 import { customerPhone, dayOf, directionsUrl, paymentDetails, slotOf } from '../../src/orderInfo';
 
 type Prompt = 'fail' | 'decline' | 'paid' | 'anyway' | null;
@@ -77,8 +77,13 @@ export default function Pickup() {
     <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.page}
       refreshControl={<RefreshControl refreshing={order.isRefetching} onRefresh={() => void order.refetch()} />}>
       <Card title={`Order ${orderRef(o)}`} right={<StatusBadge status={o.status} audience="staff" />}>
-        <Text style={styles.device}>{o.device}</Text>
-        <Text style={styles.price}>{formatInr(o.price)}</Text>
+        <View style={styles.top}>
+          <View style={styles.flex}>
+            <Text style={styles.device}>{o.device}</Text>
+            <Text style={styles.price}>{formatInr(o.price)}</Text>
+          </View>
+          <Icon3D name={stageIcon(o.status)} size={104} style={styles.topIcon} />
+        </View>
         {status === ORDER_STATUS.PRICE_REVIEW && review?.pickAnyway ? (
           <Notice text={`You asked to pick up anyway at ${formatInr(review.requestedPrice)}${review.requestedPrice !== review.quotedPrice ? ` (quoted ${formatInr(review.quotedPrice)})` : ''}. Waiting for your partner's approval — don't collect the device yet.`} />
         ) : status === ORDER_STATUS.PRICE_REVIEW && review ? (
@@ -278,6 +283,8 @@ export default function Pickup() {
 }
 
 const useStyles = makeStyles(colors => ({
+  top: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  topIcon: { marginVertical: -8 },
   page: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.lg, maxWidth: 720, width: '100%', alignSelf: 'center' },
   device: { fontSize: font.heading, fontWeight: '800', color: colors.navy },
   price: { fontSize: 28, fontWeight: '800', color: colors.green },

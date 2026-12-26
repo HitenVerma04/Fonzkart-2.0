@@ -10,7 +10,7 @@ import {
   type RecordSaleInput, type Suggestion,
 } from '@fonzkart/api';
 import { PART_LABELS, orderRef } from '@fonzkart/core';
-import { Button, Card, EmptyState, ErrorState, InfoRow, Loading, Notice, Segmented, colors, font, radius, spacing } from '@fonzkart/ui';
+import { Button, Card, EmptyState, ErrorState, InfoRow, Loading, Notice, Segmented, font, radius, spacing, makeStyles, useColors } from '@fonzkart/ui';
 
 type Tab = 'overview' | 'suggestions' | 'resales' | 'repairs';
 type Message = { tone: 'success' | 'error'; text: string };
@@ -22,6 +22,7 @@ const SOURCES = ['official', 'admin'] as const;
 const CATEGORIES = ['smartphone', 'tablet', 'watch', 'laptop', 'smarttv', 'camera', 'desktop'] as const;
 
 export default function PricingEngine() {
+  const styles = useStyles();
   const [tab, setTab] = useState<Tab>('overview');
   const overview = useEngineOverview();
   const open = overview.data ? Object.values(overview.data.openSuggestions).reduce((a, b) => a + b, 0) : undefined;
@@ -42,6 +43,8 @@ export default function PricingEngine() {
 // ------------------------------------------------------------------------------------------------ overview
 
 function Overview() {
+  const colors = useColors();
+  const styles = useStyles();
   const client = useQueryClient();
   const overview = useEngineOverview();
   const [busy, setBusy] = useState(false);
@@ -124,6 +127,7 @@ function Overview() {
 // ------------------------------------------------------------------------------------------------ suggestions
 
 function Suggestions() {
+  const styles = useStyles();
   const client = useQueryClient();
   const [status, setStatus] = useState<'open' | 'applied' | 'dismissed'>('open');
   const list = useEngineSuggestions(status);
@@ -152,7 +156,7 @@ function Suggestions() {
       ]} />
       {message ? <Notice tone={message.tone} text={message.text} /> : null}
       {list.isPending ? <Loading /> : list.isError ? <ErrorState onRetry={() => void list.refetch()} />
-        : !list.data.length ? <EmptyState message={status === 'open' ? 'Nothing to look at. Prices check out.' : 'None yet.'} />
+        : !list.data.length ? <EmptyState icon="prices" message={status === 'open' ? 'Nothing to look at. Prices check out.' : 'None yet.'} />
         : list.data.map(s => (
           <Card key={s.id} title={s.title}>
             {s.detail ? <Text style={styles.body}>{s.detail}</Text> : null}
@@ -189,6 +193,8 @@ function Suggestions() {
 // ------------------------------------------------------------------------------------------------ resales
 
 function Resales() {
+  const colors = useColors();
+  const styles = useStyles();
   const client = useQueryClient();
   const sales = useDeviceSales();
   const staffOrders = useStaffOrders(true);
@@ -263,6 +269,7 @@ function Resales() {
 // ------------------------------------------------------------------------------------------------ repair costs
 
 function RepairCosts() {
+  const styles = useStyles();
   const client = useQueryClient();
   const [category, setCategory] = useState<(typeof CATEGORIES)[number]>('smartphone');
   const costs = useRepairCosts(category);
@@ -340,6 +347,8 @@ function RepairCosts() {
 // ------------------------------------------------------------------------------------------------ small parts
 
 function Field({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
@@ -349,6 +358,8 @@ function Field({ label, value, onChange }: { label: string; value: string; onCha
 }
 
 function NumberField({ label, value, onChange, onSave }: { label: string; value: string; onChange: (v: string) => void; onSave?: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
@@ -362,6 +373,7 @@ function NumberField({ label, value, onChange, onSave }: { label: string; value:
 }
 
 function Chips<T extends string>({ options, value, onChange }: { options: { id: T; label: string }[]; value: T; onChange: (v: T) => void }) {
+  const styles = useStyles();
   return (
     <View style={styles.chips}>
       {options.map(o => (
@@ -374,7 +386,7 @@ function Chips<T extends string>({ options, value, onChange }: { options: { id: 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   page: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xl },
   stack: { gap: spacing.md },
   muted: { fontSize: font.small, color: colors.muted },
@@ -401,4 +413,4 @@ const styles = StyleSheet.create({
   chipOn: { backgroundColor: colors.greenTint, borderColor: colors.green },
   chipText: { fontSize: font.small, color: colors.textSoft, textTransform: 'capitalize' },
   chipTextOn: { color: colors.greenDark, fontWeight: '700' },
-});
+}));

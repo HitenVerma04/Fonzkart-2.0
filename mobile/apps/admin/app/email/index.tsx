@@ -4,9 +4,10 @@ import { useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useEmailMessages } from '@fonzkart/api';
-import { Button, EmptyState, ErrorState, ListPicker, Loading, colors, font, formatDateTime, radius, spacing } from '@fonzkart/ui';
+import { Button, EmptyState, ErrorState, ListPicker, Loading, font, formatDateTime, radius, spacing, makeStyles, useColors } from '@fonzkart/ui';
 
 export default function Email() {
+  const styles = useStyles();
   const router = useRouter();
   const [account, setAccount] = useState<string | undefined>();
   const [picking, setPicking] = useState(false);
@@ -29,7 +30,7 @@ export default function Email() {
             <Button title="Write an email" onPress={() => router.push({ pathname: '/email/compose', params: { from: account ?? mailboxes[0] ?? '' } })} />
           </View>
         }
-        ListEmptyComponent={<EmptyState message="No messages." />}
+        ListEmptyComponent={<EmptyState icon="mail" message="No messages." />}
         renderItem={({ item }) => (
           <Pressable onPress={() => router.push({ pathname: '/email/[id]', params: { id: item.id } })} accessibilityRole="button"
             style={({ pressed }) => [styles.item, pressed && styles.pressed]}>
@@ -49,7 +50,7 @@ export default function Email() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   list: { padding: spacing.lg, gap: spacing.sm, maxWidth: 900, width: '100%', alignSelf: 'center', flexGrow: 1 },
   head: { gap: spacing.sm, marginBottom: spacing.xs },
   item: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md, gap: 2 },
@@ -59,4 +60,4 @@ const styles = StyleSheet.create({
   date: { fontSize: font.tiny, color: colors.muted },
   subject: { fontSize: font.body, fontWeight: '700', color: colors.text },
   snippet: { fontSize: font.small, color: colors.muted },
-});
+}));

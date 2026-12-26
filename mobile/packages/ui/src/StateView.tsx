@@ -1,4 +1,5 @@
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { Icon3D, type Icon3DName } from './Icon3D';
 import { makeStyles, useColors } from './ThemeContext';
 import { font, radius, spacing } from './theme';
 
@@ -31,10 +32,12 @@ export function ErrorState({ message = 'Could not reach Fonzkart. Check your int
   );
 }
 
-export function EmptyState({ message }: { message: string }) {
+/** `icon`: the 3D object above the message (a parcel unless the screen has a better one). */
+export function EmptyState({ message, icon = 'parcel' }: { message: string; icon?: Icon3DName }) {
   const styles = useStyles();
   return (
     <View style={styles.center}>
+      <Icon3D name={icon} size={120} />
       <Text style={styles.text}>{message}</Text>
     </View>
   );

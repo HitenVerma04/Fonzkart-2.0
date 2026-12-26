@@ -38,7 +38,7 @@ function ContactContent() {
 
     return (
         <div className="overflow-x-clip">
-            <PageHero kicker={isBulk ? 'Business desk' : 'Contact us'}
+            <PageHero art={isBulk ? 'hub' : 'mail'} kicker={isBulk ? 'Business desk' : 'Contact us'}
                 title={isBulk ? <>Bulk selling & <Glow>e-waste recycling</Glow></> : <>We&apos;re here to <Glow>help</Glow></>}
                 note={isBulk
                     ? 'Looking to liquidate corporate IT assets, bulk gadgets, or recycle e-waste responsibly? Get custom pricing & doorstep logistics.'

@@ -42,6 +42,10 @@ const nextConfig = {
   // Supabase scripts would need listing first.)
   async headers() {
     return [{
+      // The moving 3D pictures: kept for a week (the names stay the same when they are filmed again).
+      source: '/icons3d/:path*',
+      headers: [{ key: 'Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=86400' }],
+    }, {
       source: '/:path*',
       headers: [
         { key: 'X-Content-Type-Options', value: 'nosniff' },

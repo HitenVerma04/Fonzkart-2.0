@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Smartphone, Calendar, Clock, MapPin, ChevronDown, ChevronUp, CheckCircle, Package, Check, Info, FileText } from 'lucide-react';
+import { Calendar, Clock, MapPin, ChevronDown, ChevronUp, CheckCircle, Package, Check, Info, FileText } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 // Mock type or import from suitable place
@@ -11,7 +11,19 @@ interface OrderCardProps {
 }
 
 import OrderStepper from './OrderStepper';
-import { ORDER_STATUS, TONE_BADGE, deviceAgeLabel, displayPhone, parseAnswers, payoutOf, pendingPriceConfirmOf, priceReviewOf, quotedPriceOf, statusLabel, statusTone } from '@/lib/order-status';
+import { Piece3D, type PieceName } from '@/components/scene3d/Piece3D';
+import { ORDER_STATUS, TONE_BADGE, deviceAgeLabel, displayPhone, isFailed, normalizeStatus, parseAnswers, payoutOf, pendingPriceConfirmOf, priceReviewOf, quotedPriceOf, statusLabel, statusTone } from '@/lib/order-status';
+
+/** The picture that stands for an order's stage. It moves while the card is open. */
+function stagePiece(status: string): PieceName {
+    if (status === 'pending_details') return 'calendar';
+    if (isFailed(status)) return 'parcel';
+    const stage: Record<string, PieceName> = {
+        [ORDER_STATUS.PRICE_REVIEW]: 'inspect', [ORDER_STATUS.ASSIGNED]: 'scooter', [ORDER_STATUS.PICKED_UP]: 'parcel', [ORDER_STATUS.COMPLETED]: 'wallet',
+    };
+    return stage[normalizeStatus(status)] ?? 'phone';
+}
+
 export default function OrderCard({ order }: OrderCardProps) {
     const [isExpanded, setIsExpanded] = useState(false);
 
@@ -40,9 +52,7 @@ export default function OrderCard({ order }: OrderCardProps) {
                 onClick={() => setIsExpanded(!isExpanded)}
             >
                 <div className="flex items-start gap-4">
-                    <div className="bg-primary/10 p-3 rounded-lg shrink-0">
-                        <Smartphone className="w-6 h-6 text-primary" />
-                    </div>
+                    <Piece3D name={stagePiece(order.status)} still={!isExpanded} className="-my-2 h-20 w-20 shrink-0" />
                     <div className="flex flex-col">
                         <span className="text-xs font-bold text-primary uppercase tracking-wider mb-1">
                             Sell order
@@ -284,7 +294,11 @@ export default function OrderCard({ order }: OrderCardProps) {
                                         <span className={`font-bold text-right max-w-[65%] ${payout.paid ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
                                             {payout.paid
                                                 ? `Paid ₹${payout.amount.toLocaleString()} by ${payout.methodLabel}${payout.paidAt ? ` on ${new Date(payout.paidAt).toLocaleDateString()}` : ''}`
-                                                : order.status === 'failed' ? 'Not applicable' : `Pending — ₹${payout.amount.toLocaleString()} by ${payout.methodLabel}`}
+                                                : order.status === 'failed' ? 'Not applicable'
+                                                // A transfer that did not go through: staff retry it. Never show the bank's error.
+                                                : payout.wallet?.status === 'failed' ? `Delayed — ₹${payout.amount.toLocaleString()} by ${payout.methodLabel}. Our team is retrying it and will call you if anything is needed.`
+                                                : payout.wallet?.status === 'sending' ? `On its way — ₹${payout.amount.toLocaleString()} by ${payout.methodLabel}`
+                                                : `Pending — ₹${payout.amount.toLocaleString()} by ${payout.methodLabel}`}
                                         </span>
                                     </div>
 

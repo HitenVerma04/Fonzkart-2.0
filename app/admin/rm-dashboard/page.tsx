@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { AlertCircle, Clock, CheckCircle2, User, Building2, Package, Search } from "lucide-react";
 import RMPartnerView from "@/components/admin/RMPartnerView";
+import { Piece3D } from "@/components/scene3d/Piece3D";
 import { withoutSecrets } from '@/lib/safe-records';
 
 export const dynamic = 'force-dynamic';
@@ -66,6 +67,7 @@ export default async function RMDashboard() {
                     <h1 className="text-3xl font-bold tracking-tight text-foreground">Relationship Manager Dashboard</h1>
                     <p className="text-muted-foreground mt-2">Your partners, their executives and order assignments. Route and assign orders on the Orders page.</p>
                 </div>
+                <Piece3D name="people" eager className="-my-6 hidden h-40 w-40 shrink-0 sm:block" />
             </div>
 
             {totalDelayed > 0 && (

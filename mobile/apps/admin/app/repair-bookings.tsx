@@ -7,13 +7,14 @@ import {
   REPAIR_ISSUES, REPAIR_SLOTS, REPAIR_STATUSES, repairAdminApi, repairKeys, useRepairAdminBookings, type RepairBooking, type RepairStatus,
 } from '@fonzkart/api';
 import { formatInrRange } from '@fonzkart/core';
-import { EmptyState, ErrorState, Loading, Notice, Segmented, colors, font, formatDateTime, radius, spacing } from '@fonzkart/ui';
+import { EmptyState, ErrorState, Loading, Notice, Segmented, font, formatDateTime, radius, spacing, makeStyles, useColors } from '@fonzkart/ui';
 
 const statusLabel = (id: string) => REPAIR_STATUSES.find(s => s.id === id)?.label ?? id;
 const issueLabel = (id: string) => REPAIR_ISSUES.find(i => i.id === id)?.label ?? id;
 const slotLabel = (id: string) => REPAIR_SLOTS.find(s => s.id === id)?.time ?? id;
 
 export default function RepairBookings() {
+  const styles = useStyles();
   const client = useQueryClient();
   const bookings = useRepairAdminBookings();
   const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
@@ -68,7 +69,7 @@ export default function RepairBookings() {
           {message ? <Notice tone={message.tone} text={message.text} /> : null}
         </View>
       }
-      ListEmptyComponent={<EmptyState message="No repair bookings yet." />}
+      ListEmptyComponent={<EmptyState icon="gears" message="No repair bookings yet." />}
       renderItem={({ item: b }) => (
         <View style={[styles.order, b.status === 'cancelled' && styles.cancelled]}>
           <View style={styles.top}>
@@ -90,7 +91,7 @@ export default function RepairBookings() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   list: { padding: spacing.lg, gap: spacing.sm, maxWidth: 900, width: '100%', alignSelf: 'center', flexGrow: 1 },
   head: { gap: spacing.md, marginBottom: spacing.xs },
   order: { gap: spacing.xs, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md },
@@ -103,4 +104,4 @@ const styles = StyleSheet.create({
   itemRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm, marginVertical: spacing.xs },
   itemName: { flex: 1, fontSize: font.small, color: colors.text },
   total: { fontSize: font.heading, fontWeight: '800', color: colors.green },
-});
+}));

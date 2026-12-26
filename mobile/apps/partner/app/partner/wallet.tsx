@@ -9,7 +9,7 @@ import {
   WALLET_PAYOUT_LABELS, useMyWallet, walletApi, walletEntryLabel, walletError, walletKeys, type WalletEntry,
 } from '@fonzkart/api';
 import { formatInr, orderRef } from '@fonzkart/core';
-import { Button, Card, EmptyState, ErrorState, Loading, Notice, TextField, font, formatDateTime, radius, spacing, makeStyles, useColors } from '@fonzkart/ui';
+import { Button, Card, EmptyState, ErrorState, Icon3D, Loading, Notice, TextField, font, formatDateTime, radius, spacing, makeStyles, useColors } from '@fonzkart/ui';
 import { usePartnerSession } from '../../src/session';
 
 const QUICK = [1000, 5000, 10000, 25000];
@@ -59,8 +59,13 @@ export default function PartnerWallet() {
     <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.page}
       refreshControl={<RefreshControl refreshing={wallet.isRefetching} onRefresh={() => void wallet.refetch()} />}>
       <Card title="Wallet balance" right={s.testMode ? <Text style={styles.test}>TEST MODE</Text> : undefined}>
-        <Text style={styles.balance} accessibilityLabel={`Available ${formatInr(w.available)}`}>{formatInr(w.available)}</Text>
-        <Text style={styles.muted}>Available to pay customers</Text>
+        <View style={styles.top}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.balance} accessibilityLabel={`Available ${formatInr(w.available)}`}>{formatInr(w.available)}</Text>
+            <Text style={styles.muted}>Available to pay customers</Text>
+          </View>
+          <Icon3D name="wallet" size={104} style={{ marginVertical: -10 }} />
+        </View>
         {w.held > 0 ? (
           <Text style={styles.held}>
             {formatInr(w.held)} held for {w.holds.length} pickup{w.holds.length === 1 ? '' : 's'} in progress
@@ -111,7 +116,7 @@ export default function PartnerWallet() {
       ) : null}
 
       <Card title="History">
-        {w.entries.length ? w.entries.map(e => <EntryRow key={e.id} entry={e} />) : <EmptyState message="No money added yet." />}
+        {w.entries.length ? w.entries.map(e => <EntryRow key={e.id} entry={e} />) : <EmptyState icon="wallet" message="No money added yet." />}
       </Card>
     </ScrollView>
   );
@@ -143,6 +148,7 @@ function EntryRow({ entry: e }: { entry: WalletEntry }) {
 
 const useStyles = makeStyles(colors => ({
   page: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.lg, maxWidth: 720, width: '100%', alignSelf: 'center' },
+  top: { flexDirection: 'row', alignItems: 'center' },
   balance: { fontSize: 34, fontWeight: '800', color: colors.navy },
   held: { fontSize: font.body, fontWeight: '700', color: colors.text },
   muted: { fontSize: font.small, color: colors.muted },

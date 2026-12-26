@@ -9,7 +9,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import {
   categoryNames, partnerCategoriesApi, partnerCategoriesError, partnerCategoryKeys, staffKeys, useMyCategories, type CategoryRequestItem,
 } from '@fonzkart/api';
-import { Button, Card, ErrorState, Loading, Notice, font, formatDateTime, radius, spacing, makeStyles, useColors } from '@fonzkart/ui';
+import { Button, Card, ErrorState, IconBanner, Loading, Notice, font, formatDateTime, radius, spacing, makeStyles, useColors } from '@fonzkart/ui';
 import { usePartnerSession } from '../../src/session';
 
 const STATUS: Record<CategoryRequestItem['status'], { label: string; tone: 'amber' | 'green' | 'red' | 'gray' }> = {
@@ -98,8 +98,10 @@ export default function DeviceCategories() {
       refreshControl={<RefreshControl refreshing={data.isRefetching} onRefresh={() => void data.refetch()} />}>
       {message ? <Notice tone={message.tone} text={message.text} /> : null}
 
+      <IconBanner icon="phone" label="Device categories" title={chosen ? `You buy ${categories.length} categor${categories.length === 1 ? 'y' : 'ies'}` : 'What do you buy?'} note="Orders for these devices come to you" />
+
       {!chosen ? (
-        <Card title="What do you buy?">
+        <Card title="Choose your devices">
           <Text style={styles.muted}>
             Tick the devices you buy from customers; orders for these come to you. You can drop one any time; adding one later needs an
             admin's approval. Until you choose, you get every category.
@@ -112,7 +114,7 @@ export default function DeviceCategories() {
         </Card>
       ) : (
         <>
-          <Card title={`You buy ${categories.length} categor${categories.length === 1 ? 'y' : 'ies'}`}>
+          <Card title="Your categories">
             <Text style={styles.muted}>New orders for these come to you. Untick one to stop getting its orders.</Text>
             <View style={styles.grid}>
               {options.filter(o => categories.includes(o.id)).map(o => (

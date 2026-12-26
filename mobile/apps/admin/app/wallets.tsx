@@ -9,7 +9,7 @@ import {
   useWalletPayouts, useWalletsOverview, walletApi, walletError, type WalletPartnerRow, type WalletPayoutForAdmin,
 } from '@fonzkart/api';
 import { displayPhone, formatInr, orderRef } from '@fonzkart/core';
-import { Button, EmptyState, ErrorState, Loading, Notice, Segmented, TextPrompt, colors, font, formatDateTime, radius, spacing } from '@fonzkart/ui';
+import { Button, EmptyState, ErrorState, Loading, Notice, Segmented, TextPrompt, font, formatDateTime, radius, spacing, makeStyles, useColors } from '@fonzkart/ui';
 
 type Tab = 'partners' | 'open' | 'paid';
 
@@ -18,6 +18,7 @@ const PAYOUT_STATUS: Record<string, string> = {
 };
 
 export default function Wallets() {
+  const styles = useStyles();
   const router = useRouter();
   const client = useQueryClient();
   const [tab, setTab] = useState<Tab>('partners');
@@ -74,7 +75,7 @@ export default function Wallets() {
         contentContainerStyle={styles.list}
         refreshControl={<RefreshControl refreshing={overview.isRefetching} onRefresh={() => void overview.refetch()} />}
         ListHeaderComponent={header}
-        ListEmptyComponent={<EmptyState message="No partners yet." />}
+        ListEmptyComponent={<EmptyState icon="wallet" message="No partners yet." />}
         renderItem={({ item }) => <PartnerRow p={item} onPress={() => router.push({ pathname: '/wallet/[id]', params: { id: item.id } })} />}
       />
     );
@@ -91,7 +92,7 @@ export default function Wallets() {
         ListHeaderComponent={header}
         ListEmptyComponent={payouts.isPending ? <Loading /> : payouts.isError
           ? <ErrorState message={walletError(payouts.error)} onRetry={() => payouts.refetch()} />
-          : <EmptyState message={tab === 'open' ? 'No customer payouts waiting.' : 'No wallet payouts yet.'} />}
+          : <EmptyState icon="wallet" message={tab === 'open' ? 'No customer payouts waiting.' : 'No wallet payouts yet.'} />}
         renderItem={({ item: p }) => (
           <View style={styles.card}>
             <View style={styles.rowBetween}>
@@ -143,6 +144,7 @@ export default function Wallets() {
 }
 
 function PartnerRow({ p, onPress }: { p: WalletPartnerRow; onPress: () => void }) {
+  const styles = useStyles();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" style={styles.card}
       accessibilityLabel={`${p.name}: ${formatInr(p.available)} available, instant pay ${p.instantPay ? 'on' : 'off'}`}>
@@ -158,7 +160,7 @@ function PartnerRow({ p, onPress }: { p: WalletPartnerRow; onPress: () => void }
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   list: { padding: spacing.lg, gap: spacing.md, maxWidth: 720, width: '100%', alignSelf: 'center', flexGrow: 1 },
   head: { gap: spacing.md, marginBottom: spacing.xs },
   totals: { gap: 2 },
@@ -175,4 +177,4 @@ const styles = StyleSheet.create({
   bad: { fontSize: font.small, fontWeight: '700', color: colors.danger },
   actions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs },
   flex: { flex: 1 },
-});
+}));

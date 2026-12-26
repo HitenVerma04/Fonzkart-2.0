@@ -8,7 +8,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { partnerApplicationsApi, type PartnerApplication, type PartnerApplicationStatus } from '@fonzkart/api';
 import { displayPhone } from '@fonzkart/core';
 import { PartnerApplicationForm } from '@fonzkart/staff';
-import { Button, EmptyState, ErrorState, InfoRow, Loading, Notice, Segmented, TextPrompt, colors, font, formatDateTime, radius, spacing } from '@fonzkart/ui';
+import { Button, EmptyState, ErrorState, InfoRow, Loading, Notice, Segmented, TextPrompt, font, formatDateTime, radius, spacing, makeStyles, useColors } from '@fonzkart/ui';
 import { pickDocument } from '../src/pickDocument';
 
 const SOURCE: Record<PartnerApplication['source'], string> = {
@@ -18,6 +18,7 @@ const SOURCE: Record<PartnerApplication['source'], string> = {
 };
 
 export default function PartnerApplications() {
+  const styles = useStyles();
   const client = useQueryClient();
   const [tab, setTab] = useState<PartnerApplicationStatus>('pending');
   const [onboarding, setOnboarding] = useState(false);
@@ -110,7 +111,7 @@ export default function PartnerApplications() {
         }
         ListEmptyComponent={list.isPending ? <Loading label="Loading applications…" />
           : list.isError ? <ErrorState message="Could not load the applications." onRetry={() => list.refetch()} />
-          : <EmptyState message={tab === 'pending' ? 'No applications waiting.' : tab === 'approved' ? 'No approved applications yet.' : 'No rejected applications.'} />}
+          : <EmptyState icon="shield" message={tab === 'pending' ? 'No applications waiting.' : tab === 'approved' ? 'No approved applications yet.' : 'No rejected applications.'} />}
         renderItem={({ item: a }) => (
           <View style={styles.card}>
             <View style={styles.rowBetween}>
@@ -180,7 +181,7 @@ export default function PartnerApplications() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   page: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.lg, maxWidth: 720, width: '100%', alignSelf: 'center' },
   list: { padding: spacing.lg, gap: spacing.md, maxWidth: 900, width: '100%', alignSelf: 'center', flexGrow: 1 },
   head: { gap: spacing.md, marginBottom: spacing.xs },
@@ -194,4 +195,4 @@ const styles = StyleSheet.create({
   status: { fontSize: font.small, fontWeight: '800' },
   ok: { color: colors.green },
   no: { color: colors.danger },
-});
+}));

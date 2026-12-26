@@ -2,7 +2,10 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SessionProvider, createQueryClient } from '@fonzkart/api';
-import { KeyboardLift, stackScreenOptions, useRefreshOnAppFocus } from '@fonzkart/ui';
+import { useMemo } from 'react';
+import { KeyboardLift, ThemeProvider, screenOptionsFor, staffPalettes, useColors, useRefreshOnAppFocus, useTheme } from '@fonzkart/ui';
+import { themeStorage } from '../src/themeStorage';
+import { AlertSoundProvider } from '../src/alertSound';
 import { AdminNotifications } from '../src/notifications';
 import { LaunchIntro } from '../src/LaunchIntro';
 import { tokenStorage } from '../src/tokenStorage';
@@ -12,11 +15,24 @@ const queryClient = createQueryClient();
 export default function RootLayout() {
   useRefreshOnAppFocus();
   return (
+    <ThemeProvider storage={themeStorage} palettes={staffPalettes}>
+      <AlertSoundProvider>
+        <App />
+      </AlertSoundProvider>
+    </ThemeProvider>
+  );
+}
+
+function App() {
+  const { scheme } = useTheme();
+  const colors = useColors();
+  const screenOptions = useMemo(() => screenOptionsFor(colors), [colors]);
+  return (
     <QueryClientProvider client={queryClient}>
       <SessionProvider storage={tokenStorage}>
-        <StatusBar style="dark" />
+        <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
         <KeyboardLift>
-          <Stack screenOptions={stackScreenOptions}>
+          <Stack screenOptions={screenOptions}>
             <Stack.Screen name="index" options={{ headerShown: false, title: 'Fonzkart Admin' }} />
             <Stack.Screen name="orders/index" options={{ title: 'Orders' }} />
             <Stack.Screen name="orders/[id]" options={{ title: 'Order' }} />

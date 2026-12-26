@@ -11,7 +11,7 @@ export default async function HowItWorksPage() {
     const phones = await topPhones();
     return (
         <div className="overflow-x-clip">
-            <PageHero kicker="How it works" title={<>Sell your gadget in <Glow>three simple steps</Glow></>}
+            <PageHero art="phone" kicker="How it works" title={<>Sell your gadget in <Glow>four easy steps</Glow></>}
                 note="Get your price, pick a pickup slot, and get paid online the moment your device is checked." />
             <HowItWorks phones={phones} />
         </div>

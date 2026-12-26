@@ -200,7 +200,7 @@ const SmartphoneGraphic = () => (
 
                     {/* Swirling Fluid Waves (Silk Wallpaper Art) */}
                     <motion.path
-                        d="M 3 42 C 22 25, 38 65, 61 38 L 61 120 L 3 120 Z"
+                        initial={{ d: "M 3 42 C 22 25, 38 65, 61 38 L 61 120 L 3 120 Z" }}
                         fill="url(#sp-hero-wave1)"
                         animate={{ d: [
                             "M 3 42 C 22 25, 38 65, 61 38 L 61 120 L 3 120 Z",
@@ -210,7 +210,7 @@ const SmartphoneGraphic = () => (
                         transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
                     />
                     <motion.path
-                        d="M 3 68 C 20 48, 42 82, 61 62 L 61 120 L 3 120 Z"
+                        initial={{ d: "M 3 68 C 20 48, 42 82, 61 62 L 61 120 L 3 120 Z" }}
                         fill="url(#sp-hero-wave2)"
                         animate={{ d: [
                             "M 3 68 C 20 48, 42 82, 61 62 L 61 120 L 3 120 Z",
@@ -612,10 +612,10 @@ const LaptopGraphic = () => (
                     <circle cx="40" cy="17" r="2" className="fill-emerald-500" />
 
                     {/* Code Syntax Lines */}
-                    <motion.rect x="30" y="28" width="38" height="4" rx="2" className="fill-emerald-400" animate={{ width: [20, 38, 20] }} transition={{ duration: 3, repeat: Infinity }} />
-                    <motion.rect x="30" y="36" width="45" height="4" rx="2" className="fill-cyan-400" animate={{ width: [25, 45, 25] }} transition={{ duration: 3.5, repeat: Infinity, delay: 0.3 }} />
-                    <motion.rect x="30" y="44" width="40" height="4" rx="2" className="fill-blue-400" animate={{ width: [20, 40, 20] }} transition={{ duration: 4, repeat: Infinity, delay: 0.6 }} />
-                    <motion.rect x="30" y="52" width="48" height="4" rx="2" className="fill-purple-400" animate={{ width: [30, 48, 30] }} transition={{ duration: 4.5, repeat: Infinity, delay: 0.9 }} />
+                    <motion.rect x="30" y="28" height="4" rx="2" className="fill-emerald-400" initial={{ width: 20 }} animate={{ width: [20, 38, 20] }} transition={{ duration: 3, repeat: Infinity }} />
+                    <motion.rect x="30" y="36" height="4" rx="2" className="fill-cyan-400" initial={{ width: 25 }} animate={{ width: [25, 45, 25] }} transition={{ duration: 3.5, repeat: Infinity, delay: 0.3 }} />
+                    <motion.rect x="30" y="44" height="4" rx="2" className="fill-blue-400" initial={{ width: 20 }} animate={{ width: [20, 40, 20] }} transition={{ duration: 4, repeat: Infinity, delay: 0.6 }} />
+                    <motion.rect x="30" y="52" height="4" rx="2" className="fill-purple-400" initial={{ width: 30 }} animate={{ width: [30, 48, 30] }} transition={{ duration: 4.5, repeat: Infinity, delay: 0.9 }} />
 
                     {/* Logo Badge in IDE Editor */}
                     <g transform="translate(96, 44)">

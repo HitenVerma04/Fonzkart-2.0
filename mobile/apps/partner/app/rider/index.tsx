@@ -9,7 +9,7 @@ import { BackHandler, Linking, Platform, FlatList, RefreshControl, StyleSheet, V
 import { Redirect, useRouter } from 'expo-router';
 import { useExecutiveInbox, useExecutiveOrders, type AppOrder } from '@fonzkart/api';
 import { ORDER_STATUS, config, isFailed, normalizeStatus, orderRef } from '@fonzkart/core';
-import { ErrorState, Loading, TAB_BAR_SPACE, TabBar, spacing, makeStyles, useColors } from '@fonzkart/ui';
+import { ErrorState, Loading, TAB_BAR_SPACE, TabBar, spacing, makeStyles, useColors, type Icon3DName } from '@fonzkart/ui';
 import { dayOf, slotOf } from '../../src/orderInfo';
 import { usePartnerSession } from '../../src/session';
 import { ALERT_SOUNDS, useAlertSound } from '../../src/alertSound';
@@ -29,6 +29,8 @@ const TABS: { id: Tab; label: string; icon: IconName; empty: [string, string] }[
   { id: 'done', label: 'Done', icon: 'check', empty: ['No finished pickups yet', 'Pickups handed over at the hub show up here.'] },
   { id: 'cancelled', label: 'Cancelled', icon: 'cross', empty: ['Nothing cancelled', 'Pickups that did not go ahead show up here.'] },
 ];
+
+const ART: Record<Tab, Icon3DName> = { todo: 'scooter', hub: 'hub', done: 'shield', cancelled: 'parcel' };
 
 const tabOf = (o: AppOrder): Tab => {
   const s = normalizeStatus(o.status);
@@ -78,18 +80,18 @@ export default function RiderPickups() {
 
   const header = pageId === 'todo' ? (
     <View style={styles.head}>
-      <HomeHeader look={LOOK} name={session.executive.name} summary={summary} unread={unread}
+      <HomeHeader look={LOOK} name={session.executive.name} summary={summary} art="scooter" unread={unread}
         onInbox={openInbox} onAccount={() => setProfile(true)} />
       {list.length ? <SectionTitle title="To pick up" note={`${list.length} pickup${list.length === 1 ? '' : 's'}`} /> : null}
     </View>
   ) : pageId === 'hub' ? (
     <View style={styles.head}>
-      <PageHeader look={LOOK} title="To hub" unread={unread} onInbox={openInbox} onAccount={() => setProfile(true)}
+      <PageHeader look={LOOK} title="To hub" art="hub" unread={unread} onInbox={openInbox} onAccount={() => setProfile(true)}
         note={counts.hub === 0 ? 'Nothing to drop off' : `${counts.hub} device${counts.hub === 1 ? '' : 's'} to hand over at the hub`} />
     </View>
   ) : (
     <View style={styles.head}>
-      <PageHeader look={LOOK} title="History" unread={unread} onInbox={openInbox} onAccount={() => setProfile(true)}
+      <PageHeader look={LOOK} title="History" art={ART[past]} unread={unread} onInbox={openInbox} onAccount={() => setProfile(true)}
         note="Your finished and cancelled pickups" />
       <StageBar<Tab> value={past} onChange={setPast}
         items={(['done', 'cancelled'] as Tab[]).map(id => ({ id, label: TABS.find(t => t.id === id)!.label, count: counts[id] }))} />
@@ -105,7 +107,7 @@ export default function RiderPickups() {
         contentContainerStyle={styles.list}
         refreshControl={<RefreshControl refreshing={orders.isRefetching} onRefresh={() => void orders.refetch()} colors={[LOOK.accent]} tintColor={LOOK.accent} />}
         ListHeaderComponent={header}
-        ListEmptyComponent={<EmptyList title={current.empty[0]} message={current.empty[1]} />}
+        ListEmptyComponent={<EmptyList title={current.empty[0]} message={current.empty[1]} art={ART[tab]} />}
         renderItem={({ item }) => (
           <JobCard
             device={item.device}

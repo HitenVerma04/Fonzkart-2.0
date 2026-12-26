@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Modal, Pressable, Text, View } from 'react-native';
 import type { City } from '@fonzkart/api';
-import { Button, KeyboardLift, SearchField, font, makeStyles, radius, spacing } from '@fonzkart/ui';
+import { Button, KeyboardLift, SearchField, font, makeStyles, radius, spacing, useColors } from '@fonzkart/ui';
 import { matchCity, type CityMatch } from './citySearch';
 
 /** One line of the list: a heading (chosen, matches, a letter) or a city. */

@@ -21,7 +21,7 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(
 export function PolicyPage({ href, title, intro, sections }: { href: string; title: string; intro?: ReactNode; sections: PolicySection[] }) {
     return (
         <div className="overflow-x-clip">
-            <PageHero kicker="Policies" title={title} note={<>Last updated: {new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</>} />
+            <PageHero art="shield" kicker="Policies" title={title} note={<>Last updated: {new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</>} />
             <div className="page-x grid gap-10 py-12 md:py-16 lg:grid-cols-[16rem_minmax(0,1fr)]">
                 <aside className="hidden lg:block">
                     <div className="sticky top-24 space-y-8">

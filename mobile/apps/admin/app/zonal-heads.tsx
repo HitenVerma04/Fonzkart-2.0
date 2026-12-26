@@ -4,9 +4,10 @@ import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { adminApi, useCitiesOverview, useZonalHeads, type ActionResult, type ZonalHead } from '@fonzkart/api';
 import { cleanPhone, displayPhone, emailProblem, nameProblem, passwordProblem, phoneProblem } from '@fonzkart/core';
-import { Button, Card, EmptyState, ErrorState, ListPicker, Loading, Notice, TextField, colors, font, spacing } from '@fonzkart/ui';
+import { Button, Card, EmptyState, ErrorState, ListPicker, Loading, Notice, TextField, font, spacing, makeStyles, useColors } from '@fonzkart/ui';
 
 export default function ZonalHeads() {
+  const styles = useStyles();
   const client = useQueryClient();
   const heads = useZonalHeads();
   const cities = useCitiesOverview();
@@ -73,7 +74,7 @@ export default function ZonalHeads() {
             {message ? <Notice tone={message.tone} text={message.text} /> : null}
           </View>
         }
-        ListEmptyComponent={<EmptyState message="No zonal heads yet." />}
+        ListEmptyComponent={<EmptyState icon="hub" message="No zonal heads yet." />}
         renderItem={({ item: z }) => (
           <Card title={z.name}>
             <Text style={styles.muted}>{[z.email, z.phone ? displayPhone(z.phone) : null].filter(Boolean).join(' · ')}</Text>
@@ -107,11 +108,11 @@ export default function ZonalHeads() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   list: { padding: spacing.lg, gap: spacing.md, maxWidth: 900, width: '100%', alignSelf: 'center', flexGrow: 1 },
   head: { gap: spacing.md, marginBottom: spacing.xs },
   label: { fontSize: font.small, fontWeight: '700', color: colors.text, marginTop: spacing.xs },
   muted: { fontSize: font.small, color: colors.muted },
   cityRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   city: { fontSize: font.body, color: colors.text },
-});
+}));

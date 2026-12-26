@@ -4,7 +4,7 @@ import Animated, { ZoomIn } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { customerOrdersApi, usePincodeAvailability, usePlaceOrder, useProfile, useQuestionnaire, useQuote, useSession } from '@fonzkart/api';
 import { cleanPincode, describeAnswers, describeBreakdown, formatInr, isCompletePincode, phoneProblem, stepsForDevice } from '@fonzkart/core';
-import { makeStyles, useColors } from '@fonzkart/ui';
+import { Icon3D, makeStyles, useColors } from '@fonzkart/ui';
 import { networkMessage } from '../../src/authFlow';
 import {
   Appear, Button, Card, EmptyState, ErrorState, Icon, LoadingDots, Notice, Page, ProductImage, deviceKindOf, radii, Skeleton,
@@ -142,7 +142,7 @@ export default function Offer() {
       ) : null}
 
       <Appear index={1}>
-        <Card title="Free doorstep pickup" icon="truck">
+        <Card title="Free doorstep pickup" icon="truck" right={<Icon3D name="scooter" size={84} style={styles.pickupArt} />}>
           <TextField
             label="Your pincode"
             value={pincode}
@@ -239,6 +239,7 @@ const useStyles = makeStyles(colors => ({
   checking: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   checkingText: { ...type.small, color: colors.muted },
   request: { gap: 12 },
+  pickupArt: { marginVertical: -18, marginRight: -6 },
   hint: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   small: { ...type.small, color: colors.muted, textAlign: 'center' },
   answersHint: { ...type.small, color: colors.muted, marginTop: -4 },

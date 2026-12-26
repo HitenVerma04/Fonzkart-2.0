@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { redirect } from "next/navigation";
 import OrderManager, { type OrderPermissions } from "@/components/admin/OrderManager";
 import RiderOrderList from "@/components/admin/RiderOrderList";
+import { Piece3D } from '@/components/scene3d/Piece3D';
 import { withoutSecrets } from '@/lib/safe-records';
 import { getCurrentStaff } from '@/lib/staff-access';
 import { backendRequest, usesApi } from '@/lib/backend';
@@ -114,7 +115,8 @@ function OrdersView({ filtered, role, territory, routablePartners, pincodes, chi
     filtered: boolean; role: string; territory: string; routablePartners: string; pincodes: string; children: React.ReactNode;
 }) {
     return (
-        <div className="space-y-6">
+        <div className="relative space-y-6">
+            <Piece3D name="hub" eager className="absolute -top-8 right-0 hidden h-44 w-44 lg:block" />
             <h1 className="text-3xl font-black tracking-tight bg-gradient-to-r from-slate-900 to-slate-500 dark:from-white dark:to-slate-400 bg-clip-text text-transparent uppercase">
                 {filtered ? `Orders for Field Executive` : `Manage Orders`}
             </h1>

@@ -2,9 +2,10 @@
 import { ScrollView, StyleSheet, Text } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEmailMessage } from '@fonzkart/api';
-import { Button, Card, ErrorState, InfoRow, Loading, colors, font, formatDateTime, spacing } from '@fonzkart/ui';
+import { Button, Card, ErrorState, InfoRow, Loading, font, formatDateTime, spacing, makeStyles, useColors } from '@fonzkart/ui';
 
 export default function EmailMessage() {
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const message = useEmailMessage(id);
@@ -30,7 +31,7 @@ export default function EmailMessage() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   page: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md, maxWidth: 900, width: '100%', alignSelf: 'center' },
   body: { fontSize: font.body, color: colors.text, lineHeight: 22 },
-});
+}));

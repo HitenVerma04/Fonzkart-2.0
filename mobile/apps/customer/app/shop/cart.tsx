@@ -33,7 +33,7 @@ export default function Cart() {
   if (store.isError) return <ErrorState error={store.error} onRetry={() => store.refetch()} />;
   if (!totals.count) {
     return (
-      <EmptyState icon="orders" title="Your cart is empty" message="Add a screen guard for your phone to get started."
+      <EmptyState art="cart" title="Your cart is empty" message="Add a screen guard for your phone to get started."
         action={{ label: 'Browse screen guards', onPress: () => router.navigate('/screen-guard') }} />
     );
   }

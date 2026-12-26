@@ -6,7 +6,7 @@ import { FlatList, Image, RefreshControl, StyleSheet, Switch, Text, View } from 
 import { useQueryClient } from '@tanstack/react-query';
 import { carouselApi, contentKeys, useCarouselAdmin, type CarouselSlide, type CarouselSlideInput } from '@fonzkart/api';
 import { SELL_CATEGORIES, categoryName, imageUrl } from '@fonzkart/core';
-import { Button, Card, EmptyState, ErrorState, ListPicker, Loading, Notice, TextField, colors, font, radius, spacing } from '@fonzkart/ui';
+import { Button, Card, EmptyState, ErrorState, ListPicker, Loading, Notice, TextField, font, radius, spacing, makeStyles, useColors } from '@fonzkart/ui';
 import { ImageField } from '../src/ImageField';
 
 const MAX_TITLE = 60;
@@ -14,6 +14,8 @@ const MAX_TEXT = 120;
 const EMPTY: CarouselSlideInput = { imageUrl: '', title: '', subtitle: '', category: null, isActive: true };
 
 export default function CarouselEditor() {
+  const colors = useColors();
+  const styles = useStyles();
   const client = useQueryClient();
   const slides = useCarouselAdmin();
   const [editing, setEditing] = useState<CarouselSlide | 'new' | null>(null);
@@ -123,7 +125,7 @@ export default function CarouselEditor() {
             ) : <Button title="Add a card" onPress={() => open('new')} />}
           </View>
         }
-        ListEmptyComponent={<EmptyState message="No cards yet. The carousel is hidden in the app until you add one." />}
+        ListEmptyComponent={<EmptyState icon="control" message="No cards yet. The carousel is hidden in the app until you add one." />}
         renderItem={({ item, index }) => (
           <View style={[styles.slide, !item.isActive && styles.hidden]}>
             <Thumb uri={item.imageUrl} />
@@ -161,12 +163,14 @@ export default function CarouselEditor() {
 }
 
 function Thumb({ uri }: { uri: string }) {
+  const styles = useStyles();
   const url = imageUrl(uri);
   return url ? <Image source={{ uri: url }} style={styles.thumb} resizeMode="cover" /> : <View style={styles.thumb} />;
 }
 
 /** Roughly how the card looks in the Customer app (2:1, as in HomeCarousel there). */
 function Preview({ slide }: { slide: CarouselSlideInput }) {
+  const styles = useStyles();
   const url = imageUrl(slide.imageUrl);
   return (
     <View style={styles.preview}>
@@ -180,7 +184,7 @@ function Preview({ slide }: { slide: CarouselSlideInput }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   list: { padding: spacing.lg, gap: spacing.sm, maxWidth: 900, width: '100%', alignSelf: 'center', flexGrow: 1 },
   head: { gap: spacing.md, marginBottom: spacing.xs },
   row: { flexDirection: 'row', gap: spacing.md },
@@ -198,4 +202,4 @@ const styles = StyleSheet.create({
   previewText: { padding: spacing.md, gap: 2 },
   previewTitle: { fontSize: font.heading, fontWeight: '800', color: colors.white },
   previewSubtitle: { fontSize: font.small, color: colors.white, opacity: 0.9 },
-});
+}));

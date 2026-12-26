@@ -30,3 +30,5 @@ export { InAppNotifier } from './InAppNotice';
 export { usePhonePush, type PushData } from './phonePush';
 export { TAB_BAR_SPACE, TabBar, type TabItem } from './TabBar';
 export { useSlidingPill } from './SlidingPill';
+export { staffDarkColors, staffPalettes } from './staffTheme';
+export { Icon3D, IconBanner, IconCard, IconCardGrid, stageIcon, type Icon3DName } from './Icon3D';

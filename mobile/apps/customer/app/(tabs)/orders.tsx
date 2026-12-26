@@ -6,7 +6,7 @@ import {
   type ShopOrder,
 } from '@fonzkart/api';
 import { formatInr, formatInrRange } from '@fonzkart/core';
-import { formatDateTime, makeStyles, useColors } from '@fonzkart/ui';
+import { Icon3D, formatDateTime, makeStyles, useColors, type Icon3DName } from '@fonzkart/ui';
 import {
   EmptyState, ErrorState, Icon, MAX_CONTENT, OrderCard, PAGE_PADDING, radii, Segmented, SkeletonRows, SkeletonScreen, TabTitle, Tap,
   type, useDesign, useTabBarSpace,
@@ -15,6 +15,8 @@ import { RepairStatusBadge, ShopStatusBadge } from '../../src/shop/ShopBits';
 import { visitDay } from '../../src/shop/visitDay';
 
 type Kind = 'pickups' | 'shop' | 'bought' | 'repairs';
+
+const ART: Record<Kind, Icon3DName> = { pickups: 'parcel', shop: 'shield', bought: 'shop', repairs: 'repair' };
 
 export default function MyOrders() {
   const colors = useColors();
@@ -128,7 +130,8 @@ export default function MyOrders() {
 
   return (
     <View style={styles.screen}>
-      <TabTitle title="My orders" subtitle={count ? `${count} order${count === 1 ? '' : 's'}` : undefined} />
+      <TabTitle title="My orders" subtitle={count ? `${count} order${count === 1 ? '' : 's'}` : undefined}
+        right={<Icon3D name={ART[kind]} size={92} style={styles.titleArt} />} />
       {signedIn ? (
         <View style={styles.switcher}>
           <Segmented<Kind> value={kind} onChange={setKind}
@@ -217,6 +220,7 @@ function ShopOrderCard({ order, onPress }: { order: ShopOrder; onPress: () => vo
 }
 
 const useStyles = makeStyles(colors => ({
+  titleArt: { marginVertical: -14 },
   screen: { flex: 1, backgroundColor: colors.background },
   pad: { padding: PAGE_PADDING },
   switcher: { paddingHorizontal: PAGE_PADDING, paddingBottom: 8, maxWidth: MAX_CONTENT, width: '100%', alignSelf: 'center' },

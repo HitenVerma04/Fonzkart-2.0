@@ -9,7 +9,7 @@ import {
   ORDER_STATUS, displayPhone, failureReasonOf, orderRef, formatInr, imageUrl, isAssignable, isCompleted, isFailed, normalizeStatus,
   parseAnswers, payoutOf, pendingPaymentConfirmOf, pendingPriceConfirmOf, priceReviewOf, telHref, trackerSteps,
 } from '@fonzkart/core';
-import { Button, Card, EmptyState, ErrorState, InfoRow, ListPicker, Loading, Notice, StatusBadge, TextPrompt, Tracker, font, formatDateTime, spacing, makeStyles, useColors } from '@fonzkart/ui';
+import { Button, Card, EmptyState, ErrorState, Icon3D, InfoRow, ListPicker, Loading, Notice, StatusBadge, TextPrompt, Tracker, font, formatDateTime, spacing, stageIcon, makeStyles, useColors } from '@fonzkart/ui';
 
 type Prompt = 'approveOther' | 'reject' | 'fail' | 'paid' | null;
 
@@ -93,8 +93,13 @@ export function StaffOrderDetail({ orderId, onDeleted }: { orderId: string; onDe
     <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.page}
       refreshControl={<RefreshControl refreshing={page.isRefetching} onRefresh={() => void page.refetch()} />}>
       <Card title={`Order ${orderRef(o)}`} right={<StatusBadge status={o.status} audience="staff" />}>
-        <Text style={styles.device}>{o.device}</Text>
-        <Text style={styles.price}>{formatInr(o.price)}</Text>
+        <View style={styles.top}>
+          <View style={styles.topText}>
+            <Text style={styles.device}>{o.device}</Text>
+            <Text style={styles.price}>{formatInr(o.price)}</Text>
+          </View>
+          <Icon3D name={stageIcon(o.status)} size={96} style={styles.topIcon} />
+        </View>
         {status === ORDER_STATUS.PRICE_REVIEW && review?.pickAnyway ? (
           // The executive asks to pick up although something does not match: what the app found and their reason.
           <Notice text={`The executive asks to pick up anyway at ${formatInr(review.requestedPrice)}`
@@ -126,6 +131,10 @@ export function StaffOrderDetail({ orderId, onDeleted }: { orderId: string; onDe
 
       <Card title="Progress">
         <Tracker steps={trackerSteps({ ...o, executive: executive ? { name: executive.name } : null })} />
+        <View style={styles.people}>
+          <Person label="Partner" name={partnerIsMe ? 'You' : partner?.name ?? (o.partnerId ? 'Another partner' : null)} empty="Not yet" />
+          <Person label="Executive" name={executive?.name ?? (o.riderId ? 'Another team' : null)} empty="Not yet" />
+        </View>
       </Card>
 
       <Card title="Customer">
@@ -256,12 +265,41 @@ export function StaffOrderDetail({ orderId, onDeleted }: { orderId: string; onDe
   }
 }
 
+/** Who has the order, under its progress: a round initial, the role and the name (or what is still missing). */
+function Person({ label, name, empty }: { label: string; name: string | null | undefined; empty: string }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.person} accessible accessibilityLabel={`${label}: ${name ?? empty}`}>
+      <View style={[styles.avatar, !name && styles.avatarEmpty]}>
+        <Text style={[styles.avatarText, !name && styles.avatarTextEmpty]}>{name ? name.trim().charAt(0).toUpperCase() : "?"}</Text>
+      </View>
+      <View style={styles.personText}>
+        <Text style={styles.personLabel}>{label}</Text>
+        <Text style={[styles.personName, !name && styles.personEmpty]} numberOfLines={1}>{name ?? empty}</Text>
+      </View>
+    </View>
+  );
+}
+
 const useStyles = makeStyles(colors => ({
   page: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.lg, maxWidth: 720, width: '100%', alignSelf: 'center' },
+  top: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  topText: { flex: 1, gap: 2 },
+  topIcon: { marginVertical: -8 },
   device: { fontSize: font.heading, fontWeight: '800', color: colors.navy },
   price: { fontSize: 28, fontWeight: '800', color: colors.green },
   muted: { fontSize: font.small, color: colors.muted },
   actions: { gap: spacing.sm },
   photos: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   photo: { width: 88, height: 88, borderRadius: 8, backgroundColor: colors.placeholder },
+  people: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.md, paddingTop: spacing.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  person: { flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.sm, backgroundColor: colors.background, borderRadius: 12, borderWidth: 1, borderColor: colors.border, padding: spacing.sm + 2 },
+  avatar: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.greenTint, alignItems: "center", justifyContent: "center" },
+  avatarEmpty: { backgroundColor: colors.placeholder },
+  avatarText: { fontSize: font.body, fontWeight: "800", color: colors.greenDark },
+  avatarTextEmpty: { color: colors.muted },
+  personText: { flex: 1, minWidth: 0 },
+  personLabel: { fontSize: font.tiny, fontWeight: "700", color: colors.muted, textTransform: "uppercase", letterSpacing: 0.6 },
+  personName: { fontSize: font.small + 1, fontWeight: "700", color: colors.text },
+  personEmpty: { color: colors.muted, fontWeight: "600" },
 }));

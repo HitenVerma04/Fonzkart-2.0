@@ -2,11 +2,9 @@
 // glass: the page can be seen through it and does nothing, and only the "Coming soon" card on top can be used.
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
-import { makeStyles, useColors } from '@fonzkart/ui';
-import { useLoop } from '../categoryArt/motion';
-import { Appear, Button, Glass, Icon, radii, type, useDesign, useTabBarSpace, type IconName } from '../design';
+import { Icon3D, makeStyles, type Icon3DName } from '@fonzkart/ui';
+import { Appear, Button, Glass, radii, type, useDesign, useTabBarSpace } from '../design';
 
 /**
  * Shown as "Coming soon" whatever the admin switches say, so the stock and prices can be set up before opening.
@@ -15,21 +13,16 @@ import { Appear, Button, Glass, Icon, radii, type, useDesign, useTabBarSpace, ty
 export const COMING_SOON: Record<'buy' | 'repair', boolean> = { buy: true, repair: true };
 
 /** Lay over a tab's page (after it, in the same parent). Wrap the page itself in <Behind soon>. */
-export function ComingSoonOverlay({ icon, title, message }: { icon: IconName; title: string; message: string }) {
-  const colors = useColors();
+export function ComingSoonOverlay({ art, title, message }: { art: Icon3DName; title: string; message: string }) {
   const d = useDesign();
   const styles = useStyles();
   const router = useRouter();
   const bottom = useTabBarSpace();
-  const t = useLoop(3);
-  const float = useAnimatedStyle(() => ({ transform: [{ translateY: -6 * t.value }] }));
   return (
     <View style={[StyleSheet.absoluteFill, styles.glass, { backgroundColor: d.glass.fill, paddingBottom: bottom }]} accessibilityViewIsModal>
       <Appear index={0} style={styles.cardWrap}>
         <Glass strong radius={radii.xl} shadow="lg" style={styles.card}>
-          <Animated.View style={[styles.badge, { boxShadow: d.shadow.green }, float]}>
-            <Icon name={icon} color={colors.green} size={40} filled />
-          </Animated.View>
+          <Icon3D name={art} size={168} style={styles.art} />
           <View style={styles.pill}><Text style={[styles.soon, { color: d.onGreen }]} maxFontSizeMultiplier={1.3}>Coming soon</Text></View>
           <Text style={styles.title} accessibilityRole="header">{title}</Text>
           <Text style={styles.message}>{message}</Text>
@@ -56,10 +49,7 @@ const useStyles = makeStyles(colors => ({
   glass: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
   cardWrap: { width: '100%', maxWidth: 360 },
   card: { alignItems: 'center', paddingHorizontal: 22, paddingTop: 28, paddingBottom: 22, gap: 8 },
-  badge: {
-    width: 88, height: 88, borderRadius: 44, backgroundColor: colors.greenTint, borderWidth: 1, borderColor: colors.greenBorder,
-    alignItems: 'center', justifyContent: 'center', marginBottom: 10,
-  },
+  art: { marginTop: -14 },
   pill: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: radii.pill, backgroundColor: colors.green },
   soon: { ...type.tiny, textTransform: 'uppercase' },
   title: { ...type.title, color: colors.navy, textAlign: 'center', marginTop: 4 },

@@ -100,7 +100,7 @@ export default function Buy() {
         />
       </Behind>
       {COMING_SOON.buy ? (
-        <ComingSoonOverlay icon="buy" title="Refurbished devices"
+        <ComingSoonOverlay art="shop" title="Refurbished devices"
           message="Checked refurbished phones with a warranty, delivered to your door. Until then, sell your old phone in minutes." />
       ) : null}
     </View>

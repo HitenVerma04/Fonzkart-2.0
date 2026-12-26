@@ -8,7 +8,7 @@ import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'rea
 import { useQueryClient } from '@tanstack/react-query';
 import { adminApi, usePartnersOverview, useRidersOverview, useSession, type ActionResult, type City, type PartnerOverviewItem, type TeamRider } from '@fonzkart/api';
 import { cleanPhone, displayPhone, emailProblem, nameProblem, passwordProblem, phoneProblem } from '@fonzkart/core';
-import { Button, Card, EmptyState, ErrorState, InfoRow, ListPicker, Loading, Notice, SearchField, Segmented, TextField, colors, font, formatDateTime, radius, spacing } from '@fonzkart/ui';
+import { Button, Card, EmptyState, ErrorState, InfoRow, ListPicker, Loading, Notice, SearchField, Segmented, TextField, font, formatDateTime, radius, spacing, makeStyles, useColors } from '@fonzkart/ui';
 import { CityChecklist } from '../src/CityChecklist';
 import { PincodeEditor } from '../src/PincodeEditor';
 
@@ -22,6 +22,7 @@ const citiesOf = (p: PartnerOverviewItem): City[] => (p.cities?.length ? p.citie
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 export default function Partners() {
+  const styles = useStyles();
   const client = useQueryClient();
   const { session } = useSession();
   const data = usePartnersOverview();
@@ -176,7 +177,7 @@ export default function Partners() {
         refreshControl={<RefreshControl refreshing={data.isRefetching} onRefresh={() => void data.refetch()} />}
         ListHeaderComponent={header}
         ListEmptyComponent={mode === 'list'
-          ? <EmptyState message={query.trim() ? `No partner matches "${query.trim()}".` : 'No partners yet. Add one under New partner.'} />
+          ? <EmptyState icon="shop" message={query.trim() ? `No partner matches "${query.trim()}".` : 'No partners yet. Add one under New partner.'} />
           : undefined}
         renderItem={({ item: p }) => {
           const expanded = open.has(p.id);
@@ -308,6 +309,7 @@ function Duty({ label, action, onPress, hidden, last, children }: {
   last?: boolean;
   children: ReactNode;
 }) {
+  const styles = useStyles();
   return (
     <View style={[styles.duty, !last && styles.dutyLine]}>
       <View style={styles.dutyHead}>
@@ -324,6 +326,7 @@ function Duty({ label, action, onPress, hidden, last, children }: {
 }
 
 function UpgradeForm({ busy, cities, onSubmit }: { busy: boolean; cities: { id: string; name: string }[]; onSubmit: (email: string, cityId?: string) => void }) {
+  const styles = useStyles();
   const [email, setEmail] = useState('');
   const [cityId, setCityId] = useState<string | undefined>();
   const [picking, setPicking] = useState(false);
@@ -342,7 +345,7 @@ function UpgradeForm({ busy, cities, onSubmit }: { busy: boolean; cities: { id: 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   list: { padding: spacing.lg, gap: spacing.md, maxWidth: 900, width: '100%', alignSelf: 'center', flexGrow: 1 },
   head: { gap: spacing.md, marginBottom: spacing.xs },
   muted: { fontSize: font.small, color: colors.muted },
@@ -382,4 +385,4 @@ const styles = StyleSheet.create({
   pickerValue: { flex: 1, fontSize: font.body, fontWeight: '600', color: colors.text },
   pickerEmpty: { flex: 1, fontSize: font.body, color: colors.muted },
   error: { fontSize: font.small, fontWeight: '600', color: colors.danger },
-});
+}));

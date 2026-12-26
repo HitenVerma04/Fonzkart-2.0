@@ -7,9 +7,10 @@ import { useLocalSearchParams } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { WALLET_PAYOUT_LABELS, usePartnerWallet, walletApi, walletEntryLabel, walletError } from '@fonzkart/api';
 import { displayPhone, formatInr } from '@fonzkart/core';
-import { Button, Card, EmptyState, ErrorState, InfoRow, Loading, Notice, TextField, colors, font, formatDateTime, spacing } from '@fonzkart/ui';
+import { Button, Card, EmptyState, ErrorState, InfoRow, Loading, Notice, TextField, font, formatDateTime, spacing, makeStyles, useColors } from '@fonzkart/ui';
 
 export default function PartnerWalletAdmin() {
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const wallet = usePartnerWallet(id);
   const client = useQueryClient();
@@ -87,13 +88,13 @@ export default function PartnerWalletAdmin() {
               <Text style={styles.label}>{shown > 0 ? '+' : shown < 0 ? '−' : ''}{formatInr(Math.abs(shown))}</Text>
             </View>
           );
-        }) : <EmptyState message="No entries yet." />}
+        }) : <EmptyState icon="wallet" message="No entries yet." />}
       </Card>
     </ScrollView>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   page: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.lg, maxWidth: 720, width: '100%', alignSelf: 'center' },
   balance: { fontSize: 30, fontWeight: '800', color: colors.navy, marginTop: spacing.sm },
   muted: { fontSize: font.small, color: colors.muted },
@@ -101,4 +102,4 @@ const styles = StyleSheet.create({
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.sm },
   entry: { flexDirection: 'row', gap: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   flex: { flex: 1, gap: 2 },
-});
+}));

@@ -1,6 +1,6 @@
 // Home, laid out like Blinkit's: a header (white, or near-black in dark mode) with the animated Fonzkart "F", the name,
 // "Buy • Sell • Repair • Refurbish", the bell, profile and the search bar; then "Pick up where you left off" (when a valuation was left part-way), the
-// carousel, "Sell this phone" (Cashify's), the animated sell categories, Repair & Protect, a row of top phone brands,
+// carousel, "Sell this phone" (Cashify's), the animated sell categories, how selling works in four 3D cards, Repair & Protect, a row of top phone brands,
 // the Fonzkart promise in a dark card (CRED's style), and at the very bottom the brand sign-off (Bengaluru live, the
 // other cities coming soon). While the Winter theme is on, snow falls over the page and the cards, the search bar and
 // the brand tiles wear snow.
@@ -26,6 +26,7 @@ import {
 import { HomeCarousel } from '../../src/HomeCarousel';
 import { FactoryBackground } from '../../src/home/FactoryBackground';
 import { HeroLogo } from '../../src/home/HeroLogo';
+import { HowItWorks } from '../../src/home/HowItWorks';
 import { BrandSignOff } from '../../src/home/BrandSignOff';
 import { ResumeCard } from '../../src/home/ResumeCard';
 import { PromiseCard } from '../../src/home/sections';
@@ -216,6 +217,8 @@ export default function Home() {
             ))}
           </View>
         </Appear>
+
+        <Appear index={2}><HowItWorks winter={winter} /></Appear>
 
         <Appear index={2} style={styles.block}>
           <SectionHeader big title="Bulk Orders" subtitle="For businesses: sell your company's devices in bulk" />

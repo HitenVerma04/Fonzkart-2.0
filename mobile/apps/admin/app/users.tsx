@@ -7,13 +7,14 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { adminApi, useStaffDirectory, type ActionResult, type StaffUser } from '@fonzkart/api';
 import { displayPhone } from '@fonzkart/core';
-import { Button, Card, ErrorState, Loading, Notice, Segmented, TextField, colors, font, radius, spacing } from '@fonzkart/ui';
+import { Button, Card, ErrorState, Loading, Notice, Segmented, TextField, font, radius, spacing, makeStyles, useColors } from '@fonzkart/ui';
 
 type Grant = 'admin' | 'zonal' | 'rm';
 type Removed = { user: StaffUser; role: string; restore: () => Promise<ActionResult> };
 const UNDO_SECONDS = 15;
 
 export default function Users() {
+  const styles = useStyles();
   const client = useQueryClient();
   const directory = useStaffDirectory();
   const [grant, setGrant] = useState<Grant>('rm');
@@ -120,7 +121,7 @@ export default function Users() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   page: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md, maxWidth: 900, width: '100%', alignSelf: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   flex: { flex: 1 },
@@ -132,4 +133,4 @@ const styles = StyleSheet.create({
   },
   undoText: { flex: 1, fontSize: font.small, color: colors.white },
   undoButton: { fontSize: font.small, fontWeight: '800', color: '#4ade80', letterSpacing: 0.6 },
-});
+}));

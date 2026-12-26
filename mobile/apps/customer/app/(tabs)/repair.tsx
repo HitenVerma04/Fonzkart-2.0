@@ -110,7 +110,7 @@ export default function Repair() {
         />
       </Behind>
       {COMING_SOON.repair ? (
-        <ComingSoonOverlay icon="repair" title="Doorstep phone repair"
+        <ComingSoonOverlay art="repair" title="Doorstep phone repair"
           message="Phone repairs at your home or office, with the price shown before you book. Until then, sell your old phone in minutes." />
       ) : null}
     </View>

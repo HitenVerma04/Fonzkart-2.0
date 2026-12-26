@@ -1,16 +1,15 @@
 // The Partner app's home screens, piece by piece: a still doodle background made for the screen from the launch
-// intro's doodles, a header with the greeting, count tiles that pick a list, pickup cards, an empty state with a
-// doodle and an account sheet. Same paper, ink and green as the intro; the background never moves once the app is
-// open (only the tab highlights slide).
+// intro's doodles, a header with the greeting, count tiles that pick a list, pickup cards, an empty state and an
+// account sheet, with the moving 3D icons. Same paper, ink and green as the intro; the background never moves once the app is
+// open (only the 3D icons and the tab highlights do).
 import type { ReactNode } from 'react';
 import { Animated, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { G } from 'react-native-svg';
 import { formatInr, statusLabel } from '@fonzkart/core';
-import { StatusBadge, useSlidingPill, font, radius, spacing, makeStyles, useColors, useTheme, type ThemePreference } from '@fonzkart/ui';
+import { Icon3D, StatusBadge, useSlidingPill, font, radius, spacing, makeStyles, useColors, useTheme, type Icon3DName, type ThemePreference } from '@fonzkart/ui';
 import { DoodleWall } from '../launch/DoodleWall';
-import { Paths, launchVariant } from '../launch/LiveScene';
-import { INK, Pen, riderSprite } from '../launch/scene';
+import { launchVariant } from '../launch/LiveScene';
+import { INK } from '../launch/scene';
 import { Icon, deviceIcon, type IconName } from './icons';
 
 /** The widest a home screen's content gets (tablets, the web). */
@@ -86,9 +85,11 @@ export function RolePill({ look: base }: { look: RoleLook }) {
 }
 
 /** The top of a home screen: greeting, name, the inbox and account buttons, a summary line, then `children`. */
-export function HomeHeader({ name, summary, unread, onInbox, onAccount, look, children }: {
+export function HomeHeader({ name, summary, art, unread, onInbox, onAccount, look, children }: {
   name: string;
   summary: string;
+  /** The moving 3D object beside the summary. */
+  art: Icon3DName;
   unread: number;
   onInbox: () => void;
   onAccount: () => void;
@@ -111,7 +112,10 @@ export function HomeHeader({ name, summary, unread, onInbox, onAccount, look, ch
         <RoundButton icon="bell" label="Notifications" badge={unread} onPress={onInbox} />
         <RoundButton icon="user" label="Profile" onPress={onAccount} />
       </View>
-      <Text style={styles.summary}>{summary}</Text>
+      <View style={styles.artRow}>
+        <Text style={[styles.summary, { flex: 1 }]}>{summary}</Text>
+        <Icon3D name={art} size={112} style={styles.art} />
+      </View>
       {children}
     </View>
   );
@@ -168,7 +172,7 @@ export function LinkChips({ items }: { items: { icon: IconName; label: string; o
 
 /** Two big tiles side by side for what needs doing now; one with work waiting says so. Picks the list. */
 export function FocusTiles<T extends string>({ items, value, onChange }: {
-  items: { id: T; label: string; hint: string; count: number; icon: IconName }[];
+  items: { id: T; label: string; hint: string; count: number; icon: Icon3DName }[];
   value: T;
   onChange: (id: T) => void;
 }) {
@@ -184,7 +188,7 @@ export function FocusTiles<T extends string>({ items, value, onChange }: {
             accessibilityLabel={`${item.label}: ${item.count}`}
             style={({ pressed }) => [styles.focus, on && styles.focusOn, on && scheme === 'dark' && styles.focusOnDark, pressed && !on && styles.tilePressed]}>
             <View style={styles.focusTop}>
-              <View style={[styles.focusIcon, on && styles.focusIconOn]}><Icon name={item.icon} size={22} /></View>
+              <Icon3D name={item.icon} size={64} style={styles.focusIcon} />
               <Text style={[styles.focusCount, on && styles.tileCountOn]}>{item.count}</Text>
             </View>
             <View style={styles.focusLabelRow}>
@@ -283,33 +287,11 @@ export function JobCard({ device, orderRef, customer, price, status, lines, flag
   );
 }
 
-/** The little doodle for an empty list: a delivery partner waiting by a parcel and a tree. */
-function EmptyDoodle() {
-  const pen = new Pen(915, [60, 56]);
-  pen.shadowLean = [2, 1.5];
-  // a tree behind, a parcel in front
-  const foot = pen.at(-40, 10), top = pen.at(-40, 10, 15);
-  pen.shadow(-39, 11, 7, 5, 14);
-  pen.lines([foot, top], 'ink', 1.4);
-  pen.blob([top[0], top[1] - 6], 9, 9.5, 'leaf', 'green', 1.4);
-  pen.shadow(35, -9, 6, 6, 6);
-  pen.block(30, -14, 0, 39, -5, 8, { top: 'leaf', left: 'leaf', right: 'leafDeep', ink: 'green' });
-  pen.sparkle([104, 22], 4, 'faint');
-  pen.sparkle([30, 20], 3, 'green', 1);
-  return (
-    <Svg width={150} height={110} viewBox="0 0 120 88">
-      <Paths shapes={pen.shapes} />
-      <G transform="translate(34 20)">
-        <Paths shapes={riderSprite('x+')} />
-      </G>
-    </Svg>
-  );
-}
-
 /** The top of a second or third page: its title, a note, and the notifications button. */
-export function PageHeader({ title, note, unread, onInbox, onAccount, look }: {
+export function PageHeader({ title, note, art, unread, onInbox, onAccount, look }: {
   title: string;
   note?: string;
+  art: Icon3DName;
   unread: number;
   onInbox: () => void;
   onAccount: () => void;
@@ -325,7 +307,10 @@ export function PageHeader({ title, note, unread, onInbox, onAccount, look }: {
         <RoundButton icon="bell" label="Notifications" badge={unread} onPress={onInbox} />
         <RoundButton icon="user" label="Profile" onPress={onAccount} />
       </View>
-      {note ? <Text style={styles.summary}>{note}</Text> : null}
+      <View style={styles.artRow}>
+        <Text style={[styles.summary, { flex: 1 }]}>{note}</Text>
+        <Icon3D name={art} size={104} style={styles.art} />
+      </View>
     </View>
   );
 }
@@ -364,11 +349,11 @@ export function MenuCard({ title, rows }: {
   );
 }
 
-export function EmptyList({ title, message }: { title: string; message: string }) {
+export function EmptyList({ title, message, art }: { title: string; message: string; art: Icon3DName }) {
   const styles = useStyles();
   return (
     <View style={styles.empty}>
-      <EmptyDoodle />
+      <Icon3D name={art} size={130} />
       <Text style={styles.emptyTitle}>{title}</Text>
       <Text style={styles.emptyText}>{message}</Text>
     </View>
@@ -475,6 +460,8 @@ const useStyles = makeStyles(colors => ({
   topRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   kicker: { fontSize: font.small, fontWeight: '700', color: colors.greenDark, letterSpacing: 0.2 },
   name: { fontSize: 28, lineHeight: 34, fontWeight: '800', color: colors.navy, letterSpacing: -0.4 },
+  artRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  art: { marginVertical: -14, marginRight: -4 },
   summary: { fontSize: font.small + 1, lineHeight: 20, color: colors.muted },
   round: {
     width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center',
@@ -506,11 +493,7 @@ const useStyles = makeStyles(colors => ({
   // Dark mode: a quieter outline, no glow.
   focusOnDark: { backgroundColor: '#1d3529', borderColor: 'rgba(106,211,148,0.45)' },
   focusTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 2 },
-  focusIcon: {
-    width: 40, height: 40, borderRadius: 20, backgroundColor: colors.placeholder, borderWidth: 1, borderColor: colors.border,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  focusIconOn: { backgroundColor: colors.surface, borderColor: colors.greenBorder },
+  focusIcon: { margin: -6 },
   focusCount: { fontSize: 28, fontWeight: '800', color: colors.navy },
   focusLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   waitingDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#f59e0b' },

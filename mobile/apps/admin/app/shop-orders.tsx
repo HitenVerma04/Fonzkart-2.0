@@ -5,11 +5,12 @@ import { Alert, FlatList, Platform, RefreshControl, StyleSheet, Text, View } fro
 import { useQueryClient } from '@tanstack/react-query';
 import { SHOP_ORDER_STATUSES, shopAdminApi, shopKeys, useShopAdminOrders, type ShopOrder, type ShopOrderStatus } from '@fonzkart/api';
 import { formatInr } from '@fonzkart/core';
-import { EmptyState, ErrorState, Loading, Notice, Segmented, colors, font, formatDateTime, radius, spacing } from '@fonzkart/ui';
+import { EmptyState, ErrorState, Loading, Notice, Segmented, font, formatDateTime, radius, spacing, makeStyles, useColors } from '@fonzkart/ui';
 
 const statusLabel = (id: string) => SHOP_ORDER_STATUSES.find(s => s.id === id)?.label ?? id;
 
 export default function ShopOrders() {
+  const styles = useStyles();
   const client = useQueryClient();
   const orders = useShopAdminOrders();
   const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
@@ -94,7 +95,7 @@ export default function ShopOrders() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   list: { padding: spacing.lg, gap: spacing.sm, maxWidth: 900, width: '100%', alignSelf: 'center', flexGrow: 1 },
   head: { gap: spacing.md, marginBottom: spacing.xs },
   order: { gap: spacing.xs, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md },
@@ -109,4 +110,4 @@ const styles = StyleSheet.create({
   itemName: { flex: 1, fontSize: font.small, color: colors.text },
   itemPrice: { fontSize: font.small, fontWeight: '700', color: colors.text },
   total: { fontSize: font.heading, fontWeight: '800', color: colors.green },
-});
+}));

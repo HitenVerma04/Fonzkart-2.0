@@ -1,7 +1,7 @@
 // Messages: inline notices, and the empty and error states that fill a screen.
 import { Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
-import { makeStyles, useColors } from '@fonzkart/ui';
+import { Icon3D, makeStyles, useColors, type Icon3DName } from '@fonzkart/ui';
 import { Button } from './Button';
 import { Icon, type IconName } from './Icon';
 import { radii, type } from './tokens';
@@ -27,8 +27,15 @@ export function Notice({ text, tone = 'info' }: { text: string; tone?: Tone }) {
   );
 }
 
-export function EmptyState({ icon = 'box', title, message, action }: {
+/** The moving 3D picture that goes with an empty screen's icon. */
+const ART: Partial<Record<IconName, Icon3DName>> = {
+  orders: 'parcel', box: 'parcel', buy: 'shop', repair: 'repair', shield: 'shield', lock: 'shield', bell: 'bell', auto: 'phone', search: 'inspect',
+};
+
+/** `art` picks another 3D picture than the icon's own. */
+export function EmptyState({ icon = 'box', art = ART[icon], title, message, action }: {
   icon?: IconName;
+  art?: Icon3DName;
   title?: string;
   message: string;
   action?: { label: string; onPress: () => void };
@@ -37,9 +44,11 @@ export function EmptyState({ icon = 'box', title, message, action }: {
   const styles = useStyles();
   return (
     <Animated.View entering={FadeIn.duration(300)} style={styles.center}>
-      <View style={styles.badge}>
-        <Icon name={icon} color={colors.green} size={34} filled />
-      </View>
+      {art ? <Icon3D name={art} size={156} /> : (
+        <View style={styles.badge}>
+          <Icon name={icon} color={colors.green} size={34} filled />
+        </View>
+      )}
       {title ? <Text style={styles.title}>{title}</Text> : null}
       <Text style={styles.message}>{message}</Text>
       {action ? (

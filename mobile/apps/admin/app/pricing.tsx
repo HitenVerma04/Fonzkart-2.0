@@ -7,7 +7,7 @@ import { FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View 
 import { useQueryClient } from '@tanstack/react-query';
 import { adminApi, adminKeys, usePricingRules, usePricingSettings, useQuestionnaire, type EvaluationRule } from '@fonzkart/api';
 import { pricingRuleRows, questionnaireCategory, type PricingRuleRow } from '@fonzkart/core';
-import { Button, EmptyState, ErrorState, Loading, Notice, Segmented, colors, font, radius, spacing } from '@fonzkart/ui';
+import { Button, EmptyState, ErrorState, Loading, Notice, Segmented, font, radius, spacing, makeStyles, useColors } from '@fonzkart/ui';
 
 import { CATALOG_CATEGORIES as CATEGORIES } from '../src/catalogCategories';
 
@@ -28,6 +28,7 @@ const pct = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(1)}%`;
 const inr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`;
 
 export default function Pricing() {
+  const styles = useStyles();
   const [category, setCategory] = useState<string>('smartphone');
   const questionnaire = useQuestionnaire();
   const rules = usePricingRules(category);
@@ -73,7 +74,7 @@ export default function Pricing() {
           <Text style={styles.muted}>Share of the max value per answer. A ₹ amount is taken on top of the percent.</Text>
         </View>
       }
-      ListEmptyComponent={<EmptyState message="No questions for this category." />}
+      ListEmptyComponent={<EmptyState icon="prices" message="No questions for this category." />}
       renderItem={({ item, index }) => (
         <RuleRow category={category} row={item} builtIn={builtIn(item)} capNote={capNote(item, index)} onMessage={setMessage}
           rule={rules.data.find(r => r.questionKey === item.questionKey && r.answerKey === item.answerKey)} />
@@ -83,6 +84,7 @@ export default function Pricing() {
 }
 
 function MinOffer({ value, onMessage }: { value: number; onMessage: (m: Message) => void }) {
+  const styles = useStyles();
   const client = useQueryClient();
   const [text, setText] = useState(String(value));
   const [busy, setBusy] = useState(false);
@@ -129,6 +131,8 @@ const BRANDS = [
 
 /** What max value a variant should have: launch price × the share its kind of device keeps at its age (server rule). */
 function MaxValueCalculator({ category }: { category: string }) {
+  const colors = useColors();
+  const styles = useStyles();
   const [price, setPrice] = useState('');
   const [launched, setLaunched] = useState('');
   const [brand, setBrand] = useState('apple');
@@ -176,6 +180,7 @@ function RuleRow({ category, row, rule, builtIn, capNote, onMessage }: {
   capNote: string | undefined;
   onMessage: (m: Message) => void;
 }) {
+  const styles = useStyles();
   const client = useQueryClient();
   const percentNow = rule ? rule.deductionPercent : builtIn;
   const amountNow = rule ? rule.deductionAmount : 0;
@@ -253,6 +258,7 @@ function RuleRow({ category, row, rule, builtIn, capNote, onMessage }: {
 }
 
 function Field({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  const styles = useStyles();
   return (
     <View style={styles.field}>
       <Text style={styles.fieldLabel}>{label}</Text>
@@ -262,7 +268,7 @@ function Field({ label, value, onChange }: { label: string; value: string; onCha
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   list: { padding: spacing.lg, gap: spacing.sm, maxWidth: 900, width: '100%', alignSelf: 'center', flexGrow: 1 },
   head: { gap: spacing.sm, marginBottom: spacing.xs },
   card: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md, gap: 6 },
@@ -283,4 +289,4 @@ const styles = StyleSheet.create({
   save: { width: 90 },
   link: { fontSize: font.small, fontWeight: '700', color: colors.greenDark, marginTop: 2 },
   error: { fontSize: font.small, color: colors.danger, fontWeight: '700' },
-});
+}));

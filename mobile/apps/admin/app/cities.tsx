@@ -4,10 +4,12 @@ import { useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, Switch, Text, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { adminApi, useCitiesOverview, type CityWithUsers } from '@fonzkart/api';
-import { Button, Card, EmptyState, ErrorState, Loading, Notice, TextField, colors, font, spacing } from '@fonzkart/ui';
+import { Button, Card, EmptyState, ErrorState, Loading, Notice, TextField, font, spacing, makeStyles, useColors } from '@fonzkart/ui';
 import { PincodeEditor } from '../src/PincodeEditor';
 
 export default function Cities() {
+  const colors = useColors();
+  const styles = useStyles();
   const client = useQueryClient();
   const data = useCitiesOverview();
   const [newCity, setNewCity] = useState('');
@@ -55,7 +57,7 @@ export default function Cities() {
             {message ? <Notice tone={message.tone} text={message.text} /> : null}
           </View>
         }
-        ListEmptyComponent={<EmptyState message="No cities yet." />}
+        ListEmptyComponent={<EmptyState icon="pin" message="No cities yet." />}
         renderItem={({ item: c }) => (
           <Card title={c.name}>
             <View style={styles.toggle}>
@@ -95,10 +97,10 @@ export default function Cities() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   list: { padding: spacing.lg, gap: spacing.md, maxWidth: 900, width: '100%', alignSelf: 'center', flexGrow: 1 },
   head: { gap: spacing.md, marginBottom: spacing.xs },
   toggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   label: { fontSize: font.body, color: colors.text },
   muted: { fontSize: font.small, color: colors.muted },
-});
+}));

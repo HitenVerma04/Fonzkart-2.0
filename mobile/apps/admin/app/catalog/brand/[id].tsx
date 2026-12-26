@@ -4,10 +4,11 @@ import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { catalogAdminApi, useModels, type Model } from '@fonzkart/api';
-import { Button, Card, EmptyState, ErrorState, Loading, Notice, RemoteImage, TextField, colors, font, radius, spacing } from '@fonzkart/ui';
+import { Button, Card, EmptyState, ErrorState, Loading, Notice, RemoteImage, TextField, font, radius, spacing, makeStyles, useColors } from '@fonzkart/ui';
 import { ImageField } from '../../../src/ImageField';
 
 export default function BrandModels() {
+  const styles = useStyles();
   const { id, category, name } = useLocalSearchParams<{ id: string; category: string; name?: string }>();
   const router = useRouter();
   const client = useQueryClient();
@@ -92,7 +93,7 @@ export default function BrandModels() {
           ) : <Button title="Add a model" onPress={() => open('new')} />}
         </View>
       }
-      ListEmptyComponent={<EmptyState message="No models yet." />}
+      ListEmptyComponent={<EmptyState icon="phone" message="No models yet." />}
       renderItem={({ item, index }) => (
         <View style={styles.model}>
           <RemoteImage uri={item.img} label={item.name} size={48} />
@@ -113,7 +114,7 @@ export default function BrandModels() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   list: { padding: spacing.lg, gap: spacing.sm, maxWidth: 900, width: '100%', alignSelf: 'center', flexGrow: 1 },
   head: { gap: spacing.md, marginBottom: spacing.xs },
   title: { fontSize: font.title, fontWeight: '800', color: colors.navy },
@@ -123,4 +124,4 @@ const styles = StyleSheet.create({
   name: { fontSize: font.body, fontWeight: '700', color: colors.text },
   muted: { fontSize: font.small, color: colors.muted },
   actions: { flexDirection: 'row', flexWrap: 'wrap' },
-});
+}));

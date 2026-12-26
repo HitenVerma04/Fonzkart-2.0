@@ -8,7 +8,7 @@ import {
   displayPhone, failureReasonOf, formatInr, isFailed, isPickedUpOrLater, parseAnswers, payoutOf, pendingPriceConfirmOf, priceReviewOf,
   telHref, trackerSteps,
 } from '@fonzkart/core';
-import { formatDateTime, makeStyles, useColors } from '@fonzkart/ui';
+import { Icon3D, formatDateTime, makeStyles, stageIcon, useColors } from '@fonzkart/ui';
 import {
   Appear, Button, Card, ErrorState, IconBadge, InfoRow, Notice, Page, radii, SkeletonCard, SkeletonScreen, StatusBadge,
   Tracker, type, useDesign,
@@ -77,9 +77,14 @@ export default function OrderTracker() {
             <Text style={styles.number}>Sell order</Text>
             <StatusBadge status={o.status} />
           </View>
-          <Text style={styles.device}>{o.device}</Text>
-          <Text style={styles.priceLabel}>Your price</Text>
-          <Text style={styles.price}>{formatInr(o.price)}</Text>
+          <View style={styles.hero}>
+            <View style={styles.heroText}>
+              <Text style={styles.device}>{o.device}</Text>
+              <Text style={styles.priceLabel}>Your price</Text>
+              <Text style={styles.price}>{formatInr(o.price)}</Text>
+            </View>
+            <Icon3D name={stageIcon(o.status)} size={124} style={styles.heroArt} />
+          </View>
           {review?.decision === 'pending' ? (
             <Notice text={`The executive offered ${formatInr(review.requestedPrice)} after checking the device. Fonzkart is reviewing it.`} />
           ) : null}
@@ -139,6 +144,9 @@ const useStyles = makeStyles(colors => ({
   summary: { backgroundColor: colors.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: colors.border, padding: 20, gap: 6 },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
   number: { ...type.small, fontWeight: '700', color: colors.muted },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  heroText: { flex: 1, gap: 6 },
+  heroArt: { marginVertical: -8, marginRight: -8 },
   device: { ...type.title, fontSize: 21, color: colors.navy },
   priceLabel: { ...type.tiny, textTransform: 'uppercase', color: colors.muted, marginTop: 8 },
   price: { fontSize: 36, lineHeight: 42, fontWeight: '800', letterSpacing: -1, color: colors.green },

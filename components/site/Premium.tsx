@@ -1,6 +1,8 @@
 // The site's premium look, shared by the home sections, the bulk page and the info pages (about, contact, policies):
 // the dark "ink" panel with a faint grid and green glows, the kicker + headline section titles, and a page hero.
 import type { ReactNode } from 'react';
+import { Piece3D, type PieceName } from '@/components/scene3d/Piece3D';
+import { Tilt } from '@/components/scene3d/Tilt';
 
 /** The faint grid and soft glows behind a dark ink panel. Put it first inside a `relative overflow-hidden` box. */
 export function GridGlow({ tone = 'emerald' }: { tone?: 'emerald' | 'sky' }) {
@@ -26,17 +28,23 @@ export function SectionHeading({ kicker, title, note, dark = false, align = 'cen
     );
 }
 
-/** The top of an info page: an ink band with the kicker, the title, a line and optional actions or facts under it. */
-export function PageHero({ kicker, title, note, children }: { kicker: string; title: ReactNode; note?: ReactNode; children?: ReactNode }) {
+/**
+ * The top of an info page: an ink band with the kicker, the title, a line and optional actions or facts under it.
+ * `art` is a moving 3D picture on the right (not on phones, where the text needs the room).
+ */
+export function PageHero({ kicker, title, note, art, children }: { kicker: string; title: ReactNode; note?: ReactNode; art?: PieceName; children?: ReactNode }) {
     return (
         <section className="relative overflow-hidden bg-[#070b14] text-white">
             <GridGlow />
-            <div className="page-x relative py-16 md:py-24">
+            <Tilt className="page-x relative flex items-center justify-between gap-10 py-16 md:py-24">
+              <div className="min-w-0 flex-1">
                 <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-xs font-black uppercase tracking-[0.2em] text-emerald-200">{kicker}</span>
                 <h1 className="mt-6 max-w-3xl text-4xl font-black leading-[1.05] tracking-tight md:text-6xl">{title}</h1>
                 {note && <p className="mt-5 max-w-2xl text-lg text-slate-300">{note}</p>}
                 {children && <div className="mt-8">{children}</div>}
-            </div>
+              </div>
+              {art && <Piece3D name={art} eager className="absolute right-1 top-0 h-32 w-32 md:static md:h-60 md:w-60 md:shrink-0 lg:-my-8 lg:h-80 lg:w-80 xl:mr-[4%] xl:h-96 xl:w-96" />}
+            </Tilt>
         </section>
     );
 }

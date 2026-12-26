@@ -1,0 +1,141 @@
+<!doctype html>
+<meta charset="utf-8" />
+<script type="importmap">{ "imports": { "three": "/node_modules/three/build/three.module.js", "three/addons/": "/node_modules/three/examples/jsm/" } }</script>
+<body style="margin:0;background:#e9efe9">
+<script type="module">
+  // Films the models of lib/scene3d. Every frame is lit by many small lights, one after another, and averaged:
+  // that gives soft shadows, darker creases and clean edges that a live 3D view cannot.
+  import * as THREE from 'three';
+  const C = THREE.ShaderChunk;
+  const patch = (chunk, from, to) => { if (!C[chunk].includes(from)) throw new Error(`three changed: ${chunk}`); C[chunk] = C[chunk].replace(from, to); };
+  // The surroundings are only mirrored (less so in creases); the lights below do the lighting.
+  patch('lights_fragment_maps', 'iblIrradiance += getIBLIrradiance( geometryNormal );', '');
+  patch('lights_fragment_maps', 'radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );', 'radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness ) * mix( 0.3, 1.0, openness );');
+  patch('lights_fragment_maps', 'clearcoatRadiance += getIBLRadiance( geometryViewDir, geometryClearcoatNormal, material.clearcoatRoughness );', 'clearcoatRadiance += getIBLRadiance( geometryViewDir, geometryClearcoatNormal, material.clearcoatRoughness ) * mix( 0.3, 1.0, openness );');
+  patch('lights_fragment_begin', 'vec3 geometryPosition', 'float openness = 1.0;\nvec3 geometryPosition');
+  C.lights_fragment_begin = C.lights_fragment_begin.replace(/(directionalLightShadow = directionalLightShadows\[ i \];\s*)directLight\.color \*= ([^;]+);/, '$1openness = $2; directLight.color *= openness;');
+  if (!C.lights_fragment_begin.includes('openness = (')) throw new Error('three changed: directional shadow');
+
+  for (const line of ['reflectedLight.directSpecular += irradiance * BRDF_GGX_Multiscatter( directLight.direction, geometryViewDir, geometryNormal, material );', 'reflectedLight.directSpecular += irradiance * BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, material );', 'clearcoatSpecularDirect += ccIrradiance * BRDF_GGX_Clearcoat( directLight.direction, geometryViewDir, geometryClearcoatNormal, material );']) C.lights_physical_pars_fragment = C.lights_physical_pars_fragment.replace(line, '');
+  if (/irradiance \* BRDF_GGX/i.test(C.lights_physical_pars_fragment)) throw new Error('three changed: direct highlights');
+
+  const { assemble } = await import('/lib/scene3d/kit.js');
+  const { MODELS, SCENES } = await import('/lib/scene3d/models.js');
+
+  const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: false, powerPreference: 'high-performance' });
+  const gl = renderer.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info');
+  gl.getExtension('EXT_float_blend');
+  renderer.setPixelRatio(1); renderer.setSize(8, 8, false);
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+  renderer.setClearColor(0, 0);
+
+  // What shiny parts mirror: a pale room with soft boxes and two coloured strips.
+  const room = new THREE.Scene();
+  room.add(new THREE.Mesh(new THREE.SphereGeometry(20, 32, 24), new THREE.ShaderMaterial({ side: THREE.BackSide,
+    vertexShader: 'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: 'varying vec3 p;void main(){float k=smoothstep(-.7,.9,normalize(p).y);gl_FragColor=vec4(mix(vec3(.16,.21,.23),vec3(.74,.84,.88),k),1.);}' })));
+  const soft = (x, y, z, w, h, rgb) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(...rgb), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); room.add(m); };
+  soft(-5, 9, 6, 8, 4.2, [7, 7, 7]); soft(6, 9, -2, 6, 3, [3.4, 3.4, 3.4]); soft(-10, 1.5, 4, 1.6, 9, [4.4, 4.7, 5]); soft(10, 1, 3, 1.1, 8, [1.2, 3.4, 2.3]); soft(4, -1, -10, 9, 1.6, [2.6, 1.6, 2.6]);
+  const env = new THREE.PMREMGenerator(renderer).fromScene(room, 0.03).texture;
+
+  // The lights: a big soft lamp at the upper left front, the sky, light coming back from the table, and two coloured edges.
+  const lights = [];
+  const fib = (n, k) => { const y = 1 - (k + 0.5) / n, a = k * 2.399963, r = Math.sqrt(1 - y * y); return new THREE.Vector3(r * Math.cos(a), y, r * Math.sin(a)); };
+  const around = (dir, n, spread, energy, rgb, floor = 1) => {
+    const d = new THREE.Vector3(...dir).normalize(), u = new THREE.Vector3(0, 0, 1).cross(d).normalize(), v = d.clone().cross(u);
+    for (let i = 0; i < n; i++) { const r = spread * Math.sqrt((i + 0.5) / n), a = i * 2.399963; lights.push({ d: d.clone().addScaledVector(u, r * Math.cos(a)).addScaledVector(v, r * Math.sin(a)).normalize(), e: energy / n, rgb, floor }); }
+  };
+  const setLights = q => {
+    lights.length = 0;
+    around([-0.55, 0.92, 0.66], Math.round(34 * q), 0.34, 0.88, [1, 0.985, 0.955]);
+    const n = Math.round(96 * q);
+    for (let i = 0; i < n; i++) { const d = fib(n, i); lights.push({ d, e: 2 * 0.66 / n * (0.75 + 0.5 * d.y), rgb: [0.95, 0.985, 1], floor: 1.25 }); }
+    const m = Math.round(16 * q);
+    for (let i = 0; i < m; i++) { const d = fib(m, i); d.y = -d.y * 0.9 - 0.06; d.normalize(); lights.push({ d, e: 2 * 0.2 / m, rgb: [0.97, 1, 0.98], floor: 0 }); }
+    around([1, 0.28, -0.55], Math.round(6 * q), 0.22, 0.34, [0.42, 1, 0.76], 0); around([-0.9, 0.2, -0.75], Math.round(6 * q), 0.22, 0.26, [0.78, 0.72, 1], 0);
+  };
+
+  const scene = new THREE.Scene(); scene.environment = env; scene.environmentIntensity = 0.62;
+  const sun = new THREE.DirectionalLight('#fff', 1); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0012; sun.shadow.normalBias = 0.022; sun.shadow.radius = 3;
+  scene.add(sun, sun.target);
+  // The shadow on the table: the model seen from below, blurred twice (tight where it touches, wide around it).
+  const under = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 4); under.layers.set(1); under.up.set(0, 0, -1);
+  const rt = () => new THREE.WebGLRenderTarget(384, 384, { type: THREE.HalfFloatType });
+  const [low, blurA, tight, blurB, wide] = [rt(), rt(), rt(), rt(), rt()];
+  const lowMat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { y0: { value: -1 } }, vertexShader: 'varying float h;uniform float y0;void main(){vec4 w=modelMatrix*vec4(position,1.);h=max(w.y-y0,0.);gl_Position=projectionMatrix*viewMatrix*w;}', fragmentShader: 'varying float h;void main(){gl_FragColor=vec4(exp(-h*4.5),exp(-h*1.4),0.,1.);}' });
+  const catcher = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { a: { value: tight.texture }, b: { value: wide.texture }, k: { value: 0.5 }, far: { value: 2 } },
+    vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: 'varying vec2 v;uniform sampler2D a;uniform sampler2D b;uniform float k;void main(){float s=1.-(1.-.62*texture2D(a,v).r)*(1.-.62*texture2D(b,v).g);float e=1.-smoothstep(.62,1.,length(v-.5)*2.);gl_FragColor=vec4(vec3(.004,.018,.013),clamp(s*k*e,0.,1.));}' });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), catcher); floor.renderOrder = -1; scene.add(floor);
+  const camera = new THREE.PerspectiveCamera(20.6, 1, 0.1, 100);
+
+  // Averaging and the final look (colours stay rich, highlights roll off).
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), flat = new THREE.Camera(), post = new THREE.Scene(); post.add(quad); quad.frustumCulled = false;
+  const V = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
+  const addUp = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, k: { value: 1 } }, vertexShader: V, fragmentShader: 'varying vec2 v;uniform sampler2D t;uniform float k;void main(){gl_FragColor=texture2D(t,v)*k;}', blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor, depthTest: false, depthWrite: false });
+  const finish = new THREE.ShaderMaterial({ uniforms: { t: { value: null } }, vertexShader: V, depthTest: false, depthWrite: false, blending: THREE.NoBlending, fragmentShader: `varying vec2 v;uniform sampler2D t;
+    vec3 roll(vec3 c){float x=min(c.r,min(c.g,c.b));c-=x<.08?x-6.25*x*x:.04;float p=max(c.r,max(c.g,c.b));if(p<.76)return c;float n=1.-.0576/(p+.24-.76);c*=n/p;return mix(vec3(n),c,1./(.12*(p-n)+1.));}
+    vec3 srgb(vec3 c){c=clamp(c,0.,1.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));}
+    void main(){vec4 c=texture2D(t,v);float a=clamp(c.a,0.,1.);vec3 q=a>0.0005?c.rgb/c.a:vec3(0.);q=roll(q*1.04);float l=dot(q,vec3(.3,.59,.11));q=max(mix(vec3(l),q,1.1),0.);
+      vec2 e=min(v,1.-v);a*=smoothstep(0.,.03,min(e.x,e.y));gl_FragColor=vec4(srgb(q),a);}` });
+  const blurMat = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, d: { value: new THREE.Vector2() } }, vertexShader: V, depthTest: false, depthWrite: false, blending: THREE.NoBlending, fragmentShader: 'varying vec2 v;uniform sampler2D t;uniform vec2 d;void main(){vec4 s=vec4(0.);float n=0.;for(int i=-24;i<=24;i++){float x=float(i)/24.;float w=exp(-x*x*3.2);s+=texture2D(t,v+d*x)*w;n+=w;}gl_FragColor=s/n;}' });
+  const blur = (from, via, to, r) => { quad.material = blurMat; blurMat.uniforms.t.value = from.texture; blurMat.uniforms.d.value.set(r, 0); renderer.setRenderTarget(via); renderer.render(post, flat); blurMat.uniforms.t.value = via.texture; blurMat.uniforms.d.value.set(0, r); renderer.setRenderTarget(to); renderer.render(post, flat); };
+  const tableShadow = (v, reach) => {
+    const [lx, , lz] = v.look; floor.visible = false;
+    under.left = under.bottom = -reach; under.right = under.top = reach; under.position.set(lx, v.floor, lz); under.lookAt(lx, v.floor + 1, lz); under.updateProjectionMatrix();
+    lowMat.uniforms.y0.value = v.floor; scene.overrideMaterial = lowMat; renderer.setRenderTarget(low); renderer.clear(); renderer.render(scene, under); scene.overrideMaterial = null;
+    blur(low, blurA, tight, 0.09 / reach); blur(low, blurB, wide, 0.46 / reach);
+    floor.visible = !v.noFloor; floor.position.set(lx, v.floor - 0.003, lz); floor.scale.set(reach, 1, reach); catcher.uniforms.k.value = v.shadow ?? 0.62;
+  };
+
+  let W = 0, H = 0, one, sum, out;
+  const targets = (w, h) => {
+    if (w === W && h === H) return; W = w; H = h; [one, sum, out].forEach(t => t?.dispose());
+    const o = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter };
+    one = new THREE.WebGLRenderTarget(w, h, { ...o, type: THREE.HalfFloatType, depthBuffer: true });
+    sum = new THREE.WebGLRenderTarget(w, h, { ...o, type: THREE.FloatType, depthBuffer: false });
+    out = new THREE.WebGLRenderTarget(w, h, { ...o, type: THREE.UnsignedByteType, depthBuffer: false });
+  };
+
+  let model, name;
+  window.load = n => { if (model) scene.remove(model.root); name = n; model = assemble(MODELS[n] ?? SCENES[n]); scene.add(model.root); return model.view; };
+  // `blur`: seconds the shutter stays open.
+  window.frame = (t, w, h = w, quality = 1, { turn = 0, blur = 0 } = {}) => {
+    targets(w, h);
+    if (window.q !== quality) { setLights(quality); window.q = quality; }
+    const v = model.view, TAU = Math.PI * 2, at = q => model.update(((q % v.length) + v.length) % v.length);
+    at(t);
+    const aspect = w / h, fov = camera.fov * Math.PI / 180;
+    const yaw = v.yaw + turn + v.sway * Math.sin(TAU * t / v.length), pitch = v.pitch, d = v.size / Math.tan(fov / 2), [lx, ly, lz] = v.look;
+    camera.aspect = aspect; camera.position.set(lx + d * Math.sin(yaw) * Math.cos(pitch), ly + d * Math.sin(pitch), lz + d * Math.cos(yaw) * Math.cos(pitch)); camera.lookAt(lx, ly, lz);
+    camera.near = Math.max(0.1, d - 14); camera.far = d + 16;
+    const map = v.reach > 3 ? 3072 : 1024; if (sun.shadow.mapSize.x !== map) { sun.shadow.mapSize.set(map, map); sun.shadow.map?.dispose(); sun.shadow.map = null; for (const r of [low, blurA, tight, blurB, wide]) r.setSize(v.reach > 3 ? 1400 : 384, v.reach > 3 ? 1400 : 384); } camera.updateProjectionMatrix();
+    const reach = (v.reach ?? v.size * 1.5);
+    Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 26 }); sun.shadow.camera.updateProjectionMatrix();
+    scene.updateMatrixWorld(); tableShadow(v, v.shade ?? v.size * 1.35);
+    const N = lights.length, slices = blur ? 6 : 1;
+    renderer.setRenderTarget(sum); renderer.clear();
+    for (let slice = 0; slice < slices; slice++) {
+    if (blur) at(t + ((slice + 0.5) / slices - 0.5) * blur);
+    lights.forEach((l, i) => {
+      if (i % slices !== slice) return;
+      sun.target.position.set(lx, ly, lz); sun.position.copy(l.d).multiplyScalar(12).add(sun.target.position);
+      sun.color.setRGB(...l.rgb); sun.intensity = l.e * N * Math.PI;
+      const j = [((i + 0.5) * 0.754877) % 1 - 0.5, ((i + 0.5) * 0.569840) % 1 - 0.5];
+      camera.setViewOffset(w, h, j[0] * 1.3, j[1] * 1.3, w, h);
+      renderer.setRenderTarget(one); renderer.clear(); renderer.render(scene, camera);
+      addUp.uniforms.t.value = one.texture; addUp.uniforms.k.value = 1 / N; quad.material = addUp;
+      renderer.autoClear = false; renderer.setRenderTarget(sum); renderer.render(post, flat); renderer.autoClear = true;
+    });
+    }
+    camera.clearViewOffset();
+    finish.uniforms.t.value = sum.texture; quad.material = finish; renderer.setRenderTarget(out); renderer.render(post, flat);
+    const px = new Uint8Array(w * h * 4); renderer.readRenderTargetPixels(out, 0, 0, w, h, px); renderer.setRenderTarget(null);
+    let s = ''; for (let i = 0; i < px.length; i += 32768) s += String.fromCharCode.apply(null, px.subarray(i, i + 32768));
+    return btoa(s); // rows from the bottom up
+  };
+  window.stats = () => { let tris = 0, meshes = 0; model.root.traverse(o => { if (o.isMesh) { meshes++; tris += o.geometry.index.count / 3; } }); return { tris, meshes, gpu: info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '?' }; };
+  window.names = Object.keys(MODELS); window.scenes = Object.keys(SCENES);
+  window.ready = true;
+</script>

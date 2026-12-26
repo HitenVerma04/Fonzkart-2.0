@@ -558,6 +558,17 @@ html[data-festive='winter'].dark {
 @keyframes fz-drift-b { from { transform: translate(8%, 6%) scale(1.06); } to { transform: translate(-8%, -6%) scale(0.96); } }
 @keyframes fz-halo { from { opacity: 0.5; transform: scale(0.97); } to { opacity: 0.72; transform: scale(1.04); } }
 
+/* The 3D pictures lean a little towards the mouse over their card (components/scene3d/Tilt.tsx sets the variables). */
+.fz-piece {
+  transform: perspective(700px) rotateX(calc(var(--lean-y, 0) * -8deg)) rotateY(calc(var(--lean-x, 0) * 11deg)) scale(calc(1 + var(--near, 0) * 0.06));
+  transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+.fz-scene {
+  transform: perspective(1800px) rotateX(calc(var(--lean-y, 0) * -2.5deg)) rotateY(calc(var(--lean-x, 0) * 2.5deg));
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+@media (prefers-reduced-motion: reduce) { .fz-piece, .fz-scene { transform: none; transition: none; } }
+
 @media (prefers-reduced-motion: reduce) {
   .fz-sway, .fz-twinkle, .fz-turn, .fz-flame, .fz-bob, .fz-fall, .fz-drop, .fz-drift, .fz-curtain-a, .fz-curtain-b, .fz-shimmer,
   .fz-shoot, .fz-halo-soft, .fz-smoke, .fz-glow, .fz-drip, .guard-float, .guard-drift, .guard-glint,

@@ -3,7 +3,7 @@ import { Alert, Linking, Platform, Text, View } from 'react-native';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { accountApi, useNotifications, useProfile, useSession } from '@fonzkart/api';
-import { Logo, makeStyles, useTheme, type ThemePreference } from '@fonzkart/ui';
+import { Icon3D, IconCard, IconCardGrid, Logo, makeStyles, useTheme, type ThemePreference } from '@fonzkart/ui';
 import { networkMessage } from '../../src/authFlow';
 import { CONTACT } from '../../src/contact';
 import {
@@ -75,7 +75,7 @@ export default function Account() {
   const name = profile.data?.name ?? '';
   return (
     <View style={styles.screen}>
-      <TabTitle title="Profile" />
+      <TabTitle title="Profile" right={<Icon3D name="people" size={92} style={styles.titleArt} />} />
       <Page bottom={bottom}>
         <Appear>
           <View style={[styles.person, { backgroundImage: d.heroGradient, boxShadow: d.shadow.green }]}>
@@ -104,15 +104,12 @@ export default function Account() {
           </View>
         </Appear>
 
-        <Appear index={1} style={styles.list}>
-          <ListItem leading={<IconBadge name="orders" />} title="My orders" subtitle="Track pickups and payments" onPress={() => router.navigate('/orders')} />
-          <ListItem
-            leading={<IconBadge name="bell" />}
-            title="Notifications"
-            subtitle={unread ? `${unread} new update${unread === 1 ? '' : 's'}` : 'Updates about your orders'}
-            highlighted={unread > 0}
-            onPress={() => router.push('/notifications')}
-          />
+        <Appear index={1}>
+          <IconCardGrid>
+            <IconCard icon="parcel" label="Orders" title="My orders" note="Track pickups and payments" onPress={() => router.navigate('/orders')} />
+            <IconCard icon="bell" label="Updates" title="Notifications" badge={unread}
+              note={unread ? `${unread} new update${unread === 1 ? '' : 's'}` : 'About your orders'} onPress={() => router.push('/notifications')} />
+          </IconCardGrid>
         </Appear>
 
         <Appear index={2}><AppearancePicker /></Appear>
@@ -162,6 +159,7 @@ function AppearancePicker() {
 }
 
 const useStyles = makeStyles(colors => ({
+  titleArt: { marginVertical: -14 },
   screen: { flex: 1, backgroundColor: colors.background },
   welcome: { alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderRadius: radii.xl, padding: 24, borderWidth: 1, borderColor: colors.border },
   welcomeTitle: { ...type.title, color: colors.navy, marginTop: 6 },

@@ -1,4 +1,4 @@
-// Each brand's dearest phone in the catalog, for the "Get Device Valuation" step of How It Works: the Apple, Samsung
+// Each brand's dearest phone in the catalog, for the "Get your price" step of How It Works: the Apple, Samsung
 // and Google model whose best variant has the highest max value, with that value ("iPhone 18 Pro Max, up to ₹1,82,000").
 // It follows the catalog by itself (a new flagship shows once it is priced) and is asked at most once an hour.
 import { db } from '@/lib/store';

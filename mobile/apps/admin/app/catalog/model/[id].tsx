@@ -5,9 +5,10 @@ import { useLocalSearchParams } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { catalogAdminApi, useVariants, type Variant } from '@fonzkart/api';
 import { formatInr } from '@fonzkart/core';
-import { Button, Card, EmptyState, ErrorState, Loading, Notice, TextField, colors, font, radius, spacing } from '@fonzkart/ui';
+import { Button, Card, EmptyState, ErrorState, Loading, Notice, TextField, font, radius, spacing, makeStyles, useColors } from '@fonzkart/ui';
 
 export default function ModelVariants() {
+  const styles = useStyles();
   const { id, name } = useLocalSearchParams<{ id: string; name?: string }>();
   const client = useQueryClient();
   const variants = useVariants(id);
@@ -72,7 +73,7 @@ export default function ModelVariants() {
           ) : <Button title="Add a variant" onPress={() => open('new')} />}
         </View>
       }
-      ListEmptyComponent={<EmptyState message="No variants yet." />}
+      ListEmptyComponent={<EmptyState icon="phone" message="No variants yet." />}
       renderItem={({ item }) => (
         <View style={styles.variant}>
           <View style={styles.flex}>
@@ -87,7 +88,7 @@ export default function ModelVariants() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   list: { padding: spacing.lg, gap: spacing.sm, maxWidth: 900, width: '100%', alignSelf: 'center', flexGrow: 1 },
   head: { gap: spacing.md, marginBottom: spacing.xs },
   title: { fontSize: font.title, fontWeight: '800', color: colors.navy },
@@ -96,4 +97,4 @@ const styles = StyleSheet.create({
   variant: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md },
   name: { fontSize: font.body, fontWeight: '700', color: colors.text },
   price: { fontSize: font.small, color: colors.green, fontWeight: '700' },
-});
+}));

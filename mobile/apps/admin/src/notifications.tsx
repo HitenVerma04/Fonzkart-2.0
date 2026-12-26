@@ -8,6 +8,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { notificationsApi, pushApi, staffKeys, useSession, useStaffInbox } from '@fonzkart/api';
 import { InAppNotifier, usePhonePush, type InboxItem, type PushData } from '@fonzkart/ui';
 import { ADMIN_APP_ROLES } from './menu';
+import { ALERT_SOUNDS, useAlertSound } from './alertSound';
 
 function openAbout(orderId: string | null, title: string) {
   if (orderId) router.push({ pathname: '/orders/[id]', params: { id: orderId } });
@@ -23,11 +24,14 @@ export function AdminNotifications() {
   const inbox = useStaffInbox(!!staff);
   const refresh = () => void client.invalidateQueries({ queryKey: staffKeys.inbox });
 
+  const { sound } = useAlertSound();
   usePhonePush({
     ownerId: staff?.id ?? null,
     channelName: 'Orders and requests',
-    loudChannelName: 'New orders (honk)',
-    register: (token, platform) => pushApi.register(token, platform, 'admin'),
+    loudChannelName: 'New orders',
+    loudSounds: ALERT_SOUNDS.map(s => ({ id: s.id, label: s.label })),
+    sound,
+    register: (token, platform) => pushApi.register(token, platform, 'admin', sound),
     unregister: token => pushApi.unregister(token),
     onArrive: refresh,
     onOpen: (data: PushData) => openAbout(typeof data?.orderId === 'string' ? data.orderId : null, typeof data?.type === 'string' ? data.type : ''),

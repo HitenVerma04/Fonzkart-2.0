@@ -1,7 +1,8 @@
 import Link from 'next/link';
-import { ArrowRight, Recycle, ShieldCheck, Truck, Zap } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import { ArrowRight, Recycle, Zap } from 'lucide-react';
 import { FCartLogo } from '@/components/FCartLogo';
+import { Piece3D, type PieceName } from '@/components/scene3d/Piece3D';
+import { Tilt } from '@/components/scene3d/Tilt';
 import { Glow, GridGlow, PageHero, SectionHeading } from '@/components/site/Premium';
 
 export const metadata = {
@@ -9,17 +10,17 @@ export const metadata = {
     description: 'Reinventing the way you sell your old gadgets. Simple, fast and secure, with instant online payment.',
 };
 
-const VALUES: { icon: LucideIcon; title: string; text: string }[] = [
-    { icon: Zap, title: 'Instant quotes', text: 'Get the best price for your device in seconds with our AI-driven pricing engine.' },
-    { icon: Truck, title: 'Free doorstep pickup', text: 'Our evaluation expert comes to your location to check the device and pick it up.' },
-    { icon: Zap, title: 'Instant payment', text: 'Receive payment immediately via UPI or bank transfer before we leave with your device.' },
-    { icon: ShieldCheck, title: 'Safe & secure', text: 'We ensure your data is wiped and your device is handled responsibly.' },
+const VALUES: { art: PieceName; title: string; text: string }[] = [
+    { art: 'phone', title: 'Instant quotes', text: 'Get the best price for your device in seconds with our AI-driven pricing engine.' },
+    { art: 'scooter', title: 'Free doorstep pickup', text: 'Our evaluation expert comes to your location to check the device and pick it up.' },
+    { art: 'wallet', title: 'Instant payment', text: 'Receive payment immediately via UPI or bank transfer before we leave with your device.' },
+    { art: 'shield', title: 'Safe & secure', text: 'We ensure your data is wiped and your device is handled responsibly.' },
 ];
 
 export default function AboutPage() {
     return (
         <div className="overflow-x-clip">
-            <PageHero kicker="About us" title={<>Reinventing the way you <Glow>sell your gadgets</Glow></>}
+            <PageHero art="people" kicker="About us" title={<>Reinventing the way you <Glow>sell your gadgets</Glow></>}
                 note="Simple, fast and secure. From a price in seconds to an instant online payment at your door.">
                 <div className="flex flex-wrap gap-3">
                     <Link href="/sell" className="inline-flex items-center gap-2 rounded-2xl bg-white px-6 py-3.5 font-black text-slate-900 transition hover:-translate-y-0.5">
@@ -62,13 +63,11 @@ export default function AboutPage() {
                     <SectionHeading kicker="What we stand for" title="Why choose us?" />
                     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         {VALUES.map(v => (
-                            <div key={v.title} className="group rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-xl dark:border-white/10 dark:bg-white/[0.03]">
-                                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-900 text-white shadow-lg transition group-hover:bg-emerald-600 dark:bg-white dark:text-slate-900">
-                                    <v.icon className="h-6 w-6" />
-                                </span>
-                                <h3 className="mt-5 text-lg font-black">{v.title}</h3>
+                            <Tilt key={v.title} className="rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-xl dark:border-white/10 dark:bg-white/[0.03]">
+                                <Piece3D name={v.art} className="-ml-2 h-32 w-32" />
+                                <h3 className="mt-3 text-lg font-black">{v.title}</h3>
                                 <p className="mt-1 text-sm text-muted-foreground">{v.text}</p>
-                            </div>
+                            </Tilt>
                         ))}
                     </div>
                 </section>

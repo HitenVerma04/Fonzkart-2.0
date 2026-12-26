@@ -5,7 +5,7 @@ import { FlatList, RefreshControl, StyleSheet, Switch, Text, View } from 'react-
 import { useQueryClient } from '@tanstack/react-query';
 import { DEVICE_GRADES, buyAdminApi, buyKeys, useBuyAdmin, type RefurbishedDevice, type RefurbishedDeviceInput } from '@fonzkart/api';
 import { formatInr } from '@fonzkart/core';
-import { Button, Card, EmptyState, ErrorState, Loading, Notice, RemoteImage, Segmented, TextField, colors, font, radius, spacing } from '@fonzkart/ui';
+import { Button, Card, EmptyState, ErrorState, Loading, Notice, RemoteImage, Segmented, TextField, font, radius, spacing, makeStyles, useColors } from '@fonzkart/ui';
 import { ImageField } from '../src/ImageField';
 
 const EMPTY: RefurbishedDeviceInput = { name: '', brand: '', storage: '', grade: 'good', warrantyMonths: 6, imageUrl: null, mrp: 0, price: 0, stock: 1, isActive: true };
@@ -13,6 +13,8 @@ const digits = (text: string, max: number) => Number(text.replace(/\D/g, '').sli
 const gradeLabel = (id: string) => DEVICE_GRADES.find(g => g.id === id)?.label ?? id;
 
 export default function RefurbishedEditor() {
+  const colors = useColors();
+  const styles = useStyles();
   const client = useQueryClient();
   const buy = useBuyAdmin();
   const [editing, setEditing] = useState<RefurbishedDevice | 'new' | null>(null);
@@ -119,7 +121,7 @@ export default function RefurbishedEditor() {
           ) : <Button title="Add device" onPress={() => open('new')} />}
         </View>
       }
-      ListEmptyComponent={<EmptyState message="No devices yet. Customers see an empty Buy tab until you add one." />}
+      ListEmptyComponent={<EmptyState icon="phone" message="No devices yet. Customers see an empty Buy tab until you add one." />}
       renderItem={({ item }) => (
         <View style={[styles.item, !item.isActive && styles.hidden]}>
           <View style={styles.photo}>
@@ -141,7 +143,7 @@ export default function RefurbishedEditor() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(colors => ({
   list: { padding: spacing.lg, gap: spacing.sm, maxWidth: 900, width: '100%', alignSelf: 'center', flexGrow: 1 },
   head: { gap: spacing.md, marginBottom: spacing.xs },
   flex: { flex: 1 },
@@ -157,4 +159,4 @@ const styles = StyleSheet.create({
   name: { fontSize: font.body, fontWeight: '700', color: colors.text },
   price: { fontSize: font.body, fontWeight: '800', color: colors.green },
   actions: { alignItems: 'flex-end', justifyContent: 'center' },
-});
+}));
