@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { useRefurbishedStore, useRepairPrices } from '@fonzkart/api';
 import { makeStyles, useColors } from '@fonzkart/ui';
-import { Glass, Icon, motion, TAB_BAR_HEIGHT, Tap, type IconName } from '../design';
+import { Glass, Icon, motion, TAB_BAR_HEIGHT, Tap, useDesign, type IconName } from '../design';
 import { SnowCapped } from '../festive/Winter';
 import { launchTarget } from '../launchTargets';
 import { COMING_SOON } from './ComingSoon';
@@ -91,6 +91,7 @@ function Tab({ label, icon, target, focused, onPress, onLongPress, soon }: {
 }) {
   const colors = useColors();
   const styles = useStyles();
+  const d = useDesign();
   const scale = useSharedValue(1);
   const lift = useSharedValue(focused ? 1 : 0);
   useEffect(() => {
@@ -115,7 +116,7 @@ function Tab({ label, icon, target, focused, onPress, onLongPress, soon }: {
         <Animated.View style={iconStyle}>
           <Icon name={icon} color={color} size={24} filled={focused} strokeWidth={focused ? 2.1 : 1.7} />
         </Animated.View>
-        {soon ? <Text style={styles.soon} maxFontSizeMultiplier={1}>SOON</Text> : null}
+        {soon ? <Text style={[styles.soon, { color: d.onGreen }]} maxFontSizeMultiplier={1}>SOON</Text> : null}
       </View>
       <Text style={[styles.label, { color }, focused && styles.labelFocused]} numberOfLines={1}>{label}</Text>
     </Tap>
@@ -136,6 +137,6 @@ const useStyles = makeStyles(colors => ({
   labelFocused: { fontWeight: '700' },
   soon: {
     position: 'absolute', top: -7, left: 14, paddingHorizontal: 4, paddingVertical: 1, borderRadius: 6, overflow: 'hidden',
-    backgroundColor: colors.green, color: '#ffffff', fontSize: 7, lineHeight: 9, fontWeight: '900', letterSpacing: 0.4,
+    backgroundColor: colors.green, fontSize: 7, lineHeight: 9, fontWeight: '900', letterSpacing: 0.4,
   },
 }));

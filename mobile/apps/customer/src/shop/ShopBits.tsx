@@ -24,28 +24,29 @@ export function PriceBlock({ price, mrp, size = 'md' }: { price: number; mrp: nu
 /** "-21%" in the corner of a product card. */
 export function DiscountBadge({ percent }: { percent: number }) {
   const styles = useStyles();
+  const d = useDesign();
   if (!percent) return null;
   return (
     <View style={styles.badge}>
-      <Text style={styles.badgeText}>-{percent}%</Text>
+      <Text style={[styles.badgeText, { color: d.onGreen }]}>-{percent}%</Text>
     </View>
   );
 }
 
 /** −  2  + in a green capsule. */
 export function Stepper({ quantity, max, onChange, label }: { quantity: number; max: number; onChange: (q: number) => void; label: string }) {
-  const colors = useColors();
   const styles = useStyles();
+  const sign = [styles.stepSign, { color: useDesign().onGreen }];
   return (
     <View style={styles.stepper} accessibilityLabel={`${label}: ${quantity} in cart`}>
       <Tap onPress={() => onChange(quantity - 1)} scaleTo={0.85} hitSlop={6} accessibilityRole="button"
         accessibilityLabel={quantity === 1 ? `Remove ${label}` : `One less ${label}`} style={styles.stepButton}>
-        <Text style={styles.stepSign}>−</Text>
+        <Text style={sign}>−</Text>
       </Tap>
       <Text style={styles.stepCount}>{quantity}</Text>
       <Tap onPress={() => onChange(quantity + 1)} disabled={quantity >= max} scaleTo={0.85} hitSlop={6} accessibilityRole="button"
         accessibilityLabel={`One more ${label}`} style={[styles.stepButton, quantity >= max && styles.stepOff]}>
-        <Text style={[styles.stepSign, { color: colors.white }]}>+</Text>
+        <Text style={sign}>+</Text>
       </Tap>
     </View>
   );
@@ -90,15 +91,15 @@ export function CartBar({ count, total, savings, onPress, bottom = 0 }: { count:
         accessibilityLabel={`View cart, ${count} item${count === 1 ? '' : 's'}, ${formatInr(total)}`}
         style={[styles.cartBar, { boxShadow: d.shadow.lg }]}>
         <View style={styles.cartIcon}>
-          <Icon name="orders" color="#ffffff" size={22} />
+          <Icon name="orders" color={d.onGreen} size={22} />
         </View>
         <View style={styles.cartText}>
-          <Text style={styles.cartTitle}>View cart</Text>
-          <Text style={styles.cartSub}>
+          <Text style={[styles.cartTitle, { color: d.onGreen }]}>View cart</Text>
+          <Text style={[styles.cartSub, { color: d.onGreen }]}>
             {count} item{count === 1 ? '' : 's'} · {formatInr(total)}{savings > 0 ? ` · you save ${formatInr(savings)}` : ''}
           </Text>
         </View>
-        <Icon name="chevronRight" color="#ffffff" size={20} strokeWidth={2.4} />
+        <Icon name="chevronRight" color={d.onGreen} size={20} strokeWidth={2.4} />
       </Tap>
     </Animated.View>
   );
@@ -113,11 +114,11 @@ const useStyles = makeStyles(colors => ({
   off: { fontSize: 13, lineHeight: 18, fontWeight: '700', color: colors.green },
   offLg: { fontSize: 15 },
   badge: { position: 'absolute', top: 8, left: 8, backgroundColor: colors.green, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3, zIndex: 2 },
-  badgeText: { fontSize: 12, fontWeight: '800', color: '#ffffff', letterSpacing: -0.2 },
+  badgeText: { fontSize: 12, fontWeight: '800', letterSpacing: -0.2 },
   stepper: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.greenTint, borderRadius: radii.pill, padding: 3, gap: 4, alignSelf: 'stretch', justifyContent: 'space-between' },
   stepButton: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.green },
   stepOff: { opacity: 0.4 },
-  stepSign: { fontSize: 18, lineHeight: 20, fontWeight: '700', color: '#ffffff' },
+  stepSign: { fontSize: 18, lineHeight: 20, fontWeight: '700' },
   stepCount: { ...type.label, fontSize: 15, color: colors.greenDark, minWidth: 18, textAlign: 'center' },
   status: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: radii.pill, paddingHorizontal: 10, paddingVertical: 4, alignSelf: 'flex-start' },
   statusDot: { width: 6, height: 6, borderRadius: 3 },
@@ -126,6 +127,6 @@ const useStyles = makeStyles(colors => ({
   cartBar: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.green, borderRadius: radii.pill, paddingVertical: 10, paddingLeft: 10, paddingRight: 18, width: '100%', maxWidth: MAX_CONTENT },
   cartIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
   cartText: { flex: 1, gap: 1 },
-  cartTitle: { fontSize: 17, lineHeight: 22, fontWeight: '700', letterSpacing: -0.4, color: '#ffffff' },
-  cartSub: { ...type.small, fontSize: 12, color: 'rgba(255,255,255,0.88)' },
+  cartTitle: { fontSize: 17, lineHeight: 22, fontWeight: '700', letterSpacing: -0.4 },
+  cartSub: { ...type.small, fontSize: 12, opacity: 0.88 },
 }));

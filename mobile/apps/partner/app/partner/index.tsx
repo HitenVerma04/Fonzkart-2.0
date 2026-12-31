@@ -17,7 +17,7 @@ import { usePartnerSession } from '../../src/session';
 import { ALERT_SOUNDS, useAlertSound } from '../../src/alertSound';
 import { SoundPicker } from '../../src/ui/SoundPicker';
 import {
-  AccountSheet, EmptyList, FocusTiles, HomeHeader, JobCard, PAGE_MAX, PARTNER_LOOK, PageHeader, ScreenDoodles, SectionTitle,
+  AccountSheet, EmptyList, FocusTiles, HomeHeader, JobCard, NightTop, PAGE_MAX, PARTNER_LOOK, PageHeader, ScreenDoodles, SectionTitle,
   StageBar, today,
 } from '../../src/ui/Home';
 import { Icon } from '../../src/ui/icons';
@@ -171,6 +171,7 @@ export default function PartnerOrders() {
           </View>
         </ScrollView>
       )}
+      <NightTop />
       <AccountSheet visible={profile} onClose={() => setProfile(false)} name={session.user.name} role="Partner" detail={session.user.email}
         links={[
           { icon: 'inbox', label: 'Notifications', note: unread ? `${unread} new` : 'All read', onPress: openInbox },

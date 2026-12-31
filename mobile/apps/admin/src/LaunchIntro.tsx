@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
+import { useFestiveTheme } from '@fonzkart/api';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
@@ -22,6 +23,7 @@ const CARDS = [
 ] as const;
 
 export function LaunchIntro() {
+  useFestiveTheme(); // asked for already, so the home page opens in it
   const [done, setDone] = useState(false);
   const lift = useRef(new Animated.Value(0)).current; // 0 on the artwork → 1 floating out
   const pulse = useRef(new Animated.Value(0)).current;

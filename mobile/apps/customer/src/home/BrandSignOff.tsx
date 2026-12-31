@@ -8,7 +8,7 @@ import { Text, View } from 'react-native';
 import { useActiveCities } from '@fonzkart/api';
 import { servedCities, type ServedCity } from '@fonzkart/core';
 import { Logo, makeStyles, useTheme } from '@fonzkart/ui';
-import { radii, Tap, type } from '../design';
+import { radii, Tap, type, useDesign } from '../design';
 
 /** The coming-soon cities shown (after the coming-up-next ones) before "+ more". */
 const FIRST = ['Mumbai', 'Delhi', 'Hyderabad', 'Pune'];
@@ -57,10 +57,11 @@ export function BrandSignOff() {
 
 function CityChip({ city }: { city: ServedCity }) {
   const styles = useStyles();
+  const d = useDesign();
   return (
     <View style={styles.chipWrap} accessible accessibilityLabel={`${city.name}, ${city.live ? 'live now' : city.next ? 'coming up next' : 'coming soon'}`}>
       <View style={[styles.tag, city.live ? styles.tagLive : city.next ? styles.tagNext : styles.tagSoon]}>
-        <Text numberOfLines={1} style={[styles.tagText, city.live ? styles.tagTextLive : city.next ? styles.tagTextNext : styles.tagTextSoon]}>{city.live ? 'LIVE' : city.next ? 'COMING UP NEXT' : 'COMING SOON'}</Text>
+        <Text numberOfLines={1} style={[styles.tagText, city.live ? { color: d.onGreen } : city.next ? styles.tagTextNext : styles.tagTextSoon]}>{city.live ? 'LIVE' : city.next ? 'COMING UP NEXT' : 'COMING SOON'}</Text>
       </View>
       <View style={[styles.chip, city.live && styles.chipLive, city.next && styles.chipNext]}>
         <View style={[styles.dot, city.live ? styles.dotLive : city.next ? styles.dotNext : styles.dotSoon]} />
@@ -91,7 +92,6 @@ const useStyles = makeStyles(colors => ({
   tagLive: { backgroundColor: colors.green },
   tagSoon: { backgroundColor: colors.warning.background, borderWidth: 1, borderColor: colors.warning.border },
   tagText: { fontSize: 8.5, fontWeight: '900', letterSpacing: 0.6 },
-  tagTextLive: { color: '#ffffff' },
   tagTextSoon: { color: colors.warning.text },
   tagNext: { backgroundColor: colors.info.background, borderWidth: 1, borderColor: colors.info.border },
   tagTextNext: { color: colors.info.text },

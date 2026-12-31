@@ -78,8 +78,8 @@ export function SellThisDevice() {
   return (
     <Tap onPress={open} scaleTo={0.98} accessibilityRole="button"
       accessibilityLabel={`Sell ${title}${best ? `, get up to ${formatInr(best)}` : ''}${specLine.length ? `, ${specLine.join(', ')}` : ''}`}
-      style={[styles.card, { backgroundImage: d.deepGradient }]}>
-      <View style={styles.glow} />
+      style={[styles.card, { backgroundImage: d.deepGradient, borderColor: `rgba(${d.launchGlow[0]},0.28)` }]}>
+      <View style={[styles.glow, { backgroundColor: `rgba(${d.launchGlow[0]},0.14)` }]} />
       <View style={styles.top}>
         <View style={styles.text}>
           <View style={styles.kickerRow}>
@@ -116,8 +116,8 @@ export function SellThisDevice() {
           ))}
         </View>
         <View style={styles.button}>
-          <Text style={styles.buttonText}>Sell now</Text>
-          <Icon name="chevronRight" color="#0f3a24" size={16} strokeWidth={2.8} />
+          <Text style={[styles.buttonText, { color: d.heroOnAccent }]}>Sell now</Text>
+          <Icon name="chevronRight" color={d.heroOnAccent} size={16} strokeWidth={2.8} />
         </View>
       </View>
     </Tap>
@@ -159,9 +159,9 @@ function LiveDot() {
 // A deep card in both light and dark mode (green, or the festive theme's), so it stands apart from the carousel above it.
 const useStyles = makeStyles(() => ({
   card: {
-    borderRadius: radii.xl, padding: 16, gap: 14, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(74,222,128,0.28)',
+    borderRadius: radii.xl, padding: 16, gap: 14, overflow: 'hidden', borderWidth: 1,
   },
-  glow: { position: 'absolute', right: -70, top: -70, width: 230, height: 230, borderRadius: 115, backgroundColor: 'rgba(34,197,94,0.14)' },
+  glow: { position: 'absolute', right: -70, top: -70, width: 230, height: 230, borderRadius: 115 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   text: { flex: 1, minWidth: 0, gap: 5 },
   kickerRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -191,5 +191,5 @@ const useStyles = makeStyles(() => ({
   spec: { borderRadius: radii.pill, backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', paddingHorizontal: 9, paddingVertical: 3 },
   specText: { ...type.small, fontSize: 11, fontWeight: '700', color: '#dcfce7' },
   button: { flexDirection: 'row', alignItems: 'center', gap: 2, borderRadius: radii.pill, backgroundColor: '#ffffff', paddingLeft: 16, paddingRight: 11, height: 40 },
-  buttonText: { fontSize: 15, fontWeight: '800', letterSpacing: -0.2, color: '#0f3a24' },
+  buttonText: { fontSize: 15, fontWeight: '800', letterSpacing: -0.2 },
 }));

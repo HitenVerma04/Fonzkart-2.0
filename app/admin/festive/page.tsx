@@ -12,7 +12,7 @@ export default async function FestiveThemePage() {
         <div className="mx-auto max-w-2xl space-y-6 pb-20">
             <div>
                 <h1 className="text-3xl font-black">Festive theme</h1>
-                <p className="text-muted-foreground">Changes the website and the Customer app for everyone, within a minute.</p>
+                <p className="text-muted-foreground">Changes the website and the Customer app for everyone, within a minute. New Year shows in the Partner and Admin apps too.</p>
             </div>
             <FestivePicker current={theme} />
         </div>

@@ -2,7 +2,7 @@
 import { ScrollView, View } from 'react-native';
 import { IconCard, makeStyles, type Icon3DName } from '@fonzkart/ui';
 import { SectionHeader } from '../design';
-import { SnowCapped } from '../festive/Winter';
+import { CardTrim } from '../festive/CardTrim';
 import { GRID_GAP, PAGE_PADDING, useTileWidth } from '../grid';
 
 const STEPS: { icon: Icon3DName; title: string; note: string }[] = [
@@ -21,9 +21,9 @@ export function HowItWorks({ winter }: { winter: boolean }) {
       <SectionHeader big title="How it works" subtitle="Sell in four easy steps" />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scroll} contentContainerStyle={[styles.row, winter && styles.rowWinter]}>
         {STEPS.map((s, i) => (
-          <SnowCapped key={s.icon} seed={50 + i} radius={22} glints={0}>
+          <CardTrim key={s.icon} seed={50 + i} radius={22} glints={0}>
             <IconCard icon={s.icon} label={`Step ${i + 1}`} title={s.title} note={s.note} style={[styles.card, { width }]} />
-          </SnowCapped>
+          </CardTrim>
         ))}
       </ScrollView>
     </View>

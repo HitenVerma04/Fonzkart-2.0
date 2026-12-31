@@ -1,6 +1,6 @@
-// Festive theme: one look at a time for the Customer app (Republic Day, Independence Day, Eid, Diwali, Christmas), or
-// its normal green. The Customer app reads the choice from the backend, so it shows within a minute or when the app is
-// reopened, and it stays on until it is changed here.
+// Festive theme: one look at a time for the Customer app and the website (Republic Day, Independence Day, Eid, Diwali,
+// Christmas, New Year, Winter), or their normal green. They read the choice from the backend, so it shows within a minute
+// or when the app is reopened, and it stays on until it is changed here. New Year also dresses up the staff apps' headers.
 import { useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
@@ -34,7 +34,7 @@ export default function FestiveThemeEditor() {
         await client.invalidateQueries({ queryKey: festiveKeys.theme });
         setMessage({
           tone: 'success',
-          text: id === 'none' ? 'The Customer app is back to normal green.' : `${label} is on. Customers see it within a minute or when they reopen the app.`,
+          text: id === 'none' ? 'Everything is back to normal green.' : `${label} is on. Customers see it within a minute or when they reopen the app.`,
         });
       }
     } catch (e) {
@@ -47,7 +47,7 @@ export default function FestiveThemeEditor() {
   return (
     <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.list}
       refreshControl={<RefreshControl refreshing={theme.isRefetching} onRefresh={() => void theme.refetch()} />}>
-      <Text style={styles.muted}>Changes the Customer app for everyone: colours, the home header decorations and a greeting. It stays on until you change it here.</Text>
+      <Text style={styles.muted}>Changes the Customer app and the website for everyone: colours, decorations and a greeting. New Year shows in the Partner and Admin apps too. It stays on until you change it here.</Text>
       {message ? <Notice tone={message.tone} text={message.text} /> : null}
       {CHOICES.map(choice => {
         const on = choice.id === current;

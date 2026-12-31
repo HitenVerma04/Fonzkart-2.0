@@ -1,12 +1,13 @@
 // The Partner app's home screens, piece by piece: a still doodle background made for the screen from the launch
 // intro's doodles, a header with the greeting, count tiles that pick a list, pickup cards, an empty state and an
 // account sheet, with the moving 3D icons. Same paper, ink and green as the intro; the background never moves once the app is
-// open (only the 3D icons and the tab highlights do).
+// open (only the 3D icons and the tab highlights do). At New Year the headers stand on a still night over the city.
 import type { ReactNode } from 'react';
 import { Animated, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatInr, statusLabel } from '@fonzkart/core';
-import { Icon3D, StatusBadge, useSlidingPill, font, radius, spacing, makeStyles, useColors, useTheme, type Icon3DName, type ThemePreference } from '@fonzkart/ui';
+import { AlwaysDark, CITY_ROOM, Icon3D, NIGHT, NewYearNight, StatusBadge, useSlidingPill, font, radius, spacing, makeStyles, useColors, useTheme, type Icon3DName, type ThemePreference } from '@fonzkart/ui';
+import { DarkTop, useIsNewYear } from '@fonzkart/staff';
 import { DoodleWall } from '../launch/DoodleWall';
 import { launchVariant } from '../launch/LiveScene';
 import { INK } from '../launch/scene';
@@ -32,11 +33,12 @@ export function today(now = new Date()): string {
 
 function RoundButton({ icon, label, badge, onPress }: { icon: IconName; label: string; badge?: number; onPress: () => void }) {
   const styles = useStyles();
+  const night = useIsNewYear();
   const { scheme } = useTheme();
   const dark = scheme === 'dark';
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={badge ? `${label}, ${badge} new` : label} hitSlop={6}
-      style={({ pressed }) => [styles.round, dark && styles.roundDark, pressed && styles.roundPressed]}>
+      style={({ pressed }) => [styles.round, dark && styles.roundDark, night && styles.roundNight, pressed && styles.roundPressed]}>
       <Icon name={icon} size={22} color={dark ? '#e7ecf2' : undefined} accent={dark ? '#6ad394' : undefined} />
       {badge ? (
         <View style={styles.badge}><Text style={styles.badgeText}>{badge > 9 ? '9+' : badge}</Text></View>
@@ -84,8 +86,31 @@ export function RolePill({ look: base }: { look: RoleLook }) {
   );
 }
 
+/** What a page's header stands on: the page itself, or at New Year the night over the city, out to the screen's edges. */
+function HeaderGround({ children }: { children: ReactNode }) {
+  const night = useIsNewYear();
+  const { scheme } = useTheme();
+  const { width } = useWindowDimensions();
+  if (!night) return <>{children}</>;
+  const side = Math.max(0, (width - PAGE_MAX) / 2) + spacing.lg + 4; // the list's padding, and what lies beside it on a tablet
+  return (
+    <View style={{ marginHorizontal: -side, paddingHorizontal: side, paddingBottom: CITY_ROOM - spacing.xs, marginBottom: spacing.sm }}>
+      <NewYearNight dark={scheme === 'dark'} radius={28} />
+      <AlwaysDark>{children}</AlwaysDark>
+    </View>
+  );
+}
+
+/** Keeps the New Year night behind the phone's clock while the page scrolls; nothing at other times. Goes over the list. */
+export function NightTop() {
+  const { scheme } = useTheme();
+  return useIsNewYear() ? <DarkTop color={NIGHT[scheme].top} /> : null;
+}
+
 /** The top of a home screen: greeting, name, the inbox and account buttons, a summary line, then `children`. */
-export function HomeHeader({ name, summary, art, unread, onInbox, onAccount, look, children }: {
+export const HomeHeader = (props: HomeHeadProps) => <HeaderGround><HomeHead {...props} /></HeaderGround>;
+
+type HomeHeadProps = {
   name: string;
   summary: string;
   /** The moving 3D object beside the summary. */
@@ -97,7 +122,10 @@ export function HomeHeader({ name, summary, art, unread, onInbox, onAccount, loo
   look?: RoleLook;
   /** Shown under the summary (shortcuts, say). */
   children?: ReactNode;
-}) {
+};
+
+function HomeHead({ name, summary, art, unread, onInbox, onAccount, look, children }: HomeHeadProps) {
+  const night = useIsNewYear();
   const { scheme } = useTheme();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
@@ -106,14 +134,16 @@ export function HomeHeader({ name, summary, art, unread, onInbox, onAccount, loo
       {look ? <RolePill look={look} /> : null}
       <View style={styles.topRow}>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.kicker, look && { color: scheme === 'dark' ? look.dark.ink : look.ink }]}>{greeting()}</Text>
+          <Text style={[styles.kicker, look && { color: scheme === 'dark' ? look.dark.ink : look.ink }, night && styles.kickerNight]}>
+            {night ? 'Happy New Year' : greeting()}
+          </Text>
           <Text style={styles.name} numberOfLines={1}>{name}</Text>
         </View>
         <RoundButton icon="bell" label="Notifications" badge={unread} onPress={onInbox} />
         <RoundButton icon="user" label="Profile" onPress={onAccount} />
       </View>
       <View style={styles.artRow}>
-        <Text style={[styles.summary, { flex: 1 }]}>{summary}</Text>
+        <Text style={[styles.summary, night && styles.summaryNight]}>{summary}</Text>
         <Icon3D name={art} size={112} style={styles.art} />
       </View>
       {children}
@@ -288,7 +318,9 @@ export function JobCard({ device, orderRef, customer, price, status, lines, flag
 }
 
 /** The top of a second or third page: its title, a note, and the notifications button. */
-export function PageHeader({ title, note, art, unread, onInbox, onAccount, look }: {
+export const PageHeader = (props: PageHeadProps) => <HeaderGround><PageHead {...props} /></HeaderGround>;
+
+type PageHeadProps = {
   title: string;
   note?: string;
   art: Icon3DName;
@@ -296,8 +328,11 @@ export function PageHeader({ title, note, art, unread, onInbox, onAccount, look 
   onInbox: () => void;
   onAccount: () => void;
   look: RoleLook;
-}) {
+};
+
+function PageHead({ title, note, art, unread, onInbox, onAccount, look }: PageHeadProps) {
   const styles = useStyles();
+  const night = useIsNewYear();
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
@@ -308,7 +343,7 @@ export function PageHeader({ title, note, art, unread, onInbox, onAccount, look 
         <RoundButton icon="user" label="Profile" onPress={onAccount} />
       </View>
       <View style={styles.artRow}>
-        <Text style={[styles.summary, { flex: 1 }]}>{note}</Text>
+        <Text style={[styles.summary, night && styles.summaryNight]}>{note}</Text>
         <Icon3D name={art} size={104} style={styles.art} />
       </View>
     </View>
@@ -459,10 +494,12 @@ const useStyles = makeStyles(colors => ({
   },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   kicker: { fontSize: font.small, fontWeight: '700', color: colors.greenDark, letterSpacing: 0.2 },
+  kickerNight: { color: '#f9e2a6' },
   name: { fontSize: 28, lineHeight: 34, fontWeight: '800', color: colors.navy, letterSpacing: -0.4 },
   artRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   art: { marginVertical: -14, marginRight: -4 },
-  summary: { fontSize: font.small + 1, lineHeight: 20, color: colors.muted },
+  summary: { flex: 1, fontSize: font.small + 1, lineHeight: 20, color: colors.muted },
+  summaryNight: { color: '#cfd3ec' },
   round: {
     width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center',
     backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border,
@@ -470,6 +507,7 @@ const useStyles = makeStyles(colors => ({
   roundPressed: { backgroundColor: colors.greenSoft, borderColor: colors.greenBorder },
   // Dark mode: a lighter button so the bell and profile stand out.
   roundDark: { backgroundColor: '#2a3542', borderColor: '#3b4756' },
+  roundNight: { backgroundColor: 'rgba(255,255,255,0.14)', borderColor: 'rgba(255,255,255,0.26)' },
   badge: {
     position: 'absolute', top: -2, right: -2, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4,
     backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.background,

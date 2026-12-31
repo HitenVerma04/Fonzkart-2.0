@@ -3,7 +3,7 @@
 // carousel, "Sell this phone" (Cashify's), the animated sell categories, how selling works in four 3D cards, Repair & Protect, a row of top phone brands,
 // the Fonzkart promise in a dark card (CRED's style), and at the very bottom the brand sign-off (Bengaluru live, the
 // other cities coming soon). While the Winter theme is on, snow falls over the page and the cards, the search bar and
-// the brand tiles wear snow.
+// the brand tiles wear snow; at New Year gold paper drifts over the page and little lights hang on the cards.
 import { useCallback, useState } from 'react';
 import { Platform, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
@@ -14,9 +14,11 @@ import { useFocusEffect, useNavigation, useRouter } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
 import { useBrands, useNotifications, useRepairPrices, useSession } from '@fonzkart/api';
 import { SELL_CATEGORIES } from '@fonzkart/core';
-import { makeStyles, radius, useColors, useTheme } from '@fonzkart/ui';
+import { CITY_ROOM, makeStyles, radius, useColors, useTheme } from '@fonzkart/ui';
 import { CategoryCard } from '../../src/categoryArt/CategoryCard';
+import { CardTrim } from '../../src/festive/CardTrim';
 import { FestiveDecor } from '../../src/festive/FestiveDecor';
+import { NewYearPaper } from '../../src/festive/NewYear';
 import { SnowCapped, WinterSnowfall } from '../../src/festive/Winter';
 import { ArtActivity, MotionActivity } from '../../src/categoryArt/motion';
 import {
@@ -62,6 +64,7 @@ export default function Home() {
   const dark = useTheme().scheme === 'dark';
   const festive = d.festive !== 'none';
   const winter = d.festive === 'winter';
+  const newYear = d.festive === 'newyear';
   const onDark = festive || dark;
   const [heroHeight, setHeroHeight] = useState(0);
 
@@ -165,7 +168,7 @@ export default function Home() {
       keyboardShouldPersistTaps="handled" onScroll={onScroll} scrollEventThrottle={16}
       onContentSizeChange={(_, h) => { contentHeight.value = h; }}>
       <View style={[styles.hero, festive ? styles.heroFestive : dark ? styles.heroDark : styles.heroLight,
-        festive && { backgroundImage: d.heroGradient }, winter && styles.heroWinter, { paddingTop: insets.top + 12 }]}
+        festive && { backgroundImage: d.heroGradient }, winter && styles.heroWinter, newYear && styles.heroNewYear, { paddingTop: insets.top + 12 }]}
         onLayout={e => setHeroHeight(e.nativeEvent.layout.height)}>
         <FestiveDecor />
         <View style={styles.heroInner}>
@@ -193,7 +196,7 @@ export default function Home() {
           <SnowCapped seed={1}><HomeCarousel width={carouselWidth} /></SnowCapped>
         </Appear>
         <Appear index={1}>
-          <SnowCapped seed={2} radius={radii.xl}><SellThisDevice /></SnowCapped>
+          <CardTrim seed={2} radius={radii.xl}><SellThisDevice /></CardTrim>
         </Appear>
 
         <View style={styles.cards} onLayout={e => {
@@ -205,7 +208,7 @@ export default function Home() {
           <SectionHeader big title="Sell Your Device" subtitle="Choose a category to see your price" />
           <View style={styles.grid}>
             {SELL_CATEGORIES.map((category, index) => (
-              <SnowCapped key={category.id} seed={10 + index} radius={radius.lg} glints={index % 2 ? 0 : 1}>
+              <CardTrim key={category.id} seed={10 + index} radius={radius.lg} glints={index % 2 ? 0 : 1} flat>
                 <CategoryCard
                   id={category.id}
                   name={category.name}
@@ -213,7 +216,7 @@ export default function Home() {
                   index={index}
                   onPress={() => router.push({ pathname: '/category/[id]', params: { id: category.id } })}
                 />
-              </SnowCapped>
+              </CardTrim>
             ))}
           </View>
         </Appear>
@@ -223,9 +226,9 @@ export default function Home() {
         <Appear index={2} style={styles.block}>
           <SectionHeader big title="Bulk Orders" subtitle="For businesses: sell your company's devices in bulk" />
           <View style={styles.grid}>
-            <SnowCapped seed={20} radius={radius.lg} glints={1}>
+            <CardTrim seed={20} radius={radius.lg} glints={1} flat>
               <CategoryCard id="bulk" name="Bulk Orders" width={categoryWidth} index={0} onPress={() => router.push('/bulk')} />
-            </SnowCapped>
+            </CardTrim>
           </View>
         </Appear>
 
@@ -271,7 +274,7 @@ export default function Home() {
         </Appear>
 
         <Appear index={4}>
-          <SnowCapped seed={3} radius={radii.xl}><PromiseCard /></SnowCapped>
+          <CardTrim seed={3} radius={radii.xl}><PromiseCard /></CardTrim>
         </Appear>
 
         <Appear index={5}>
@@ -281,9 +284,9 @@ export default function Home() {
     </Animated.ScrollView>
     </MotionActivity.Provider>
     </ArtActivity.Provider>
-    {winter ? (
+    {winter || newYear ? (
       <ArtActivity.Provider value={factoryActive}>
-        <WinterSnowfall />
+        {winter ? <WinterSnowfall /> : <NewYearPaper />}
       </ArtActivity.Provider>
     ) : null}
     {/* Behind the clock and the Dynamic Island: the header's colour stays there while the page scrolls under it. A
@@ -308,6 +311,8 @@ const useStyles = makeStyles(colors => ({
   heroFestive: {},
   // room under the search bar for the snowy landscape
   heroWinter: { paddingBottom: 46 },
+  // and for the city
+  heroNewYear: { paddingBottom: CITY_ROOM },
   topInset: { position: 'absolute', top: 0, left: 0, right: 0 },
   topInsetCut: { overflow: 'hidden' },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },

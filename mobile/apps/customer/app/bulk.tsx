@@ -108,7 +108,7 @@ export default function BulkForBusiness() {
         <View style={styles.buyGrid}>
           {WE_BUY.map(w => (
             <View key={w.label} style={[styles.buy, { boxShadow: d.shadow.sm }]}>
-              <View style={styles.buyIcon}><Icon name={w.icon} color="#ffffff" size={22} /></View>
+              <View style={styles.buyIcon}><Icon name={w.icon} color={d.onGreen} size={22} /></View>
               <Text style={styles.buyLabel} numberOfLines={2}>{w.label}</Text>
             </View>
           ))}
@@ -150,7 +150,7 @@ export default function BulkForBusiness() {
           {STEPS.map((s, i) => (
             <View key={s.title} style={styles.tStep}>
               <View style={styles.tRail}>
-                <View style={[styles.tDot, { boxShadow: d.shadow.green }]}><Icon name={s.icon} color="#ffffff" size={18} filled /></View>
+                <View style={[styles.tDot, { boxShadow: d.shadow.green }]}><Icon name={s.icon} color={d.onGreen} size={18} filled /></View>
                 {i < STEPS.length - 1 ? <View style={styles.tLine} /> : null}
               </View>
               <View style={styles.tText}>
@@ -206,7 +206,7 @@ function Flow() {
         {nodes.map((n, i) => (
           <View key={n.label} style={styles.flowNode}>
             <View style={[styles.flowIcon, i === 2 && { backgroundColor: colors.green }]}>
-              <Icon name={n.icon} color={i === 2 ? '#ffffff' : colors.green} size={24} filled={i !== 2} />
+              <Icon name={n.icon} color={i === 2 ? d.onGreen : colors.green} size={24} filled={i !== 2} />
             </View>
             <Text style={styles.flowLabel}>{n.label}</Text>
           </View>

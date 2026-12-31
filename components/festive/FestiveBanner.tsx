@@ -4,10 +4,14 @@
 // the Ashoka Chakra and tricolour ribbon for the national days (kites on Independence Day), lights and a diya for
 // Diwali, the crescent and a lantern for Eid, snow and a tree for Christmas, and for Winter a night scene: a faint
 // aurora over the stars and the moon, quiet snow falling in depth, hills and pines with a cabin
-// whose window glows and chimney smokes, and icicles hanging under the banner. The tricolour is a ribbon, never the flag.
+// whose window glows and chimney smokes, and icicles hanging under the banner. New Year's night is in ./NewYear.tsx.
+// The tricolour is a ribbon, never the flag.
+import dynamic from 'next/dynamic';
 import type { CSSProperties, ReactNode } from 'react';
 import { festiveGreeting } from '@/lib/festive';
 import { useFestive } from './festive-client';
+
+const NewYearNight = dynamic(() => import('./NewYear').then(m => m.NewYearNight), { ssr: false });
 
 const SAFFRON = '#ff9933';
 const INDIA_GREEN = '#138808';
@@ -406,17 +410,20 @@ export function FestiveBanner() {
     const greeting = festiveGreeting(theme);
     if (!greeting) return null;
     const winter = theme === 'winter';
+    const newYear = theme === 'newyear';
+    const height = newYear ? 'h-40 md:h-48' : winter ? 'h-36' : 'h-24';
     return (
         <div className="relative">
-        <div className={`relative w-full overflow-hidden text-white ${winter ? 'h-36' : 'h-24'}`} style={{ background: 'var(--hero)' }}>
+        <div className={`relative w-full overflow-hidden text-white ${height}`} style={{ background: 'var(--hero)' }}>
             {theme === 'republic' ? <NationalDay /> : null}
             {theme === 'independence' ? <NationalDay kites /> : null}
             {theme === 'diwali' ? <Diwali /> : null}
             {theme === 'eid' ? <Eid /> : null}
             {theme === 'christmas' ? <Christmas /> : null}
+            {newYear ? <NewYearNight /> : null}
             {winter ? <Winter /> : null}
-            <div className={`page-x relative flex h-full items-center ${winter ? 'pb-10' : ''}`}>
-                <p className="text-2xl font-black tracking-tight md:text-3xl" style={winter ? { textShadow: '0 2px 12px rgba(2,8,19,0.6)' } : undefined}>{greeting}</p>
+            <div className={`page-x relative flex h-full items-center ${newYear ? 'pb-16 md:pb-14' : winter ? 'pb-10' : ''}`}>
+                <p className="text-2xl font-black tracking-tight md:text-3xl" style={winter || newYear ? { textShadow: '0 2px 12px rgba(2,8,19,0.6)' } : undefined}>{greeting}</p>
             </div>
         </div>
         {winter ? <Icicles /> : null}

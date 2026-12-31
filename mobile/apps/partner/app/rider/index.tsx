@@ -15,7 +15,7 @@ import { usePartnerSession } from '../../src/session';
 import { ALERT_SOUNDS, useAlertSound } from '../../src/alertSound';
 import { SoundPicker } from '../../src/ui/SoundPicker';
 import {
-  AccountSheet, EXECUTIVE_LOOK, useRoleLook, EmptyList, HomeHeader, JobCard, PAGE_MAX, PageHeader, ScreenDoodles, SectionTitle, StageBar, today,
+  AccountSheet, EXECUTIVE_LOOK, useRoleLook, EmptyList, HomeHeader, JobCard, NightTop, PAGE_MAX, PageHeader, ScreenDoodles, SectionTitle, StageBar, today,
 } from '../../src/ui/Home';
 import { Icon, type IconName } from '../../src/ui/icons';
 
@@ -123,6 +123,7 @@ export default function RiderPickups() {
           />
         )}
       />
+      <NightTop />
       <AccountSheet visible={profile} onClose={() => setProfile(false)} name={session.executive.name}
         role="Field executive" detail={session.executive.phone}
         links={[

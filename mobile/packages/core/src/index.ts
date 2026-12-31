@@ -115,4 +115,5 @@ export {
 } from './validate';
 export { groupSeries, type Series } from './series';
 export { orderRef } from './orderRef';
+export { CITY_HEIGHT, NUMERAL, burst, city, lightString, newYear, yearSign, type Burst, type City, type LightString } from './newYear';
 export { doodleWall, doodleLayers, DOODLE_COUNT, type Wall, type Rect as DoodleRect } from './doodles';

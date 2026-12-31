@@ -1,7 +1,7 @@
 // The festive looks an administrator can switch on (Admin app, "Festive theme"). Each one replaces the accent in the
 // light and dark palettes and the gradients in the design extras; the rest of the app follows, as it reads those.
 import { FESTIVE_THEMES, type FestiveThemeId } from '@fonzkart/api';
-import type { Palette } from '@fonzkart/ui';
+import { NIGHT, type Palette } from '@fonzkart/ui';
 import { baseDesigns, customerDark, customerLight, customerPalettes, type Design } from './tokens';
 
 type Look = {
@@ -19,6 +19,8 @@ type Look = {
   deepAccent: string;
   /** The launch animation's second aurora light, as "r,g,b" (the first is the accent). */
   glow: string;
+  /** The launch screen's gradient in light mode, when it is not made from the accent's tints. */
+  launch?: string;
 };
 
 const LOOKS: Record<Exclude<FestiveThemeId, 'none'>, Look> = {
@@ -87,6 +89,18 @@ const LOOKS: Record<Exclude<FestiveThemeId, 'none'>, Look> = {
     deepAccent: '#fecaca',
     glow: '34,197,94',
   },
+  // New Year: midnight over the city, champagne gold on indigo; the light launch is a golden dawn.
+  newyear: {
+    light: { accent: '#3b35a8', deep: '#2f2a8a', soft: '#f3f3fd', tint: '#e6e6fa', border: '#c9caf3', background: '#f8f6f0' },
+    dark: { accent: '#f4d58d', bright: '#fbe6b2', rgb: '244,213,141' },
+    hero: { light: NIGHT.light.sky, dark: NIGHT.dark.sky },
+    heroAccent: '#f9e2a6',
+    heroOnAccent: '#2b2257',
+    deepGradient: 'linear-gradient(135deg, #070a24 0%, #171c56 58%, #3a2f7d 100%)',
+    deepAccent: '#f9e2a6',
+    glow: '129,140,248',
+    launch: 'linear-gradient(165deg, #fffdf6 0%, #fbf1d6 48%, #f1dca4 100%)',
+  },
   // Winter: a clear night sky over fresh snow, ice blue with an aurora of teal light.
   winter: {
     light: { accent: '#0369a1', deep: '#075985', soft: '#f0f9ff', tint: '#e0f2fe', border: '#bae6fd', background: '#f3f7fb' },
@@ -126,7 +140,7 @@ function build(id: Exclude<FestiveThemeId, 'none'>): FestiveLook {
     designs: {
       light: {
         ...baseDesigns.light, ...extras, heroGradient: look.hero.light,
-        launchGradient: `linear-gradient(165deg, ${soft} 0%, ${tint} 48%, ${border} 100%)`,
+        launchGradient: look.launch ?? `linear-gradient(165deg, ${soft} 0%, ${tint} 48%, ${border} 100%)`,
         greenGradient: `linear-gradient(135deg, ${accent} 0%, ${deep} 100%)`,
         shadow: { ...baseDesigns.light.shadow, green: `0px 8px 20px ${accent}52` },
       },

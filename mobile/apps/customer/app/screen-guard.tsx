@@ -61,16 +61,16 @@ export default function ScreenGuardSoon() {
               <Art width={width} height={artHeight} />
             </ArtBackground.Provider>
             <Animated.View style={[styles.soon, glow]}>
-              <Text style={styles.soonText}>COMING SOON</Text>
+              <Text style={[styles.soonText, { color: d.onGreen }]}>COMING SOON</Text>
             </Animated.View>
           </View>
           <View style={[styles.heroText, { backgroundImage: d.heroGradient }]}>
-            <Text style={styles.kicker}>Doorstep service</Text>
+            <Text style={[styles.kicker, { color: d.heroAccent }]}>Doorstep service</Text>
             <Text style={styles.title}>Screen guards, fitted at your door</Text>
             <View style={styles.promises}>
               {PROMISES.map(p => (
                 <View key={p.text} style={styles.promise}>
-                  <Icon name={p.icon} color="#bbf7d0" size={15} strokeWidth={2.6} />
+                  <Icon name={p.icon} color={d.heroAccent} size={15} strokeWidth={2.6} />
                   <Text style={styles.promiseText}>{p.text}</Text>
                 </View>
               ))}
@@ -85,7 +85,7 @@ export default function ScreenGuardSoon() {
             <View key={s.title} style={styles.stepWrap}>
               <View style={styles.step}>
                 <View style={[styles.stepIcon, { boxShadow: d.shadow.green }]}>
-                  <Icon name={s.icon} color="#ffffff" size={22} filled />
+                  <Icon name={s.icon} color={d.onGreen} size={22} filled />
                 </View>
                 <Text style={styles.stepNo}>{i + 1}</Text>
                 <Text style={styles.stepTitle}>{s.title}</Text>
@@ -176,9 +176,9 @@ const useStyles = makeStyles(colors => ({
     position: 'absolute', top: 14, right: 14, backgroundColor: colors.green, borderRadius: radii.pill,
     paddingHorizontal: 12, paddingVertical: 6,
   },
-  soonText: { fontSize: 11, fontWeight: '900', letterSpacing: 1, color: '#ffffff' },
+  soonText: { fontSize: 11, fontWeight: '900', letterSpacing: 1 },
   heroText: { padding: 20, gap: 6 },
-  kicker: { ...type.tiny, textTransform: 'uppercase', color: '#bbf7d0', letterSpacing: 1 },
+  kicker: { ...type.tiny, textTransform: 'uppercase', letterSpacing: 1 },
   title: { ...type.title, fontSize: 26, lineHeight: 31, color: '#ffffff' },
   promises: { gap: 6, marginTop: 6 },
   promise: { flexDirection: 'row', alignItems: 'center', gap: 8 },

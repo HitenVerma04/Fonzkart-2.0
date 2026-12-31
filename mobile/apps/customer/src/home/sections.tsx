@@ -84,10 +84,11 @@ const STEPS = ['Get your price', 'Book a free pickup', 'Get paid instantly'];
 export function PromiseCard() {
   const styles = useStyles();
   const d = useDesign();
+  const festive = d.festive !== 'none';
   return (
-    <View style={styles.promise}>
-      <View style={styles.promiseGlow} />
-      <Text style={styles.promiseKicker}>The Fonzkart promise</Text>
+    <View style={[styles.promise, festive && { backgroundImage: d.deepGradient, borderColor: `rgba(${d.launchGlow[0]},0.18)` }]}>
+      {festive ? null : <View style={styles.promiseGlow} />}
+      <Text style={[styles.promiseKicker, festive && { color: d.deepAccent }]}>The Fonzkart promise</Text>
       <Text style={styles.promiseTitle}>Sell in 3 steps.{'\n'}Get paid the same day.</Text>
       <View style={styles.steps}>
         {STEPS.map((s, i) => (

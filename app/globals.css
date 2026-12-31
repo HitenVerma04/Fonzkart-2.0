@@ -330,7 +330,21 @@ html[data-festive] {
 html[data-festive].dark {
   --primary-foreground: 0 0% 5%;
   --on-lit: #111111;
+  --fest-fill: color-mix(in srgb, var(--fest) 55%, black);
 }
+
+/* The accents are light in dark mode, so white words on them would vanish: whatever is filled with the accent and
+   carries white text takes a deep shade of it instead (unless it has its own dark-mode text colour). */
+html[data-festive].dark :is(.bg-green-500, .bg-green-600, .bg-emerald-500, .bg-emerald-600, .from-green-500, .from-green-600, .from-emerald-500, .from-emerald-600):is(.text-white, .text-white\/90):not([class*='dark:text-']) {
+  --color-green-500: var(--fest-fill);
+  --color-green-600: var(--fest-fill);
+  --color-emerald-500: var(--fest-fill);
+  --color-emerald-600: var(--fest-fill);
+  --color-teal-500: var(--fest-fill);
+}
+
+/* In light mode it is the other way round: the accents are deep, so near-black words on them turn white. */
+html[data-festive]:not(.dark) :is(.bg-green-500, .bg-emerald-500):is(.text-slate-950, .text-\[\#04120b\]) { color: #ffffff; }
 
 html[data-festive='republic'] {
   --fest: #d9480f;
@@ -442,6 +456,45 @@ html[data-festive='christmas'].dark {
   --lit: linear-gradient(135deg, #fca5a5 0%, #f87171 100%);
 }
 
+/* New Year: a midnight sky over the city, champagne gold on indigo. */
+html[data-festive='newyear'] {
+  --fest: #3b35a8;
+  --primary: 243 52% 43%;
+  --ring: 243 52% 43%;
+  --hero: linear-gradient(180deg, #0a0e30 0%, #171b57 46%, #352f86 80%, #5a4596 100%);
+  --deep: linear-gradient(135deg, #070a24 0%, #171c56 58%, #3a2f7d 100%);
+  --deep-accent: #f9e2a6;
+  --launch: linear-gradient(165deg, #fffdf6 0%, #fbf1d6 48%, #f1dca4 100%);
+  --lit: linear-gradient(135deg, #4a43c4 0%, #2f2a8a 100%);
+  --glow-a: 243, 199, 102;
+  --glow-b: 129, 140, 248;
+  --color-emerald-300: #f9e2a6; /* the small labels on the dark bands */
+  --color-lime-300: #f3c766;
+  --review-card: linear-gradient(135deg, #4a43c4, #1c1f5e);
+  --fz-far: #2a2c74;
+  --fz-near: #0f1342;
+  --fz-haze: rgba(255, 205, 130, 0.34);
+}
+
+/* Words written in a run of light greens on those bands: champagne to gold. */
+html[data-festive='newyear'] .from-emerald-300 {
+  --color-lime-200: #fff1cf;
+  --color-emerald-400: #f3c766;
+}
+
+html[data-festive='newyear'].dark {
+  --fest: #f4d58d;
+  --fest-fill: #544bd0;
+  --primary: 42 82% 75%;
+  --ring: 42 82% 75%;
+  --hero: linear-gradient(180deg, #03040f 0%, #090d2b 46%, #151846 80%, #262058 100%);
+  --launch: var(--hero);
+  --lit: linear-gradient(135deg, #fbe6b2 0%, #f0c96f 100%);
+  --fz-far: #14173f;
+  --fz-near: #080b27;
+  --fz-haze: rgba(255, 196, 110, 0.26);
+}
+
 html[data-festive='winter'] {
   --fest: #0369a1;
   --primary: 201 96% 32%;
@@ -531,6 +584,41 @@ html[data-festive='winter'].dark {
 .fz-smoke { opacity: 0; animation: fz-smoke 5s ease-out infinite; }
 .fz-glow { animation: fz-glow 1.2s ease-in-out infinite alternate; }
 .fz-drip { opacity: 0; animation: fz-drip 3.8s ease-in infinite; }
+/* New Year's fireworks (components/festive/NewYear.tsx). Every one keeps the same 20 s round and starts at its own moment
+   (--at): it climbs, opens quickly and coasts, its trails go first, then its sparks sink and glitter out. The rest of
+   the round its piece of sky is dark. */
+@keyframes fz-fw-rise {
+  0% { opacity: 0; transform: translateY(var(--climb)); }
+  0.8% { opacity: 0.8; }
+  6% { opacity: 0.7; }
+  7.4%, to { opacity: 0; transform: translateY(0); }
+}
+@keyframes fz-fw-open {
+  0% { transform: scale(0.05); animation-timing-function: cubic-bezier(0.08, 0.72, 0.26, 1); }
+  14% { transform: scale(1); animation-timing-function: ease-in; }
+  24%, to { transform: translateY(5%) scale(1.03); }
+}
+@keyframes fz-fw-trails { 0% { opacity: 0; } 0.6% { opacity: 1; } 5% { opacity: 0.95; } 13%, to { opacity: 0; } }
+@keyframes fz-fw-sparks { 0% { opacity: 0; } 0.6%, 9% { opacity: 1; } 19%, to { opacity: 0; } }
+@keyframes fz-fw-glitter {
+  0%, 7% { opacity: 0; }
+  10% { opacity: 0.9; } 12% { opacity: 0.4; } 14% { opacity: 1; } 16% { opacity: 0.35; } 18% { opacity: 0.8; }
+  23%, to { opacity: 0; }
+}
+.fz-fw > * { animation-duration: 20s; animation-delay: calc(var(--at) - 20s); animation-iteration-count: infinite; animation-fill-mode: both; animation-timing-function: linear; }
+.fz-fw > .fz-fw-rise { animation-name: fz-fw-rise; animation-delay: calc(var(--at) - 21.48s); animation-timing-function: cubic-bezier(0.15, 0.6, 0.4, 1); }
+.fz-fw > .fz-fw-open { animation-name: fz-fw-open; }
+.fz-fw-open > * { animation: fz-fw-sparks 20s linear infinite both; animation-delay: calc(var(--at) - 20s); }
+.fz-fw-open > .fz-fw-trails { animation-name: fz-fw-trails; }
+.fz-fw-open > .fz-fw-glitter { animation-name: fz-fw-glitter; }
+/* The little lights: two sets that brighten and rest in turn. */
+@keyframes fz-bulbs { from { opacity: 0.15; } to { opacity: 1; } }
+.fz-bulbs { animation: fz-bulbs 2.4s ease-in-out infinite alternate; }
+.fz-bulbs-b { animation-delay: -2.4s; }
+@media (prefers-reduced-motion: reduce) {
+  .fz-fw > *, .fz-fw-open > *, .fz-bulbs { animation: none; }
+  .fz-fw:not([data-still]), .fz-fw-rise { display: none; } /* two fireworks stay in the sky, still */
+}
 
 /* Screen guard pictures */
 @keyframes guard-float { from { transform: translateY(-2%); } to { transform: translateY(2%); } }

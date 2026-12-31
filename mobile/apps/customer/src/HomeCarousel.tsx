@@ -157,8 +157,8 @@ function Slide({ banner, width, onPress }: { banner: Banner; width: number; onPr
             <Text style={styles.artTitle} numberOfLines={2}>{banner.title}</Text>
             <Text style={styles.artSubtitle} numberOfLines={2}>{banner.subtitle}</Text>
             <View style={styles.cta}>
-              <Text style={styles.ctaText}>{art.cta}</Text>
-              <Icon name="chevronRight" color="#14532d" size={14} strokeWidth={2.6} />
+              <Text style={[styles.ctaText, { color: d.heroOnAccent }]}>{art.cta}</Text>
+              <Icon name="chevronRight" color={d.heroOnAccent} size={14} strokeWidth={2.6} />
             </View>
           </View>
         </>
@@ -186,6 +186,6 @@ const useStyles = makeStyles(colors => ({
   artTitle: { ...type.heading, fontSize: 19, lineHeight: 23, fontWeight: '800', color: '#ffffff' },
   artSubtitle: { ...type.small, fontSize: 12, color: 'rgba(255,255,255,0.88)' },
   cta: { flexDirection: 'row', alignItems: 'center', gap: 2, alignSelf: 'flex-start', marginTop: 8, backgroundColor: '#ffffff', borderRadius: radii.pill, paddingHorizontal: 12, paddingVertical: 6 },
-  ctaText: { ...type.small, fontWeight: '800', color: '#14532d' },
+  ctaText: { ...type.small, fontWeight: '800' },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
 }));

@@ -7,7 +7,7 @@ import { formatInr, statusLabel, statusTone, type TrackerStep } from '@fonzkart/
 import { formatDateTime, makeStyles, useColors } from '@fonzkart/ui';
 import { Icon } from './Icon';
 import { Tap } from './Tap';
-import { radii, type } from './tokens';
+import { radii, type, useDesign } from './tokens';
 
 export function StatusBadge({ status }: { status: string }) {
   const colors = useColors();
@@ -66,6 +66,7 @@ export function OrderCard({ device, price, status, date, subtitle, onPress }: {
 export function Tracker({ steps }: { steps: TrackerStep[] }) {
   const colors = useColors();
   const styles = useStyles();
+  const d = useDesign();
   return (
     <View accessibilityRole="list">
       {steps.map((step, i) => {
@@ -77,7 +78,7 @@ export function Tracker({ steps }: { steps: TrackerStep[] }) {
             <View style={styles.rail}>
               <View style={[styles.dot, done && styles.dotDone, current && styles.dotCurrent, failed && styles.dotFailed]}>
                 {current ? <Pulse /> : null}
-                {done ? <Icon name="check" color={colors.white} size={14} strokeWidth={3} /> : null}
+                {done ? <Icon name="check" color={d.onGreen} size={14} strokeWidth={3} /> : null}
                 {failed ? <Text style={styles.failedMark}>!</Text> : null}
               </View>
               {i < steps.length - 1 ? <View style={[styles.line, done && { backgroundColor: colors.green }]} /> : null}
@@ -97,6 +98,7 @@ export function Tracker({ steps }: { steps: TrackerStep[] }) {
 
 function Pulse() {
   const colors = useColors();
+  const d = useDesign();
   const t = useSharedValue(0);
   useEffect(() => {
     t.value = withRepeat(withTiming(1, { duration: 1400 }), -1, false);
@@ -105,7 +107,7 @@ function Pulse() {
   return (
     <>
       <Animated.View style={[{ position: 'absolute', width: 26, height: 26, borderRadius: 13, backgroundColor: colors.green }, ring]} />
-      <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.white }} />
+      <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: d.onGreen }} />
     </>
   );
 }

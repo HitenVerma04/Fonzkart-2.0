@@ -3,14 +3,16 @@
 //   Operations  orders, leads, wallets, partners, executives, cities and people
 //   Setup       prices and catalog, store, buy and repair, the Customer app and mail
 // The round button next to Inbox opens the profile: light or dark mode, the alert sound, and signing out.
-// Each page lists only the sections the signed-in role may open (as the website's sidebar).
+// Each page lists only the sections the signed-in role may open (as the website's sidebar). At New Year the band on top is
+// a still night over the city.
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { BackHandler, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { authApi, useCategoryRequests, usePincodeRequests, useSession, useStaffInbox, useStaffOrders, useUnassignedCount, useWalletPayouts } from '@fonzkart/api';
 import { ORDER_STATUS, emailOrPhoneProblem, isFailed, normalizeStatus } from '@fonzkart/core';
-import { Button, Icon3D, IconCard, IconCardGrid, Loading, Logo, Notice, SearchField, TAB_BAR_SPACE, TabBar, TextField, font, radius, spacing, makeStyles, useColors, useTheme, type Icon3DName } from '@fonzkart/ui';
+import { DarkTop, useIsNewYear } from '@fonzkart/staff';
+import { Button, CITY_ROOM, Icon3D, IconCard, IconCardGrid, Loading, Logo, NIGHT, NewYearNight, Notice, SearchField, TAB_BAR_SPACE, TabBar, TextField, font, radius, spacing, makeStyles, useColors, useTheme, type Icon3DName } from '@fonzkart/ui';
 import { ADMIN_APP_ROLES, GROUPS, sectionsFor, type Group } from '../src/menu';
 import { Doodles } from '../src/Doodles';
 import { ProfileSheet } from '../src/ProfileSheet';
@@ -108,6 +110,8 @@ function WrongApp({ role }: { role: string }) {
 
 function Dashboard({ name, role, email }: { name: string; role: string; email?: string | null }) {
   const colors = useColors();
+  const night = useIsNewYear();
+  const { scheme } = useTheme();
   const styles = useStyles();
   const router = useRouter();
   const { signOut } = useSession();
@@ -159,7 +163,7 @@ function Dashboard({ name, role, email }: { name: string; role: string; email?: 
   const decisions = mine.filter(s => DECISIONS.includes(s.href));
   const waitingTotal = Object.values(waiting).reduce((a, b) => a + b, 0);
   const hour = new Date().getHours();
-  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  const greeting = night ? 'Happy New Year' : hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   const busy = tiles.filter(t => t.filter !== 'hub' && t.filter !== 'failed').reduce((a, t) => a + t.value, 0);
 
   const sectionRows = (sections: typeof mine) => sections.map((s, i) => (
@@ -237,6 +241,7 @@ function Dashboard({ name, role, email }: { name: string; role: string; email?: 
           ? sectionsPage('Operations', 'Orders, partners, executives and places', 'scooter', OPERATIONS)
           : sectionsPage('Setup', 'Prices, catalog, store, the Customer app and mail', 'gears', SETUP)}
       </ScrollView>
+      <DarkTop color={night ? NIGHT[scheme].top : scheme === 'dark' ? BAND_DARK : BAND} />
       <ProfileSheet visible={profile} onClose={() => setProfile(false)} name={name} role={ROLE_NAMES[role] ?? role} detail={email}
         unread={unread} onInbox={() => router.push('/inbox')} onSignOut={() => void signOut()} />
       <TabBar<Page> value={pageId} onChange={id => { setPageId(id); setQuery(''); }} accent={colors.green} accentSoft={colors.greenTint}
@@ -256,8 +261,10 @@ function Band({ title, note, icon, unread, onInbox, name, onProfile, logo, child
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { scheme } = useTheme();
+  const night = useIsNewYear();
   return (
-    <View style={[styles.band, { paddingTop: insets.top + spacing.md }, scheme === 'dark' && styles.bandDark]}>
+    <View style={[styles.band, { paddingTop: insets.top + spacing.md }, scheme === 'dark' && styles.bandDark, night && styles.bandNight]}>
+      {night ? <NewYearNight dark={scheme === 'dark'} radius={28} /> : null}
       <View style={styles.bandTop}>
         <View style={styles.controlPill}><View style={styles.liveDot} /><Text style={styles.controlText}>Admin</Text></View>
         {logo ? <Text style={styles.brandText}>FONZKART</Text> : null}
@@ -322,6 +329,7 @@ const useStyles = makeStyles(colors => ({
   page: { paddingBottom: TAB_BAR_SPACE + spacing.lg },
   band: { backgroundColor: BAND, paddingHorizontal: spacing.lg + 4, paddingBottom: spacing.xl, gap: 4, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
   bandDark: { backgroundColor: BAND_DARK, borderWidth: 1, borderTopWidth: 0, borderColor: 'rgba(106,211,148,0.14)' },
+  bandNight: { paddingBottom: CITY_ROOM, borderWidth: 0 },
   bandTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.sm, maxWidth: 900, width: '100%', alignSelf: 'center' },
   bandHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, maxWidth: 900, width: '100%', alignSelf: 'center' },
   bandIcon: { marginVertical: -10, marginRight: -6 },

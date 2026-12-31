@@ -138,7 +138,7 @@ export const ReviewsMarquee = () => {
 const ReviewCard = ({ review }: { review: typeof REVIEWS[0] }) => (
     <div className="relative w-[260px] md:w-[280px] flex-shrink-0 p-6 rounded-2xl shadow-xl border border-white/20 overflow-hidden"
         style={{
-            background: 'linear-gradient(135deg, #10B981, #065f46)'
+            background: 'var(--review-card, linear-gradient(135deg, #10B981, #065f46))'
         }}
     >
         {/* Dot Pattern Overlay */}

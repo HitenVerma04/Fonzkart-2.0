@@ -20,6 +20,8 @@ export interface ThemeStorage {
 type ThemeValue = {
   scheme: ColorScheme;
   colors: Palette;
+  /** Dark mode's colours, whichever mode is on. */
+  dark: Palette;
   preference: ThemePreference;
   setPreference: (preference: ThemePreference) => void;
 };
@@ -27,6 +29,7 @@ type ThemeValue = {
 const ThemeContext = createContext<ThemeValue>({
   scheme: 'light',
   colors: lightColors,
+  dark: darkColors,
   preference: 'light',
   setPreference: () => undefined,
 });
@@ -61,9 +64,16 @@ export function ThemeProvider({ storage, palettes = DEFAULT_PALETTES, children }
 
   const scheme: ColorScheme = preference === 'system' ? (system === 'dark' ? 'dark' : 'light') : preference;
   const value = useMemo(
-    () => ({ scheme, colors: scheme === 'dark' ? palettes.dark : palettes.light, preference, setPreference }),
+    () => ({ scheme, colors: scheme === 'dark' ? palettes.dark : palettes.light, dark: palettes.dark, preference, setPreference }),
     [scheme, palettes, preference, setPreference],
   );
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+}
+
+/** Dark mode for what is inside, whichever mode the app is in: words standing on a picture of the night, say. */
+export function AlwaysDark({ children }: { children: ReactNode }) {
+  const theme = useTheme();
+  const value = useMemo((): ThemeValue => ({ ...theme, scheme: 'dark', colors: theme.dark }), [theme]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 

@@ -2,7 +2,8 @@
 // dimmed so the dial leads: grooves engraved in the board run from the edges to a ring round the logo, where five
 // sockets sit, and pairs of data pulses run along them, one each way (./launch/circuit.ts, ./launch/CircuitBoard.tsx).
 // A festive theme tints the board in its colour. In the Winter theme the aurora ripples over the board, frost grows in
-// from the corners, snow falls and banks up along the bottom (./launch/WinterLaunch.tsx), and snow lies on the letters. The
+// from the corners, snow falls and banks up along the bottom (./launch/WinterLaunch.tsx), and snow lies on the letters. At
+// New Year fireworks open over the dial and the city rises along the bottom (./launch/NewYearLaunch.tsx). The
 // Fonzkart cart appears and the FONZKART lettering is unveiled under it (./launch/Wordmark.tsx), while Fonzkart's
 // services (Sell, Buy, Repair, Screen Guard, Refurbish) turn round the upright ring like a precision dial: small
 // round icons snap from socket to socket, smearing as they surge. Each stop is one service's moment: it pops forward,
@@ -25,6 +26,7 @@ import { useColors, useTheme } from '@fonzkart/ui';
 import { festiveGreeting, useDesign } from './design';
 import { buildBoard } from './launch/circuit';
 import { CircuitBoard } from './launch/CircuitBoard';
+import { NewYearLaunch } from './launch/NewYearLaunch';
 import { WinterLaunch } from './launch/WinterLaunch';
 import { Wordmark, wordmarkHeight } from './launch/Wordmark';
 import { ServiceGlyph, type ServiceGlyphName } from './launchGlyphs';
@@ -229,6 +231,7 @@ export function LaunchIntro() {
 
       <CircuitBoard board={board} width={screen} height={tall} ring={ring} ink={ink} clock={angle} sky={sky} exit={exit} loop={SKY_SECONDS} />
       {winter ? <WinterLaunch width={screen} height={tall} dark={dark} clock={angle} sky={sky} exit={exit} loop={SKY_SECONDS} /> : null}
+      {d.festive === 'newyear' ? <NewYearLaunch width={screen} height={tall} dark={dark} sky={sky} exit={exit} /> : null}
 
       <Animated.View style={[styles.place, {
         left: cx - radius, top: cy - radius, width: radius * 2, height: radius * 2, borderRadius: radius,

@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Image, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
+import { useFestiveTheme } from '@fonzkart/api';
 import { usePartnerSession } from './session';
 import { LiveScene } from './launch/LiveScene';
 import { PAPER } from './launch/scene';
@@ -27,6 +28,7 @@ const ENTER = 650;
 const EXIT = 320;
 
 export function LaunchIntro() {
+  useFestiveTheme(); // asked for already, so the home page opens in it
   const { session } = usePartnerSession();
   const ready = session.status !== 'loading';
   const { width, height } = useWindowDimensions();

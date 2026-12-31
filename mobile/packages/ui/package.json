@@ -17,6 +17,7 @@
     "expo-constants": "*",
     "expo-notifications": "*",
     "react-native-safe-area-context": "*",
-    "expo-image": "*"
+    "expo-image": "*",
+    "react-native-svg": "*"
   }
 }

@@ -6,7 +6,7 @@ import { useRouter } from 'expo-router';
 import { categoryName } from '@fonzkart/core';
 import { makeStyles, useColors } from '@fonzkart/ui';
 import { Appear, deviceKindOf, Icon, ProductImage, radii, Tap, type, useDesign } from '../design';
-import { SnowCapped } from '../festive/Winter';
+import { CardTrim } from '../festive/CardTrim';
 import { restoreQuote } from '../quoteDraft';
 import { clearSellProgress, progressFraction, progressText, useSellProgress, type SellProgress } from '../sellProgress';
 
@@ -46,7 +46,7 @@ export function ResumeCard() {
 
   return (
     <Appear>
-    <SnowCapped seed={5} radius={radii.lg} glints={1}>
+    <CardTrim seed={5} radius={radii.lg} glints={1}>
     <View style={[styles.card, { boxShadow: d.shadow.md }]}>
       <Tap onPress={() => open(router, progress)} scaleTo={0.97} style={styles.main}
         accessibilityRole="button" accessibilityLabel={`Pick up where you left off: ${device}. ${next}.`}>
@@ -65,7 +65,7 @@ export function ResumeCard() {
           </View>
         </View>
         <View style={[styles.go, { backgroundImage: d.greenGradient }]}>
-          <Icon name="chevronRight" color="#ffffff" size={20} strokeWidth={2.6} />
+          <Icon name="chevronRight" color={d.onGreen} size={20} strokeWidth={2.6} />
         </View>
       </Tap>
       <Tap onPress={clearSellProgress} scaleTo={0.85} hitSlop={10} style={styles.close}
@@ -73,7 +73,7 @@ export function ResumeCard() {
         <Icon name="close" color={colors.muted} size={14} strokeWidth={2.4} />
       </Tap>
     </View>
-    </SnowCapped>
+    </CardTrim>
     </Appear>
   );
 }
